@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Acceso } from './components/Acceso'
 import { Icono } from './components/Icono'
+import { Reporte } from './components/Reporte'
+import { Suscripcion } from './components/Suscripcion'
 import { usePwa } from './hooks/usePwa'
 import { useRiesgo } from './hooks/useRiesgo'
+import {
+  cerrarSesion,
+  ciudadMasCercana,
+  leerSesion,
+  tiposRiesgo,
+  type Sesion,
+} from './lib/api'
 import { extraerPuntos } from './lib/cache'
 import { ciudades, formatearFecha } from './lib/riesgo'
 
@@ -17,6 +27,9 @@ export function App() {
   const riesgo = useRiesgo()
   const instalarDialogo = useRef<HTMLDialogElement>(null)
   const borrarDialogo = useRef<HTMLDialogElement>(null)
+  const alertasDialogo = useRef<HTMLDialogElement>(null)
+  const [alertas, setAlertas] = useState(false)
+  const [sesion, setSesion] = useState<Sesion | null>(() => leerSesion())
   const [lat, setLat] = useState('')
   const [lon, setLon] = useState('')
   const [manual, setManual] = useState(false)
@@ -33,6 +46,16 @@ export function App() {
     window.addEventListener('hashchange', actualizar)
     return () => window.removeEventListener('hashchange', actualizar)
   }, [])
+
+  function salir() {
+    cerrarSesion()
+    setSesion(null)
+  }
+
+  function abrirAlertas() {
+    setAlertas(true)
+    alertasDialogo.current?.showModal()
+  }
 
   async function instalar() {
     if (!(await pwa.instalar())) instalarDialogo.current?.showModal()
@@ -86,6 +109,13 @@ export function App() {
       >
         <Icono nombre="inicio" />
         <span>Mi entorno</span>
+      </a>
+      <a
+        href="#reportar"
+        aria-current={seccion === '#reportar' ? 'location' : undefined}
+      >
+        <Icono nombre="camara" />
+        <span>Reportar</span>
       </a>
       <a
         href="#guardados"
@@ -281,7 +311,10 @@ export function App() {
                 <div className="consulta-resultado" aria-live="polite">
                   <div className="nivel">
                     <span className="luz-nivel" />
-                    <span>{niveles[datos.nivel]}</span>
+                    <span>
+                      {niveles[datos.nivel]}
+                      {datos.tipo_riesgo && ` · ${tiposRiesgo[datos.tipo_riesgo]}`}
+                    </span>
                   </div>
                   <h3>{datos.zona?.nombre ?? 'Punto consultado'}</h3>
                   <p className="mensaje-riesgo">{datos.mensaje}</p>
@@ -321,6 +354,14 @@ export function App() {
                       </p>
                     </div>
                   </div>
+                  <button
+                    className="boton boton-secundario boton-alertas"
+                    onClick={abrirAlertas}
+                    disabled={!pwa.conectado}
+                  >
+                    <Icono nombre="campana" size={18} />
+                    Recibir alertas de esta zona
+                  </button>
                 </div>
               ) : (
                 <div className="consulta-vacia">
@@ -475,6 +516,34 @@ export function App() {
               </section>
             </aside>
           </div>
+
+          <section
+            id="reportar"
+            className="seccion-reportar"
+            aria-labelledby="reportar-titulo"
+          >
+            <div className="seccion-titulo">
+              <div>
+                <p className="etiqueta">CUIDA A TU BARRIO</p>
+                <h2 id="reportar-titulo">Reporta un peligro</h2>
+              </div>
+              {sesion && (
+                <button className="enlace" onClick={salir}>
+                  Salir ({sesion.usuario.nombre})
+                </button>
+              )}
+            </div>
+            <div className="tarjeta tarjeta-reporte">
+              {sesion ? (
+                <Reporte sesion={sesion} onCaducada={salir} />
+              ) : (
+                <Acceso
+                  motivo="Entra o crea tu cuenta para enviar un reporte con foto y ubicación."
+                  onSesion={setSesion}
+                />
+              )}
+            </div>
+          </section>
 
           <section
             id="guardados"
@@ -659,6 +728,25 @@ export function App() {
           Entendido
           <Icono nombre="check" size={18} />
         </button>
+      </dialog>
+      <dialog
+        ref={alertasDialogo}
+        aria-labelledby="suscripcion-titulo"
+        onClose={() => setAlertas(false)}
+      >
+        {alertas && riesgo.vista && (
+          <Suscripcion
+            sesion={sesion}
+            punto={riesgo.vista.consulta.consulta}
+            ciudad={
+              riesgo.vista.consulta.respuesta.zona?.ciudad ??
+              ciudadMasCercana(riesgo.vista.consulta.consulta)
+            }
+            onSesion={setSesion}
+            onCaducada={salir}
+            onCerrar={() => alertasDialogo.current?.close()}
+          />
+        )}
       </dialog>
       <dialog ref={borrarDialogo} aria-labelledby="borrar-titulo">
         <p className="etiqueta">TUS DATOS EN ESTE DISPOSITIVO</p>
