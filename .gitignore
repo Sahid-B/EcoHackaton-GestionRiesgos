@@ -78,3 +78,6 @@ desktop.ini
 
 # Stubs temporales de validación de contratos
 /gen/
+
+# Fotos al ejecutar Reportes desde el IDE
+/services/reportes-spring/datos/
