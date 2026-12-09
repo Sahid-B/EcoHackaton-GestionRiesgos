@@ -22,6 +22,7 @@ services:
       # DB-001: se ejecutan solo al crear el volumen, después del 10_postgis.sh de la imagen.
       - ./services/riesgo-net/db/01_esquema.sql:/docker-entrypoint-initdb.d/20_riesgo_esquema.sql:ro
       - ./services/riesgo-net/db/02_semilla_ciudades.sql:/docker-entrypoint-initdb.d/21_riesgo_semilla.sql:ro
+      - ./services/riesgo-net/db/03_recalculo.sql:/docker-entrypoint-initdb.d/22_riesgo_recalculo.sql:ro
     networks: [backend]
     healthcheck:
       <<: *healthcheck
