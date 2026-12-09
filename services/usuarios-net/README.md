@@ -31,5 +31,38 @@
 `PUERTO_USUARIOS`, `USUARIOS_CONNECTION_STRING`, `JWT_SECRETO`, `JWT_EMISOR`,
 `JWT_AUDIENCIA`, `JWT_MINUTOS_EXPIRACION`.
 
-## Estado
-Solo estructura y contratos (ARC-001 / ARC-002). La implementación llega en BACK-006.
+## Implementación (BACK-006 #11)
+- Código en `src/Usuarios.Api` (API mínima + Npgsql); pruebas en `tests/Usuarios.Tests`.
+- **Contraseñas:** PBKDF2-SHA256, 600 000 iteraciones, sal aleatoria de 16 bytes
+  (`Contrasenas.cs`). Nunca se guardan ni se registran en claro.
+- **JWT:** HS256 con `Convert.FromBase64String(JWT_SECRETO)`; el servicio no
+  arranca si el secreto no es Base64 o tiene menos de 32 bytes. Una prueba
+  verifica la firma con HMAC independiente, igual que el Gateway.
+- **Correo:** se guarda en minúsculas y sin espacios; es único.
+- **Fuerza bruta:** 5 fallos seguidos de un correo → `429` durante 15 min
+  (en memoria). El login tarda lo mismo exista o no el correo.
+- Errores: `400 solicitud_invalida`, `401 credenciales_invalidas`,
+  `409 correo_duplicado`, `422 valor_no_aceptable` (ciudad o `rol` ≠ `ciudadano`),
+  `429 demasiadas_peticiones`.
+
+### Base de datos
+`db/01_esquema.sql` (idempotente). Con volumen nuevo, `docker compose up postgres`
+lo ejecuta solo; con volumen existente:
+```bash
+docker compose exec -T postgres psql -U usuarios_app -d usuarios -v ON_ERROR_STOP=1 < services/usuarios-net/db/01_esquema.sql
+```
+
+### Cuentas `autoridad`
+El registro público solo crea `ciudadano`. Para la demo, registra la cuenta
+normalmente y promuévela a mano (no hay contraseñas de demo en el repositorio):
+```bash
+docker compose exec postgres psql -U usuarios_app -d usuarios -c "UPDATE usuarios SET rol = 'autoridad' WHERE correo = 'autoridad@example.com'"
+```
+
+### Ejecutar
+```bash
+cd services/usuarios-net
+dotnet test
+USUARIOS_CONNECTION_STRING="Host=localhost;Port=5433;Database=usuarios;Username=usuarios_app;Password=..." \
+JWT_SECRETO="$(openssl rand -base64 48)" dotnet run --project src/Usuarios.Api   # http://localhost:5002
+```
