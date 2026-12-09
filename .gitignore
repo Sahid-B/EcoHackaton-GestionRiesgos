@@ -55,6 +55,9 @@ dist-ssr/
 coverage/
 npm-debug.log*
 yarn-error.log*
+frontend/test-results/
+frontend/playwright-report/
+frontend/*.tsbuildinfo
 # Artefactos generados por vite-plugin-pwa
 frontend/dev-dist/
 frontend/public/sw.js
