@@ -138,6 +138,46 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  reportes-spring:
+    mem_limit: 768m
+    build:
+      # Contexto en la raiz: el cliente gRPC se genera desde proto/ia.proto.
+      context: .
+      dockerfile: services/reportes-spring/Dockerfile
+    restart: unless-stopped
+    environment:
+      PUERTO_REPORTES: "8081"
+      MONGO_URI: ${MONGO_URI:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
+      IA_GRPC_DESTINO: ${IA_GRPC_DESTINO:-ia-python:50051}
+      IA_CONFIANZA_MINIMA: ${IA_CONFIANZA_MINIMA:-0.55}
+      IA_TAMANO_MAXIMO_IMAGEN_MB: ${IA_TAMANO_MAXIMO_IMAGEN_MB:-8}
+      REPORTES_TIMEOUT_IA_MS: ${REPORTES_TIMEOUT_IA_MS:-3000}
+      REPORTES_RUTA_FOTOS: ${REPORTES_RUTA_FOTOS:-/app/fotos}
+      REPORTES_TAMANO_MAXIMO_FOTO_MB: ${REPORTES_TAMANO_MAXIMO_FOTO_MB:-8}
+      REPORTES_REINTENTO_EVENTOS_MS: ${REPORTES_REINTENTO_EVENTOS_MS:-15000}
+      LOG_NIVEL: ${LOG_NIVEL:-info}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      # Solo 127.0.0.1: en produccion el unico acceso publico es el gateway,
+      # que es quien escribe las cabeceras de identidad (docs/api.md 2.4).
+      - "127.0.0.1:${PUERTO_REPORTES:-8081}:8081"
+    volumes:
+      - reportes_fotos:${REPORTES_RUTA_FOTOS:-/app/fotos}
+    networks: [backend]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+      # IA no se espera a proposito: el arranque no depende de ia-python
+      # (si la IA no responde, el reporte queda pendiente).
+    healthcheck:
+      <<: *healthcheck
+      start_period: 60s
+      test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8081/salud > /dev/null"]
+
 networks:
   backend:
     driver: bridge
@@ -148,3 +188,4 @@ volumes:
   mongo_data:
   redis_data:
   rabbitmq_data:
+  reportes_fotos:
