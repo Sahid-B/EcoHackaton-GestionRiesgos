@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 import capa from '../../docs/ejemplos/rest/capa_geojson.json' with { type: 'json' }
 
+// Cesium debe descargar e inicializar el visor 3D en el runner de CI.
+// El test Android pasa dentro del límite normal; en escritorio frío puede
+// superar 30 s sin que haya un fallo funcional.
+test.setTimeout(60_000)
+
 test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async ({
   page,
   context,
