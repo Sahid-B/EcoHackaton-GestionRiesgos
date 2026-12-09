@@ -36,6 +36,29 @@ Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST) y
   docker compose exec -T postgis psql -U riesgo_app -d riesgo -v ON_ERROR_STOP=1 < services/riesgo-net/db/02_semilla_ciudades.sql
   ```
 
+## Semáforo `GET /riesgo` (BACK-003 #8)
+- Código: `src/Riesgo.Api` (API mínima + Npgsql/NetTopologySuite). El cálculo
+  está en `Semaforo.cs`, sin base de datos; sus pruebas en `tests/Riesgo.Tests`.
+- Regla: gana la zona de mayor nivel que contiene el punto; una medición InSAR
+  a ≤ 100 m con ≤ −10 mm/año sube a `amarillo` y con ≤ −20 mm/año a `naranja`
+  (tipo `socavon`). El punto seguro es el más cercano a ≤ 15 km, si no `null`.
+- `lluvia_mm_24h` y `marea_m` salen `null` y `reportes_confirmados_24h` sale `0`
+  hasta que BACK-005 (#10) guarde esos datos.
+
+## Capas `GET /capas/{ciudad}/{tipo}` (BACK-004 #9)
+- FeatureCollection RFC 7946 (`application/geo+json`, `[lon, lat]`, 6 decimales)
+  armada en PostGIS con `json_agg`; filtro opcional `?nivel_minimo=naranja`.
+- Ciudad, tipo o nivel fuera de su enum → `422 valor_no_aceptable`. Capa sin
+  zonas → `200` con `features: []`.
+- Medido con 5000 zonas sintéticas en Guayaquil (6,4 MB): ~0,4–0,65 s.
+
+```bash
+cd services/riesgo-net
+dotnet test
+RIESGO_CONNECTION_STRING="Host=localhost;Port=5432;Database=riesgo;Username=riesgo_app;Password=..." \
+  dotnet run --project src/Riesgo.Api   # http://localhost:5001/riesgo?lat=-2.170998&lon=-79.922359
+```
+
 ## Variables de entorno
 `PUERTO_RIESGO`, `RIESGO_CONNECTION_STRING`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`.
 

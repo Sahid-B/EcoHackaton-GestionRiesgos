@@ -44,6 +44,8 @@ services:
       - "127.0.0.1:${PUERTO_POSTGRES:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # BACK-006: se ejecuta solo al crear el volumen.
+      - ./services/usuarios-net/db/01_esquema.sql:/docker-entrypoint-initdb.d/20_usuarios_esquema.sql:ro
     networks: [backend]
     healthcheck:
       <<: *healthcheck
