@@ -1,0 +1,9 @@
+{
+  "type": "https://alertabarrio.ec/errores/no_encontrado",
+  "title": "No encontrado",
+  "status": 404,
+  "detail": "No existe un reporte con ese identificador.",
+  "instance": "/api/reportes/7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "codigo": "no_encontrado",
+  "ocurrido_en": "2026-12-08T14:35:02.418Z"
+}

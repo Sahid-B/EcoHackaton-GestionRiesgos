@@ -1,0 +1,20 @@
+{
+  "evento_id": "5e6f7081-2b3c-4d5e-9f01-2a3b4c5d6e7f",
+  "tipo": "reporte_confirmado",
+  "version": 1,
+  "ocurrido_en": "2026-12-08T16:10:45.112Z",
+  "origen": "reportes-spring",
+  "datos": {
+    "reporte_id": "9d2f1c3b-4a5e-4f60-9b71-c2d3e4f5a6b7",
+    "usuario_id": null,
+    "ciudad": "babahoyo",
+    "tipo_riesgo": "inundacion",
+    "lat": -1.801540,
+    "lon": -79.534370,
+    "clasificacion": null,
+    "confirmado_por": "autoridad",
+    "descripcion": null,
+    "foto_url": "/api/reportes/9d2f1c3b-4a5e-4f60-9b71-c2d3e4f5a6b7/foto",
+    "creado_en": "2026-12-08T14:40:12.005Z"
+  }
+}
