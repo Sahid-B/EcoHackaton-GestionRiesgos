@@ -60,14 +60,15 @@ usa **5433** desde el equipo y **5432** desde un contenedor.
 - **Andy:** usar Redis BD 1 y consumir `riesgo_alto` con su servicio de Alertas.
 - **Jhonny:** guardar los reportes en MongoDB y publicar `reporte_confirmado`.
 
-Reportes y el Gateway ya están incorporados con sus Dockerfiles. Actualmente
+Reportes, el Gateway y la base PWA ya están incorporados con sus Dockerfiles. Actualmente
 `docker compose up` levanta los cinco motores, la inicialización, Reportes
-con su volumen de fotos y el Gateway en `localhost:8080`. El Gateway no necesita
+con su volumen de fotos, el Gateway en `localhost:8080` y la PWA en `localhost:5173`.
+La PWA sirve sus archivos estáticos y reenvía `/api` al Gateway. El Gateway no necesita
 que todos los backends estén implementados para arrancar: una dependencia
 ausente o que supera el timeout responde `503` con Problem Details.
-La PWA y los demás servicios se incorporan en sus propios issues.
+Los demás servicios se incorporan en sus propios issues.
 Ejecución y pruebas en los README de [Reportes](../services/reportes-spring/README.md)
-y [Gateway](../services/gateway-spring/README.md).
+y [Gateway](../services/gateway-spring/README.md), y en el [frontend](../frontend/README.md).
 
 Para incorporar un servicio, conéctalo a `backend`, pasa únicamente sus
 variables y usa `depends_on: {motor: {condition: service_healthy}}`. Si publica

@@ -22,6 +22,7 @@ services:
       # DB-001: se ejecutan solo al crear el volumen, después del 10_postgis.sh de la imagen.
       - ./services/riesgo-net/db/01_esquema.sql:/docker-entrypoint-initdb.d/20_riesgo_esquema.sql:ro
       - ./services/riesgo-net/db/02_semilla_ciudades.sql:/docker-entrypoint-initdb.d/21_riesgo_semilla.sql:ro
+      - ./services/riesgo-net/db/03_recalculo.sql:/docker-entrypoint-initdb.d/22_riesgo_recalculo.sql:ro
     networks: [backend]
     healthcheck:
       <<: *healthcheck
@@ -44,6 +45,8 @@ services:
       - "127.0.0.1:${PUERTO_POSTGRES:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # BACK-006: se ejecuta solo al crear el volumen.
+      - ./services/usuarios-net/db/01_esquema.sql:/docker-entrypoint-initdb.d/20_usuarios_esquema.sql:ro
     networks: [backend]
     healthcheck:
       <<: *healthcheck
@@ -141,6 +144,21 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  frontend:
+    mem_limit: 128m
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PUERTO_FRONTEND:-5173}:8080"
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, "wget -q --spider http://127.0.0.1:8080/"]
+
   gateway-spring:
     mem_limit: 512m
     build:
@@ -209,6 +227,37 @@ services:
       <<: *healthcheck
       start_period: 60s
       test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8081/salud > /dev/null"]
+
+  alertas-node:
+    mem_limit: 256m
+    build:
+      context: .
+      dockerfile: services/alertas-node/Dockerfile
+    restart: unless-stopped
+    environment:
+      ALERTAS_HOST: 0.0.0.0
+      PUERTO_ALERTAS: "3000"
+      REDIS_HOST: redis
+      REDIS_PUERTO: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      REDIS_BD_ALERTAS: ${REDIS_BD_ALERTAS:-1}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_MODO: ${TELEGRAM_MODO:-auto}
+      TELEGRAM_NOMBRE_BOT: ${TELEGRAM_NOMBRE_BOT:-AlertaBarrioEC_bot}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_ALERTAS:-3000}:3000"
+    networks: [backend]
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/salud').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
 
 networks:
   backend:

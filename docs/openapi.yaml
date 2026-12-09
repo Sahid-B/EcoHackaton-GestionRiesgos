@@ -55,7 +55,7 @@ tags:
   - name: reportes
     description: Reportes ciudadanos con foto y GPS. Servicio `reportes-spring` (Jhonny).
   - name: alertas
-    description: Suscripción a alertas de Telegram. Servicio `alertas-node` (Andy).
+    description: Suscripción a alertas de Telegram. Servicio `alertas-node` (Jhonny, ALERT-001).
 
 security:
   - bearerAuth: []
@@ -640,6 +640,8 @@ paths:
       description: |
         Asocia un chat de Telegram a una ubicación. El `chat_id` lo obtiene el
         ciudadano al escribir `/start` al bot; la PWA lo pide y lo reenvía aquí.
+        Si el chat no está vinculado, la respuesta indica `activa: false` y un
+        `enlace_telegram` para confirmar desde ese mismo chat en 15 minutos.
       operationId: crearSuscripcion
       x-alcance: minimo
       x-issue: 21
@@ -1121,6 +1123,16 @@ components:
         radio_m: { type: integer, example: 1000 }
         nivel_minimo: { $ref: '#/components/schemas/Nivel' }
         creado_en: { type: string, format: date-time }
+
+        # ALERT-001: conocer un chat_id no acredita que la cuenta controle ese chat.
+        activa:
+          type: boolean
+          description: false hasta confirmar desde el mismo chat privado de Telegram.
+        enlace_telegram:
+          type: string
+          format: uri
+          nullable: true
+          description: Enlace para confirmar una solicitud pendiente en 15 minutos; null si está activa.
 
     # ───────── GeoJSON ─────────
     GeoJsonFeatureCollection:

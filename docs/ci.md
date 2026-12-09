@@ -21,9 +21,9 @@ tienen pasos separados dentro del mismo job: si cualquiera falla, ese check
 falla. Un error al instalar, compilar o probar devuelve un código distinto de
 cero y detiene ese job; el siguiente servicio no puede ocultarlo.
 
-Actualmente Java contiene las dos aplicaciones implementadas. Los otros stacks
-tienen carpetas preparadas y se ejecutarán cuando sus responsables incorporen
-código. `OMITIDO (sin código)` significa que todavía no hay una aplicación que
+Java, .NET y la base PWA ya contienen aplicaciones implementadas. IA, Monitoreo
+y Alertas se ejecutarán cuando incorporen su código.
+`OMITIDO (sin código)` significa que todavía no hay una aplicación que
 compilar; no significa que sus funcionalidades estén probadas. Una carpeta
 inexistente o código Java/C#/JavaScript sin manifiesto producen un error.
 
@@ -46,6 +46,14 @@ Las pruebas de cada aplicación deben usar dobles o dependencias declaradas
 para CI. Este workflow no levanta motores de datos, IA ni Telegram; las pruebas
 con esos servicios pertenecen a la integración de QA-001.
 
+## Integración de Alertas
+
+`alertas-integracion.yml` ejecuta el servicio HTTP, los scripts Lua/GEO de Redis y RabbitMQ
+reales, con un servidor Telegram simulado. Incluye confirmación del chat, propiedad,
+selección geográfica, deduplicación, vencimiento, DLQ y comandos del bot. No necesita
+secrets ni contacta con Telegram real. Consulta los comandos en el
+[README de Alertas](../services/alertas-node/README.md#pruebas).
+
 ## Reproducir desde la raíz del repositorio
 
 Python 3.11+ ejecuta el coordinador; cada stack también necesita su SDK o runtime:
@@ -67,3 +75,7 @@ para impedir que un fallo de `npm ci`, build o tests se convierta en un éxito.
 
 Un workflow verde acredita sus comprobaciones ejecutadas. La aprobación humana
 del PR y el flujo `dev-*` → `revision-pruebas` → `main` siguen vigentes.
+
+El frontend también tiene un check específico en `.github/workflows/pwa.yml`:
+comprueba en Chromium de escritorio y Android emulado los criterios de instalación,
+el service worker y la recarga offline con respuestas del contrato.
