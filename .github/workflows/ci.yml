@@ -1,5 +1,3 @@
-# ⚙️ CI: compila y prueba cada servicio que exista en el repositorio.
-# Si un servicio todavía no tiene código, su paso se salta solo.
 name: "CI · Compilar servicios"
 
 on:
@@ -7,71 +5,77 @@ on:
     branches: [main, revision-pruebas]
   push:
     branches: ["dev-*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
 
 jobs:
   java:
     name: Java (Spring Boot)
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "21" }
-      - name: Compilar gateway y reportes
-        run: |
-          for s in services/gateway-spring services/reportes-spring; do
-            if [ -f "$s/pom.xml" ]; then (cd "$s" && mvn -B -q verify);
-            elif [ -f "$s/build.gradle" ] || [ -f "$s/build.gradle.kts" ]; then (cd "$s" && chmod +x gradlew && ./gradlew build);
-            else echo "⏭️  $s sin código todavía"; fi
-          done
-
-  dotnet:
-    name: .NET (Riesgo y Usuarios)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: "8.0.x" }
-      - name: Compilar y probar
-        run: |
-          for s in services/riesgo-net services/usuarios-net; do
-            if ls "$s"/*.sln "$s"/*.csproj "$s"/**/*.csproj >/dev/null 2>&1; then (cd "$s" && dotnet build && dotnet test --no-build);
-            else echo "⏭️  $s sin código todavía"; fi
-          done
-
-  python:
-    name: Python (IA y Monitoreo)
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - name: Instalar y probar
-        run: |
-          pip install ruff pytest
-          for s in services/ia-python services/monitoreo-python; do
-            if [ -f "$s/requirements.txt" ]; then
-              pip install -r "$s/requirements.txt"
-              ruff check "$s" --select E9,F63,F7,F82
-              if [ -d "$s/tests" ]; then pytest "$s/tests"; fi
-            else echo "⏭️  $s sin código todavía"; fi
-          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: "services/*/pom.xml"
+      - name: Compilar gateway y reportes
+        run: python tools/ejecutar_ci.py java services/gateway-spring services/reportes-spring
+
+  dotnet:
+    name: .NET (Riesgo y Usuarios)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: Restaurar, compilar y probar
+        run: python tools/ejecutar_ci.py dotnet services/riesgo-net services/usuarios-net
+
+  python:
+    name: Python (IA y Monitoreo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Probar el ejecutor de CI y la propagación de fallos
+        run: python -m unittest discover -s tools/tests -v
+      - name: Instalar herramientas de validación
+        run: python -m pip install ruff pytest
+      - name: Validar el código del ejecutor de CI
+        run: python -m ruff check tools/ejecutar_ci.py tools/tests --select E9,F63,F7,F82
+      - name: Instalar, compilar y probar servicios Python
+        run: python tools/ejecutar_ci.py python services/ia-python services/monitoreo-python
 
   node:
     name: Node (Alertas) y Frontend PWA
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - name: Instalar, probar y compilar
-        run: |
-          for s in services/alertas-node frontend; do
-            if [ -f "$s/package.json" ]; then
-              (cd "$s" && npm ci || npm install)
-              (cd "$s" && npm test --if-present)
-              (cd "$s" && npm run build --if-present)
-            else echo "⏭️  $s sin código todavía"; fi
-          done
+      - name: Instalar y probar Alertas
+        run: python tools/ejecutar_ci.py node services/alertas-node
+      - name: Instalar, probar y compilar la PWA
+        run: python tools/ejecutar_ci.py frontend frontend
