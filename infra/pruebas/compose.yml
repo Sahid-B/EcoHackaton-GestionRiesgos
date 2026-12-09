@@ -1,0 +1,34 @@
+# Solo para tools/probar_integracion.py: proyecto y credenciales desechables.
+services:
+  telegram-simulado:
+    image: python:3.11-alpine
+    command: [python, /prueba/telegram_simulado.py]
+    volumes:
+      - ./tools/fixtures/telegram_simulado.py:/prueba/telegram_simulado.py:ro
+    ports: ["127.0.0.1:0:8082"]
+    networks: [backend]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/salud')"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  alertas-node:
+    environment:
+      TELEGRAM_MODO: prueba
+      TELEGRAM_BOT_TOKEN: "123456:simulado_sin_acceso_a_Telegram_real"
+      TELEGRAM_API_URL: http://telegram-simulado:8082
+      TELEGRAM_POLL_SEGUNDOS: "1"
+      TELEGRAM_SEPARACION_ENVIOS_MS: "0"
+      TELEGRAM_SEPARACION_CHAT_MS: "0"
+    depends_on:
+      telegram-simulado:
+        condition: service_healthy
+  mongo:
+    mem_limit: 512m
+    command: [mongod, --wiredTigerCacheSizeGB, "0.25"]
+  postgis:
+    mem_limit: 384m
+  postgres:
+    mem_limit: 192m
+  rabbitmq:
+    mem_limit: 512m

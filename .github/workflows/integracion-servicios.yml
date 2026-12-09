@@ -1,0 +1,37 @@
+name: "CI · Integración de servicios en Docker"
+
+on:
+  pull_request:
+    branches: [main, revision-pruebas]
+    paths: ["docker-compose.yml", "infra/**", "services/**", "tools/probar_integracion.py", "tools/fixtures/**", ".github/workflows/integracion-servicios.yml"]
+  push:
+    branches: ["dev-*"]
+    paths: ["docker-compose.yml", "infra/**", "services/**", "tools/probar_integracion.py", "tools/fixtures/**", ".github/workflows/integracion-servicios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integracion-docker-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integracion:
+    name: Gateway + Usuarios + Reportes + Riesgo + Alertas
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Construir y probar con bases y RabbitMQ reales
+        run: python tools/probar_integracion.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: integracion-docker
+          path: |
+            target/integracion/**/*.log
+            target/integracion/**/resultado.json
+          retention-days: 7

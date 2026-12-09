@@ -60,6 +60,19 @@ docker compose exec postgres psql -U usuarios_app -d usuarios -c "UPDATE usuario
 ```
 
 ### Ejecutar
+
+Desde la raíz, con `.env` preparado:
+
+```sh
+docker compose up -d --build usuarios-net
+```
+
+El contenedor espera PostgreSQL saludable y `postgres-init` terminado, incluso con
+volúmenes existentes. Ejecuta sin privilegios, limita memoria a 256 MB y expone salud
+en el puerto 5002. El JWT usa las mismas variables que el Gateway. Prueba reproducible:
+[integración Docker](../../docs/integracion.md).
+
+Para ejecutar desde el IDE:
 ```bash
 cd services/usuarios-net
 dotnet test

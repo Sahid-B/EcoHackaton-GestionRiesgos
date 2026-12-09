@@ -82,5 +82,14 @@ RIESGO_CONNECTION_STRING="Host=localhost;Port=5432;Database=riesgo;Username=ries
 `PUERTO_RIESGO`, `RIESGO_CONNECTION_STRING`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`.
 
 ## Estado
-DB-001, BACK-003, BACK-004 y BACK-005 implementados. Falta el Dockerfile y su
-entrada en `docker-compose.yml`.
+DB-001, BACK-003, BACK-004 y BACK-005 implementados. Dockerfile y Compose incorporados.
+
+```sh
+docker compose up -d --build riesgo-net
+```
+
+Espera PostGIS saludable, `postgis-init` con las tres migraciones aplicadas y
+`rabbitmq-init` terminado. Las migraciones funcionan con volúmenes existentes;
+la semilla no reemplaza ciudades ya cargadas. Contenedor sin privilegios, límite
+de memoria 256 MB y salud HTTP en el puerto 5001. El Gateway ya apunta a este servicio.
+Prueba reproducible: [integración Docker](../../docs/integracion.md).

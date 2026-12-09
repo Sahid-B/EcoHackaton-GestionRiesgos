@@ -19,12 +19,8 @@ INSERT INTO ciudades (slug, nombre, provincia, tiene_costa, centro, limite) VALU
     ('babahoyo',      'Babahoyo',      'Los Ríos',                       false,
         ST_SetSRID(ST_MakePoint(-79.5344, -1.8022), 4326),
         ST_Multi(ST_MakeEnvelope(-79.5700, -1.8400, -79.5000, -1.7700, 4326)))
-ON CONFLICT (slug) DO UPDATE SET
-    nombre      = EXCLUDED.nombre,
-    provincia   = EXCLUDED.provincia,
-    tiene_costa = EXCLUDED.tiene_costa,
-    centro      = EXCLUDED.centro,
-    limite      = EXCLUDED.limite;
+-- Reaplicar migraciones no debe reemplazar límites oficiales ni datos ya cargados.
+ON CONFLICT (slug) DO NOTHING;
 
 -- Autocomprobación: falla la carga si falta una ciudad o un centro cae fuera de su límite.
 DO $$
