@@ -1,0 +1,24 @@
+{
+  "evento_id": "4d5e6f70-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+  "tipo": "lluvia_extrema",
+  "version": 1,
+  "ocurrido_en": "2026-12-08T15:35:02.418Z",
+  "origen": "monitoreo-python",
+  "datos": {
+    "ciudad": "santo-domingo",
+    "medido_en": "2026-12-08T15:00:00.000Z",
+    "lluvia_mm_1h": 28.7,
+    "lluvia_mm_24h": 74.1,
+    "lluvia_pronostico_mm_24h": 95.5,
+    "marea_m": null,
+    "marea_alta_en": null,
+    "umbral_superado": "lluvia_1h",
+    "umbrales": {
+      "lluvia_mm_1h": 25,
+      "lluvia_mm_24h": 80,
+      "marea_m": 2.4
+    },
+    "fuente": "open-meteo",
+    "centroide": { "lat": -0.253040, "lon": -79.175290 }
+  }
+}
