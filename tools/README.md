@@ -1,5 +1,21 @@
 # tools/ — Validación de los contratos
 
+## Infraestructura local (sin dependencias de Python adicionales)
+
+```bash
+python tools/preparar_entorno.py
+docker compose up -d
+python tools/comprobar_infra.py
+```
+
+`preparar_entorno.py` genera claves locales sin sobrescribir `.env`.
+`comprobar_infra.py` verifica salud, escritura/lectura, comunicación entre
+contenedores y publicación/consumo/dead-letter en RabbitMQ. Admite
+`--env-file` y `--project-name` para pruebas aisladas. Instrucciones en
+[infraestructura.md](../docs/infraestructura.md).
+
+## Contratos
+
 Tres scripts comprueban la estructura de los contratos y sus ejemplos.
 Las herramientas formales validan OpenAPI y compilan el contrato gRPC.
 Las dependencias verificadas están en `requirements.txt`.
