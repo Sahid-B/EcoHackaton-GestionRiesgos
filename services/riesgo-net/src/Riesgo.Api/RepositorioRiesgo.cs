@@ -33,6 +33,36 @@ public sealed class RepositorioRiesgo(NpgsqlDataSource datos)
         return zonas;
     }
 
+    /// <summary>FeatureCollection RFC 7946 armada en PostGIS (usa ix_zonas_riesgo_ciudad_tipo).</summary>
+    public async Task<string> CapaGeoJsonAsync(string ciudad, string tipo, string[] niveles, CancellationToken ct)
+    {
+        await using var cmd = datos.CreateCommand(
+            """
+            SELECT json_build_object(
+                'type', 'FeatureCollection',
+                'features', coalesce(json_agg(json_build_object(
+                    'type', 'Feature',
+                    'geometry', ST_AsGeoJSON(geom, 6)::json,
+                    'properties', json_build_object(
+                        'zona_id', zona_id,
+                        'nombre', nombre,
+                        'ciudad', ciudad,
+                        'tipo_riesgo', tipo_riesgo,
+                        'nivel', nivel,
+                        'area_m2', round(ST_Area(geom::geography)),
+                        'fuente', fuente,
+                        'actualizado_en', to_char(actualizado_en AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+                ) ORDER BY nombre), '[]'::json)
+            )::text
+            FROM zonas_riesgo
+            WHERE ciudad = $1 AND tipo_riesgo = $2 AND nivel = ANY($3)
+            """);
+        cmd.Parameters.AddWithValue(ciudad);
+        cmd.Parameters.AddWithValue(tipo);
+        cmd.Parameters.AddWithValue(niveles);
+        return (string)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
     public async Task<double?> VelocidadHundimientoAsync(Point p, CancellationToken ct)
     {
         // KNN (<->) por el índice GIST y luego la distancia real en metros.

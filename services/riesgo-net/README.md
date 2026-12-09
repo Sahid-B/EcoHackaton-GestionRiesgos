@@ -45,6 +45,13 @@ Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST) y
 - `lluvia_mm_24h` y `marea_m` salen `null` y `reportes_confirmados_24h` sale `0`
   hasta que BACK-005 (#10) guarde esos datos.
 
+## Capas `GET /capas/{ciudad}/{tipo}` (BACK-004 #9)
+- FeatureCollection RFC 7946 (`application/geo+json`, `[lon, lat]`, 6 decimales)
+  armada en PostGIS con `json_agg`; filtro opcional `?nivel_minimo=naranja`.
+- Ciudad, tipo o nivel fuera de su enum → `422 valor_no_aceptable`. Capa sin
+  zonas → `200` con `features: []`.
+- Medido con 5000 zonas sintéticas en Guayaquil (6,4 MB): ~0,4–0,65 s.
+
 ```bash
 cd services/riesgo-net
 dotnet test
