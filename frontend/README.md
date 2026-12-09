@@ -2,7 +2,8 @@
 
 FRONT-001 (#17): React 18, TypeScript, Vite, Tailwind CSS y vite-plugin-pwa.
 Responsable de esta base: Jhonny Romero (`joel1251`). El mapa 3D, el simulador y
-el formulario de reportes se incorporan en FRONT-002, FRONT-003 y FRONT-004.
+el formulario de reportes se incorporan en FRONT-002, FRONT-003 y FRONT-004
+(este último ya incluido, ver más abajo).
 
 ## Ejecutar
 
@@ -109,6 +110,22 @@ Workbox usa una versión corregida de `glob` mediante un override limitado a
 `workbox-build` en `package.json`. Evita las versiones afectadas por
 [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g);
 la generación del precache y la recarga offline se verifican en las pruebas.
+
+## Reporte, acceso y alertas (FRONT-004 #20)
+
+- **Semáforo:** el resultado de la consulta muestra nivel, tipo de riesgo,
+  mensaje y punto seguro, y el botón **Recibir alertas de esta zona**.
+- **Reportar** (`#reportar`): foto con la cámara trasera (`capture="environment"`,
+  JPEG o PNG ≤ 8 MB), ubicación por GPS, tipo de peligro, ciudad (se sugiere la
+  más cercana) y descripción opcional → `POST /api/reportes` (multipart).
+- **Alertas:** el diálogo suscribe un chat de Telegram al punto consultado →
+  `POST /api/alertas/suscripciones`.
+- Ambas acciones exigen sesión (`Acceso.USUARIO` en el Gateway): el formulario
+  **Entrar / Crear cuenta** usa `/api/usuarios/auth/login` y `/registro`. El
+  token se guarda en `sessionStorage` y se descarta al caducar o ante un `401`.
+- Código: `src/lib/api.ts`, `src/components/{Acceso,Reporte,Suscripcion}.tsx`.
+  Pruebas: `src/lib/api.test.ts` y `tests/front004.spec.ts`.
+- Sin conexión no se envían reportes ni suscripciones (no hay cola offline).
 
 ## Contratos e integración
 

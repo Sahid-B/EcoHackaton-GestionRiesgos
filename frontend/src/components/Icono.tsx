@@ -70,6 +70,18 @@ const trazos = {
       <path d="m5 12 4 4L19 6" />
     </>
   ),
+  camara: (
+    <>
+      <path d="M4 8a1 1 0 0 1 1-1h3l2-3h4l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  campana: (
+    <>
+      <path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z" />
+      <path d="M10 21h4" />
+    </>
+  ),
   actualizar: (
     <>
       <path d="M20 7v5h-5M4 17v-5h5" />
