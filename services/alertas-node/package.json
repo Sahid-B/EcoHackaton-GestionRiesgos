@@ -1,0 +1,20 @@
+{
+  "name": "alertabarrio-alertas",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "amqplib": "2.4.3",
+    "express": "5.3.0",
+    "node-telegram-bot-api": "2.5.0",
+    "redis": "6.4.0",
+    "zod": "4.6.7"
+  }
+}

@@ -53,7 +53,7 @@ export const FOTO_MAXIMA_BYTES = 8 * 1024 * 1024
 const CLAVE_SESION = 'alertabarrio-sesion'
 
 // Centros de la semilla de riesgo-net (services/riesgo-net/db/02_semilla_ciudades.sql).
-const centros: Record<Ciudad, Coordenada> = {
+export const centrosCiudades: Record<Ciudad, Coordenada> = {
   guayaquil: { lat: -2.1894, lon: -79.8891 },
   'santo-domingo': { lat: -0.253, lon: -79.1754 },
   esmeraldas: { lat: 0.9682, lon: -79.6517 },
@@ -65,8 +65,8 @@ const centros: Record<Ciudad, Coordenada> = {
 export function ciudadMasCercana(punto: Coordenada): Ciudad {
   const distancia = (c: Coordenada) =>
     (c.lat - punto.lat) ** 2 + (c.lon - punto.lon) ** 2
-  return (Object.keys(centros) as Ciudad[]).reduce((a, b) =>
-    distancia(centros[a]) <= distancia(centros[b]) ? a : b,
+  return (Object.keys(centrosCiudades) as Ciudad[]).reduce((a, b) =>
+    distancia(centrosCiudades[a]) <= distancia(centrosCiudades[b]) ? a : b,
   )
 }
 

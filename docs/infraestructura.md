@@ -60,9 +60,10 @@ usa **5433** desde el equipo y **5432** desde un contenedor.
 - **Andy:** usar Redis BD 1 y consumir `riesgo_alto` con su servicio de Alertas.
 - **Jhonny:** guardar los reportes en MongoDB y publicar `reporte_confirmado`.
 
-Reportes, el Gateway y la base PWA ya están incorporados con sus Dockerfiles. Actualmente
-`docker compose up` levanta los cinco motores, la inicialización, Reportes
-con su volumen de fotos, el Gateway en `localhost:8080` y la PWA en `localhost:5173`.
+Reportes, el Gateway, Alertas y la base PWA ya están incorporados con sus
+Dockerfiles. Actualmente `docker compose up` levanta los cinco motores, la
+inicialización, Reportes con su volumen de fotos, Alertas en `localhost:3000`,
+el Gateway en `localhost:8080` y la PWA en `localhost:5173`.
 La PWA sirve sus archivos estáticos y reenvía `/api` al Gateway. El Gateway no necesita
 que todos los backends estén implementados para arrancar: una dependencia
 ausente o que supera el timeout responde `503` con Problem Details.

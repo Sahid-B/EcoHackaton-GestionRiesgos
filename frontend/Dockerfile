@@ -6,7 +6,9 @@ COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
 COPY frontend/src src
 COPY frontend/public public
 ARG VITE_API_URL=/api
+ARG VITE_CESIUM_ION_TOKEN=
 ENV VITE_API_URL=${VITE_API_URL}
+ENV VITE_CESIUM_ION_TOKEN=${VITE_CESIUM_ION_TOKEN}
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

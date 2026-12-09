@@ -11,7 +11,7 @@ responsabilidad, puerto, base de datos y responsable.
 | [`usuarios-net/`](usuarios-net/) | Usuarios y JWT | C# / ASP.NET Core 8 | 5002 | PostgreSQL `usuarios` | Esteban |
 | [`ia-python/`](ia-python/) | Clasificación YOLO | Python 3.11 / gRPC | 50051 (gRPC) · 8000 (salud) | — | Sahid |
 | [`monitoreo-python/`](monitoreo-python/) | Lluvia y marea | Python 3.11 / FastAPI | 8001 | Redis BD 0 | Sahid |
-| [`alertas-node/`](alertas-node/) | Alertas Telegram | Node.js 20 / Express | 3000 | Redis BD 1 | Andy |
+| [`alertas-node/`](alertas-node/) | Alertas Telegram | Node.js 20 / Express | 3000 | Redis BD 1 + RabbitMQ | Andy |
 
 La PWA está en [`frontend/`](../frontend/) (puerto 5173).
 

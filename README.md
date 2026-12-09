@@ -190,9 +190,10 @@ python tools/comprobar_infra.py
 
 Esta entrega levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara
 las colas de eventos y arranca Reportes en el puerto local 8081, el Gateway
-en 8080 y la base PWA en 5173. Los demás servicios se incorporan en sus issues
-respectivos. El Gateway arranca aunque falte
-un backend y devuelve `503` al solicitarlo.
+en 8080, la PWA en 5173 y Alertas en 3000. El mapa 3D queda en modo demo si
+no se configura `VITE_CESIUM_ION_TOKEN`, y el bot se mantiene en modo REST si
+no se configura `TELEGRAM_BOT_TOKEN`. El Gateway arranca aunque falte un
+backend y devuelve `503` al solicitarlo.
 Las claves locales se generan en `.env`, que no se versiona. Un `.env` existente
 se conserva. Los tokens externos solo se completan cuando se usen sus servicios.
 
@@ -201,9 +202,10 @@ Conexiones para cada integrante, puertos, persistencia y diagnóstico en
 
 | URL | Servicio |
 |---|---|
-| http://localhost:5173 | PWA: instalación, consulta y datos guardados sin conexión |
+| http://localhost:5173 | PWA: mapa 3D, simulador, reportes y datos guardados sin conexión |
 | http://localhost:8080/salud | API Gateway (API pública bajo `/api`) |
 | http://localhost:8081/salud | Reportes (servicio interno, acceso local de desarrollo) |
+| http://localhost:3000/salud | Alertas (servicio interno, acceso local de desarrollo) |
 | http://localhost:15672 | RabbitMQ (panel) |
 
 ---

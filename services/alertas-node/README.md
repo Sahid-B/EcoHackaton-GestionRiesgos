@@ -28,5 +28,27 @@
 `RABBITMQ_EXCHANGE`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_BD_ALERTAS`, `JWT_SECRETO`.
 El token del bot es un secreto: va en `.env`, nunca en el repositorio.
 
-## Estado
-Carpeta y contratos listos (ARC-001 / ARC-002). La implementación llega en ALERT-001.
+## Funcionamiento
+
+- `POST /suscripciones` exige `X-Usuario-Id`, guarda la suscripción en Redis
+  BD 1 e indexa por ciudad, usuario y chat.
+- `GET /suscripciones/yo` y `DELETE /suscripciones/{id}` completan el flujo de
+  la PWA y validan la propiedad de la suscripción.
+- El consumidor declara de forma idempotente la cola `alertas.riesgo_alto`,
+  descarta alertas expiradas, calcula distancia geográfica y respeta el nivel
+  mínimo de cada suscriptor. La clave de idempotencia dura 24 horas.
+- `/start` muestra el chat ID y solicita ubicación; al recibir una ubicación la
+  conserva una hora. `/stop` elimina las suscripciones de ese chat.
+- Si `TELEGRAM_BOT_TOKEN` está vacío, el servicio mantiene REST y RabbitMQ
+  activos para desarrollo, pero no intenta enviar mensajes.
+
+## Probar localmente
+
+```bash
+npm ci
+npm test
+```
+
+En Docker, el servicio se incorpora con `docker compose up -d --build
+alertas-node gateway-spring`; necesita Redis, RabbitMQ y las credenciales de
+`.env` preparadas por `python tools/preparar_entorno.py`.
