@@ -182,9 +182,10 @@ python tools/comprobar_infra.py
 ```
 
 Esta entrega levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara
-las colas de eventos y arranca Reportes en el puerto local 8081. El Gateway,
-la PWA y los demás servicios se incorporan en sus issues respectivos; los
-puertos 5173 y 8080 quedan reservados hasta entonces.
+las colas de eventos y arranca Reportes en el puerto local 8081 y el Gateway
+en 8080. La PWA y los demás servicios se incorporan en sus issues respectivos;
+el puerto 5173 queda reservado hasta entonces. El Gateway arranca aunque falte
+un backend y devuelve `503` al solicitarlo.
 Las claves locales se generan en `.env`, que no se versiona. Un `.env` existente
 se conserva. Los tokens externos solo se completan cuando se usen sus servicios.
 
@@ -194,7 +195,7 @@ Conexiones para cada integrante, puertos, persistencia y diagnóstico en
 | URL | Servicio |
 |---|---|
 | http://localhost:5173 | PWA (frontend, pendiente de implementación) |
-| http://localhost:8080 | API Gateway (pendiente de implementación) |
+| http://localhost:8080/salud | API Gateway (API pública bajo `/api`) |
 | http://localhost:8081/salud | Reportes (servicio interno, acceso local de desarrollo) |
 | http://localhost:15672 | RabbitMQ (panel) |
 

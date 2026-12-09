@@ -138,6 +138,35 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  gateway-spring:
+    mem_limit: 512m
+    build:
+      context: .
+      dockerfile: services/gateway-spring/Dockerfile
+    restart: unless-stopped
+    environment:
+      PUERTO_GATEWAY: "8080"
+      JWT_SECRETO: ${JWT_SECRETO:?Ejecuta python tools/preparar_entorno.py}
+      JWT_EMISOR: ${JWT_EMISOR:-alertabarrio-usuarios}
+      JWT_AUDIENCIA: ${JWT_AUDIENCIA:-alertabarrio-api}
+      URL_USUARIOS: ${URL_USUARIOS:-http://usuarios-net:5002}
+      URL_RIESGO: ${URL_RIESGO:-http://riesgo-net:5001}
+      URL_REPORTES: ${URL_REPORTES:-http://reportes-spring:8081}
+      URL_ALERTAS: ${URL_ALERTAS:-http://alertas-node:3000}
+      CORS_ORIGENES_PERMITIDOS: ${CORS_ORIGENES_PERMITIDOS:-http://localhost:5173,http://127.0.0.1:5173}
+      GATEWAY_CONEXION_TIMEOUT_MS: ${GATEWAY_CONEXION_TIMEOUT_MS:-2000}
+      GATEWAY_RESPUESTA_TIMEOUT_MS: ${GATEWAY_RESPUESTA_TIMEOUT_MS:-15000}
+      LOG_NIVEL: ${LOG_NIVEL:-info}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_GATEWAY:-8080}:8080"
+    networks: [backend]
+    # Sin dependencias obligatorias: los servicios aún no disponibles dan 503.
+    healthcheck:
+      <<: *healthcheck
+      start_period: 45s
+      test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8080/salud > /dev/null"]
+
   reportes-spring:
     mem_limit: 768m
     build:
