@@ -1,0 +1,24 @@
+{
+  "evento_id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "tipo": "lluvia_extrema",
+  "version": 1,
+  "ocurrido_en": "2026-12-08T14:35:02.418Z",
+  "origen": "monitoreo-python",
+  "datos": {
+    "ciudad": "guayaquil",
+    "medido_en": "2026-12-08T14:00:00.000Z",
+    "lluvia_mm_1h": 31.2,
+    "lluvia_mm_24h": 96.4,
+    "lluvia_pronostico_mm_24h": 120.0,
+    "marea_m": 2.63,
+    "marea_alta_en": "2026-12-08T19:42:00.000Z",
+    "umbral_superado": "combinado",
+    "umbrales": {
+      "lluvia_mm_1h": 25,
+      "lluvia_mm_24h": 80,
+      "marea_m": 2.4
+    },
+    "fuente": "combinado",
+    "centroide": { "lat": -2.170998, "lon": -79.922359 }
+  }
+}
