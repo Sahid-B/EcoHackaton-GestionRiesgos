@@ -63,6 +63,29 @@ public sealed class RepositorioRiesgo(NpgsqlDataSource datos)
         return (string)(await cmd.ExecuteScalarAsync(ct))!;
     }
 
+    /// <summary>Lluvia y marea vigentes de la ciudad del punto, y reportes confirmados en 24 h dentro de la zona.</summary>
+    public async Task<(double? Lluvia24h, double? Marea, int Reportes24h)> FactoresAsync(Point p, Guid? zonaId, CancellationToken ct)
+    {
+        await using var cmd = datos.CreateCommand(
+            $"""
+            SELECT l.lluvia_mm_24h, l.marea_m,
+                   (SELECT count(*) FROM reportes_confirmados r JOIN zonas_riesgo z ON z.zona_id = $2
+                    WHERE r.tipo_riesgo = z.tipo_riesgo
+                      AND r.confirmado_en > now() - interval '24 hours'
+                      AND ST_Intersects(z.geom, r.geom))::int
+            FROM (SELECT 1) x
+            LEFT JOIN ciudades c ON ST_Intersects(c.limite, $1)
+            LEFT JOIN lluvias l ON l.ciudad = c.slug
+                               AND l.medido_en > now() - interval '{Recalculo.HorasVigenciaLluvia} hours'
+            LIMIT 1
+            """);
+        cmd.Parameters.AddWithValue(p);
+        cmd.Parameters.Add(new NpgsqlParameter { Value = (object?)zonaId ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid });
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        await r.ReadAsync(ct);
+        return (r.IsDBNull(0) ? null : r.GetDouble(0), r.IsDBNull(1) ? null : r.GetDouble(1), r.GetInt32(2));
+    }
+
     public async Task<double?> VelocidadHundimientoAsync(Point p, CancellationToken ct)
     {
         // KNN (<->) por el índice GIST y luego la distancia real en metros.

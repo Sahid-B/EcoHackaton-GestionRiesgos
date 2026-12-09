@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Diagnostics;
 using NetTopologySuite.Geometries;
 using Npgsql;
+using RabbitMQ.Client;
 using Riesgo.Api;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,7 +15,26 @@ fuente.UseNetTopologySuite();
 builder.Services.AddSingleton(fuente.Build());
 builder.Services.AddSingleton<RepositorioRiesgo>();
 
+// BACK-005: consumidor de eventos y recálculo. Sin RABBITMQ_URL solo se sirve la API.
+var urlRabbit = Environment.GetEnvironmentVariable("RABBITMQ_URL");
+if (urlRabbit is not null)
+{
+    var exchange = Environment.GetEnvironmentVariable("RABBITMQ_EXCHANGE") ?? "alertabarrio.eventos";
+    builder.Services.AddSingleton(_ => new ConnectionFactory
+    {
+        Uri = new Uri(urlRabbit), DispatchConsumersAsync = true, ClientProvidedName = "riesgo-net",
+    }.CreateConnection());
+    builder.Services.AddSingleton(sp => new Publicador(sp.GetRequiredService<IConnection>(), exchange));
+    builder.Services.AddSingleton<ServicioRecalculo>();
+    builder.Services.AddHostedService(sp => new Consumidor(
+        sp.GetRequiredService<IConnection>(), sp.GetRequiredService<ServicioRecalculo>(),
+        sp.GetRequiredService<ILogger<Consumidor>>(), exchange));
+    builder.Services.AddHostedService<RecalculoProgramado>();
+}
+
 var app = builder.Build();
+if (urlRabbit is null)
+    app.Logger.LogWarning("Sin RABBITMQ_URL: no se consumen lluvia_extrema ni reporte_confirmado ni se publica riesgo_alto");
 
 // Nunca se devuelve el stack trace ni el SQL (docs/api.md §4.2).
 app.UseExceptionHandler(e => e.Run(async ctx =>
@@ -41,6 +61,7 @@ app.MapGet("/riesgo", async (HttpRequest req, RepositorioRiesgo repo, Cancellati
     var velocidad = await repo.VelocidadHundimientoAsync(punto, ct);
     var seguro = await repo.PuntoSeguroMasCercanoAsync(punto, ct);
     var ev = Semaforo.Evaluar(zonas, velocidad);
+    var (lluvia24h, marea, reportes) = await repo.FactoresAsync(punto, ev.Zona?.ZonaId, ct);
 
     return Results.Json(new
     {
@@ -56,11 +77,10 @@ app.MapGet("/riesgo", async (HttpRequest req, RepositorioRiesgo repo, Cancellati
         },
         factores = new
         {
-            // shortcut: lluvia, marea y reportes aún no se guardan; llegan con los consumidores de BACK-005 (#10).
-            lluvia_mm_24h = (double?)null,
-            marea_m = (double?)null,
+            lluvia_mm_24h = lluvia24h,
+            marea_m = marea,
             velocidad_mm_ano = velocidad,
-            reportes_confirmados_24h = 0,
+            reportes_confirmados_24h = reportes,
         },
         actualizado_en = Iso(ev.Zona?.ActualizadoEn ?? DateTime.UtcNow),
     });
