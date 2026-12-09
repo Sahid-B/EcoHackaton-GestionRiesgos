@@ -57,6 +57,51 @@ services:
           -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1
           -tAc 'SELECT 1' > /dev/null
 
+  postgis-init:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgis
+      PGDATABASE: ${POSTGIS_BD:-riesgo}
+      PGUSER: ${POSTGIS_USUARIO:-riesgo_app}
+      PGPASSWORD: ${POSTGIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+    command:
+      - psql
+      - -X
+      - -v
+      - ON_ERROR_STOP=1
+      - --single-transaction
+      - -c
+      - SELECT pg_advisory_xact_lock(hashtext('alertabarrio:migraciones:riesgo'))
+      - -f
+      - /migraciones/01_esquema.sql
+      - -f
+      - /migraciones/02_semilla_ciudades.sql
+      - -f
+      - /migraciones/03_recalculo.sql
+    volumes:
+      - ./services/riesgo-net/db:/migraciones:ro
+    networks: [backend]
+    depends_on:
+      postgis:
+        condition: service_healthy
+
+  postgres-init:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_BD:-usuarios}
+      PGUSER: ${POSTGRES_USUARIO:-usuarios_app}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+    command: [psql, -X, -v, ON_ERROR_STOP=1, --single-transaction, -f, /migraciones/01_esquema.sql]
+    volumes:
+      - ./services/usuarios-net/db:/migraciones:ro
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   mongo:
     image: mongo:8.0
     restart: unless-stopped
@@ -227,6 +272,54 @@ services:
       <<: *healthcheck
       start_period: 60s
       test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8081/salud > /dev/null"]
+
+  usuarios-net:
+    mem_limit: 256m
+    build:
+      context: .
+      dockerfile: services/usuarios-net/Dockerfile
+    restart: unless-stopped
+    environment:
+      PUERTO_USUARIOS: "5002"
+      USUARIOS_CONNECTION_STRING: ${USUARIOS_CONNECTION_STRING:?Ejecuta python tools/preparar_entorno.py}
+      JWT_SECRETO: ${JWT_SECRETO:?Ejecuta python tools/preparar_entorno.py}
+      JWT_EMISOR: ${JWT_EMISOR:-alertabarrio-usuarios}
+      JWT_AUDIENCIA: ${JWT_AUDIENCIA:-alertabarrio-api}
+      JWT_MINUTOS_EXPIRACION: ${JWT_MINUTOS_EXPIRACION:-120}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_USUARIOS:-5002}:5002"
+    networks: [backend]
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, curl, -fsS, http://127.0.0.1:5002/salud]
+
+  riesgo-net:
+    mem_limit: 256m
+    build:
+      context: .
+      dockerfile: services/riesgo-net/Dockerfile
+    restart: unless-stopped
+    environment:
+      PUERTO_RIESGO: "5001"
+      RIESGO_CONNECTION_STRING: ${RIESGO_CONNECTION_STRING:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_RIESGO:-5001}:5001"
+    networks: [backend]
+    depends_on:
+      postgis-init:
+        condition: service_completed_successfully
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, curl, -fsS, http://127.0.0.1:5001/salud]
 
   alertas-node:
     mem_limit: 256m

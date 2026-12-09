@@ -56,6 +56,10 @@ secrets ni contacta con Telegram real. Consulta los comandos en el
 
 ## Reproducir desde la raíz del repositorio
 
+Además de los checks por stack, `integracion-servicios.yml` construye las imágenes y
+ejecuta `python tools/probar_integracion.py` con los cinco motores reales y Telegram
+simulado. Alcance y dependencias pendientes de QA-001 en [integracion.md](integracion.md).
+
 Python 3.11+ ejecuta el coordinador; cada stack también necesita su SDK o runtime:
 
 ```bash
