@@ -1,5 +1,7 @@
 # 🌊 EcoHackaton – Gestión de Riesgos Naturales (AlertaBarrio EC)
 
+[![CI · Compilar servicios](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml/badge.svg)](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml)
+
 Plataforma **PWA distribuida y heterogénea** para la **prevención y alerta temprana** de **inundaciones, socavones y deslaves** en la Costa ecuatoriana y Santo Domingo, con **gemelo digital 3D** de las ciudades.
 
 > *"Antes de que llueva, la ciudad ya sabe qué calle se va a inundar."*
@@ -129,6 +131,11 @@ dev-andy ───┘  (1 revisión)   └────────────�
 
 **Commits (Conventional Commits):** `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`
 Ej.: `feat(riesgo): endpoint semáforo por coordenada`
+
+**CI:** cada PR hacia `revision-pruebas` o `main` y cada push a `dev-*`
+compila y prueba los servicios implementados. Cubre Java, .NET, Python,
+Node y la PWA; las carpetas que solo tienen documentación se indican como
+omitidas. Comandos locales y requisitos en [docs/ci.md](docs/ci.md).
 
 ---
 
