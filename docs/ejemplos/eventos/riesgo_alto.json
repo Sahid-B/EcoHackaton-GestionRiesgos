@@ -1,0 +1,35 @@
+{
+  "evento_id": "2c6f3f7a-5b8d-4e1a-9c2b-7d8e9f0a1b2c",
+  "tipo": "riesgo_alto",
+  "version": 1,
+  "ocurrido_en": "2026-12-08T14:36:10.004Z",
+  "origen": "riesgo-net",
+  "correlacion_id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "datos": {
+    "zona_id": "b1e4d2a0-9f3c-4a7e-8d51-6c0f9a2b3d41",
+    "zona_nombre": "Isla Trinitaria — sector 4",
+    "ciudad": "guayaquil",
+    "nivel": "rojo",
+    "nivel_anterior": "amarillo",
+    "tipo_riesgo": "inundacion",
+    "mensaje": "Tu calle se inunda con lluvia fuerte y marea alta. Evita transitar esta noche y ubica tu punto seguro.",
+    "centroide": { "lat": -2.170998, "lon": -79.922359 },
+    "punto_seguro": {
+      "punto_seguro_id": "d4c3b2a1-8e7f-4d6c-9b5a-1f2e3d4c5b6a",
+      "nombre": "Escuela Fiscal 24 de Mayo",
+      "tipo": "albergue",
+      "lat": -2.166120,
+      "lon": -79.918740,
+      "distancia_m": 480
+    },
+    "factores": {
+      "lluvia_mm_24h": 96.4,
+      "marea_m": 2.63,
+      "velocidad_mm_ano": null,
+      "reportes_confirmados_24h": 3
+    },
+    "disparado_por": "lluvia_extrema",
+    "expira_en": "2026-12-08T20:36:10.004Z",
+    "personas_estimadas": 1800
+  }
+}

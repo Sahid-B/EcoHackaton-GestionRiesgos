@@ -1,0 +1,26 @@
+{
+  "nivel": "rojo",
+  "tipo_riesgo": "inundacion",
+  "mensaje": "Tu calle se inunda con lluvia fuerte y marea alta. Evita transitar esta noche.",
+  "zona": {
+    "zona_id": "b1e4d2a0-9f3c-4a7e-8d51-6c0f9a2b3d41",
+    "nombre": "Isla Trinitaria — sector 4",
+    "ciudad": "guayaquil"
+  },
+  "punto": { "lat": -2.170998, "lon": -79.922359 },
+  "punto_seguro": {
+    "punto_seguro_id": "d4c3b2a1-8e7f-4d6c-9b5a-1f2e3d4c5b6a",
+    "nombre": "Escuela Fiscal 24 de Mayo",
+    "tipo": "albergue",
+    "lat": -2.166120,
+    "lon": -79.918740,
+    "distancia_m": 480
+  },
+  "factores": {
+    "lluvia_mm_24h": 96.4,
+    "marea_m": 2.63,
+    "velocidad_mm_ano": null,
+    "reportes_confirmados_24h": 3
+  },
+  "actualizado_en": "2026-12-08T14:35:02.418Z"
+}

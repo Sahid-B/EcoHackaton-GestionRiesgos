@@ -1,0 +1,244 @@
+// ════════════════════════════════════════════════════════════════════════
+//  AlertaBarrio EC — contrato gRPC Reportes → IA
+//
+//  Servidor : services/ia-python   (Python, FastAPI + YOLO, :50051)
+//  Cliente  : services/reportes-spring (Java, Spring Boot)
+//
+//  Issues   : ARC-002 (#2) · IA-001 (#15) · BACK-002 (#5)
+//  Cómo generar los clientes Java y Python: proto/README.md
+//
+//  Reglas de datos (unidades, coordenadas, fechas, enums): docs/convenciones.md
+// ════════════════════════════════════════════════════════════════════════
+
+syntax = "proto3";
+
+package ia.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "ec.alertabarrio.ia.v1";
+option java_outer_classname = "IaProto";
+option java_multiple_files = true;
+
+// ────────────────────────────── Servicio ───────────────────────────────
+
+// Clasifica la foto de un reporte ciudadano con el modelo YOLO.
+// Sin estado: ninguna llamada depende de otra.
+service ClasificadorFotos {
+  // ── CONTRATO MÍNIMO ──────────────────────────────────────────────────
+  // Lo único obligatorio de este fichero es `Clasificar`, que es lo que pide
+  // el issue #15. Es la única RPC de la que depende otro servicio.
+  //
+  // Clasifica una sola foto. Es la llamada que usa reportes-spring por cada
+  // reporte nuevo (POST /reportes).
+  //
+  // Errores gRPC que el servidor debe devolver:
+  //   INVALID_ARGUMENT   → imagen vacía, formato no admitido o coordenada inválida
+  //   RESOURCE_EXHAUSTED → la imagen supera IA_TAMANO_MAXIMO_IMAGEN_MB
+  //   UNAVAILABLE        → el modelo todavía no está cargado
+  //   INTERNAL           → fallo inesperado de la inferencia
+  // Ante cualquiera de ellos, reportes-spring guarda el reporte con
+  // estado = "pendiente" y clasificacion = null (no se pierde el reporte).
+  rpc Clasificar(ClasificarPeticion) returns (ClasificarRespuesta);
+
+  // ── OPCIONALES: PROPUESTAS, NO OBLIGACIONES ──────────────────────────
+  // Las dos RPC siguientes las añadí yo (Jhonny) al redactar ARC-002.
+  // Ningún issue las pide. Sahid NO tiene que implementarlas por el hecho
+  // de que estén escritas aquí; si no existen, el sistema funciona igual.
+  // Ver docs/api.md §5.2 y docs/decisiones-pendientes.md.
+
+  // OPCIONAL. Clasifica varias fotos en una sola llamada. Serviría a QA-001
+  // para probar un lote y a la autoridad para revisar reportes pendientes.
+  // Si no se implementa: se llama a `Clasificar` una vez por foto.
+  rpc ClasificarLote(ClasificarLotePeticion) returns (ClasificarLoteRespuesta);
+
+  // OPCIONAL. Estado del modelo por gRPC.
+  // Si no se implementa: se usa el GET /salud HTTP de ia-python, que sí es
+  // obligatorio por el issue #3 (healthchecks de Docker Compose).
+  rpc Salud(SaludPeticion) returns (SaludRespuesta);
+}
+
+// ─────────────────────────── Enumeraciones ─────────────────────────────
+
+// Clase detectada en la foto. Coincide 1:1 con `clase_foto` de
+// docs/convenciones.md y con el enum ClaseFoto de docs/openapi.yaml.
+enum Clase {
+  // Obligatorio en proto3: valor por defecto. Nunca se envía a propósito;
+  // si llega, el cliente lo trata como error del servidor.
+  CLASE_NO_ESPECIFICADA = 0;
+  CLASE_GRIETA = 1;               // grieta en calzada o vivienda
+  CLASE_HUNDIMIENTO = 2;          // socavón o hundimiento del pavimento
+  CLASE_ALCANTARILLA_TAPADA = 3;  // sumidero obstruido
+  CLASE_AGUA_ESTANCADA = 4;       // inundación o agua acumulada
+  CLASE_OTRO = 5;                 // salida segura: no es ninguna de las anteriores
+}
+
+// Formato de la imagen enviada.
+enum FormatoImagen {
+  FORMATO_IMAGEN_NO_ESPECIFICADO = 0;  // el servidor lo deduce de los bytes
+  FORMATO_IMAGEN_JPEG = 1;
+  FORMATO_IMAGEN_PNG = 2;
+  FORMATO_IMAGEN_WEBP = 3;
+}
+
+// ───────────────────────────── Mensajes ────────────────────────────────
+
+// Punto en WGS84 (EPSG:4326), en grados decimales.
+message Coordenada {
+  double lat = 1;  // obligatorio. [-90, 90]
+  double lon = 2;  // obligatorio. [-180, 180]
+}
+
+// Imagen a clasificar.
+message Imagen {
+  // Obligatorio. Bytes crudos de la imagen (NO base64: gRPC ya es binario).
+  // Máximo IA_TAMANO_MAXIMO_IMAGEN_MB (8 MB por defecto). Por encima de 4 MB
+  // conviene subir el límite de mensaje del canal gRPC en ambos extremos.
+  bytes contenido = 1;
+
+  // Opcional. Si es FORMATO_IMAGEN_NO_ESPECIFICADO, el servidor deduce el
+  // formato de los bytes.
+  FormatoImagen formato = 2;
+
+  // Opcional. Nombre original del archivo, solo para trazas y depuración.
+  string nombre_archivo = 3;
+
+  // Opcional. Tamaño en bytes declarado por el cliente. Si no coincide con
+  // `contenido`, manda el tamaño real de `contenido`.
+  int64 tamano_bytes = 4;
+}
+
+message ClasificarPeticion {
+  // Obligatorio. UUID v4 del reporte (lo genera reportes-spring). Permite
+  // cruzar la traza de los dos servicios.
+  string reporte_id = 1;
+
+  // Obligatorio.
+  Imagen imagen = 2;
+
+  // Opcional pero recomendado: ubicación del reporte. El modelo puede usarla
+  // para desempatar (p. ej. socavones son más probables en santo-domingo).
+  Coordenada ubicacion = 3;
+
+  // Opcional. Slug de ciudad de docs/convenciones.md
+  // (guayaquil | santo-domingo | esmeraldas | san-vicente | babahoyo).
+  string ciudad = 4;
+
+  // Opcional. Lo que el ciudadano declaró en el formulario
+  // (inundacion | socavon | deslave). Es una pista, no una orden:
+  // el modelo puede contradecirlo.
+  string tipo_riesgo_declarado = 5;
+
+  // Opcional. Umbral de confianza de esta llamada, en fracción 0.0–1.0.
+  // Si es 0, el servidor aplica IA_CONFIANZA_MINIMA.
+  float confianza_minima = 6;
+
+  // Opcional. Número máximo de detecciones a devolver en `detecciones`.
+  // Si es 0, el servidor usa 5.
+  int32 maximo_detecciones = 7;
+}
+
+// Una detección individual del modelo.
+message Deteccion {
+  Clase clase = 1;
+
+  // Confianza en fracción 0.0–1.0 (NO porcentaje).
+  float confianza = 2;
+
+  // Caja contenedora en coordenadas de píxel de la imagen enviada,
+  // con origen en la esquina superior izquierda.
+  int32 caja_x = 3;
+  int32 caja_y = 4;
+  int32 caja_ancho = 5;
+  int32 caja_alto = 6;
+}
+
+message ClasificarRespuesta {
+  // Eco del reporte_id de la petición.
+  string reporte_id = 1;
+
+  // Clase dominante: la detección de mayor confianza. Si ninguna detección
+  // supera el umbral, el servidor devuelve CLASE_OTRO con la confianza más
+  // alta que haya obtenido (nunca deja la respuesta vacía).
+  //
+  // CLASE_OTRO y CLASE_NO_ESPECIFICADA NO confirman nunca un peligro.
+  Clase clase = 2;
+
+  // Confianza de `clase`, en fracción 0.0–1.0.
+  float confianza = 3;
+
+  // true solo si confianza >= umbral efectivo Y la clase es concreta.
+  //
+  // El servidor DEBE poner false cuando `clase` es CLASE_OTRO o
+  // CLASE_NO_ESPECIFICADA, por alta que sea la confianza.
+  //
+  // El cliente (reportes-spring) NO se fía solo de este campo: comprueba las
+  // cuatro condiciones de docs/api.md §3.1 por su cuenta. Es redundancia
+  // deliberada del lado que decide.
+  bool supera_umbral = 4;
+
+  // Identificador del modelo y sus pesos, p. ej. "yolo-alertabarrio-v1".
+  // Se guarda en MongoDB y viaja en el evento reporte_confirmado.
+  string modelo = 5;
+
+  // Instante de la inferencia, en UTC.
+  google.protobuf.Timestamp clasificado_en = 6;
+
+  // Tiempo de inferencia en milisegundos (métrica para QA-001).
+  int32 duracion_ms = 7;
+
+  // Todas las detecciones por encima del umbral, de mayor a menor confianza.
+  // Puede venir vacía aunque `clase` tenga valor: eso significa "no se
+  // reconoció nada", y entonces el reporte NO se confirma.
+  repeated Deteccion detecciones = 8;
+
+  // Opcional. Aviso no fatal ("imagen muy oscura", "imagen reescalada").
+  // Vacío si no hay nada que advertir.
+  string advertencia = 9;
+}
+
+message ClasificarLotePeticion {
+  // Máximo 20 peticiones por lote.
+  repeated ClasificarPeticion peticiones = 1;
+}
+
+message ClasificarLoteRespuesta {
+  // Una entrada por petición, en el mismo orden que se enviaron.
+  repeated ClasificarLoteItem resultados = 1;
+}
+
+// Resultado de un elemento del lote: o salió bien, o falló solo ese elemento.
+// Así un fallo suelto no tumba todo el lote.
+message ClasificarLoteItem {
+  string reporte_id = 1;
+
+  oneof resultado {
+    ClasificarRespuesta respuesta = 2;
+    ErrorItem error = 3;
+  }
+}
+
+message ErrorItem {
+  // Código gRPC equivalente (ej. 3 = INVALID_ARGUMENT).
+  int32 codigo = 1;
+  string mensaje = 2;
+}
+
+message SaludPeticion {}
+
+message SaludRespuesta {
+  // "ok" si el modelo está cargado y responde; "degradado" si no.
+  string estado = 1;
+
+  // Identificador del modelo cargado.
+  string modelo = 2;
+
+  // true cuando los pesos ya están en memoria.
+  bool modelo_cargado = 3;
+
+  // Clases que el modelo cargado sabe detectar.
+  repeated Clase clases_soportadas = 4;
+
+  // Versión del servicio ia-python (SemVer).
+  string version_servicio = 5;
+}
