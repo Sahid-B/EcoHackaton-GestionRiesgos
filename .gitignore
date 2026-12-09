@@ -55,6 +55,9 @@ dist-ssr/
 coverage/
 npm-debug.log*
 yarn-error.log*
+frontend/test-results/
+frontend/playwright-report/
+frontend/*.tsbuildinfo
 # Artefactos generados por vite-plugin-pwa
 frontend/dev-dist/
 frontend/public/sw.js
@@ -81,3 +84,7 @@ desktop.ini
 
 # Fotos al ejecutar Reportes desde el IDE
 /services/reportes-spring/datos/
+
+# Entrenamientos y fotos de IA locales
+/services/ia-python/entrenamientos/
+/services/ia-python/dataset/

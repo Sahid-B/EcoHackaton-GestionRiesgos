@@ -306,6 +306,17 @@ evento `lluvia_extrema`.
 
 ---
 
+### 3.5 Confirmación de suscripciones de Telegram (ALERT-001)
+
+El POST mantiene `SuscripcionPeticion` y devuelve 201 con los campos opcionales
+`activa` y `enlace_telegram`. Para un chat no vinculado crea una solicitud pendiente
+que caduca en 15 minutos. El ciudadano abre el enlace desde ese chat privado y confirma
+en el bot; conocer `chat_id` no demuestra su propiedad. La PWA debe mostrar el enlace
+y no anunciar alertas activas antes de confirmar. Una vez vinculado, la misma cuenta
+puede reemplazar su punto; otra cuenta recibe 403. El usuario procede de las cabeceras
+del Gateway y nunca del cuerpo. `/baja` cancela alertas; `/desvincular` elimina también
+la asociación con la cuenta. Detalles en el [servicio](../services/alertas-node/README.md).
+
 ## 4. Errores: `application/problem+json`
 
 Todo error devuelve `Content-Type: application/problem+json` con el cuerpo del

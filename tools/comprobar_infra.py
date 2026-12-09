@@ -11,6 +11,7 @@ import uuid
 
 RAIZ = Path(__file__).resolve().parent.parent
 SERVICIOS = {"postgis", "postgres", "mongo", "redis", "rabbitmq"}
+INICIALIZADORES = {"rabbitmq-init", "postgis-init", "postgres-init"}
 
 
 def main() -> int:
@@ -43,20 +44,22 @@ def main() -> int:
             states = (json.loads(raw) if raw.startswith("[") else
                       [json.loads(line) for line in raw.splitlines() if line])
             actual = {s["Service"]: s for s in states}
-            if not SERVICIOS.issubset(actual) or "rabbitmq-init" not in actual:
+            if not (SERVICIOS | INICIALIZADORES).issubset(actual):
                 raise RuntimeError("Faltan contenedores. Ejecuta primero docker compose up -d.")
-            init = actual["rabbitmq-init"]
-            if init["State"] == "exited" and init.get("ExitCode", 0) != 0:
-                raise RuntimeError("rabbitmq-init falló. Revisa docker compose logs rabbitmq-init.")
+            for nombre in INICIALIZADORES:
+                init = actual[nombre]
+                if init["State"] == "exited" and init.get("ExitCode", 0) != 0:
+                    raise RuntimeError(f"{nombre} falló. Revisa docker compose logs {nombre}.")
             if (all(actual[s].get("Health") == "healthy" for s in SERVICIOS)
-                    and init["State"] == "exited" and init.get("ExitCode", 0) == 0):
+                    and all(actual[n]["State"] == "exited" and actual[n].get("ExitCode", 0) == 0
+                            for n in INICIALIZADORES)):
                 break
             if time.monotonic() >= limite:
                 summary = ", ".join(f"{s}: {v['State']}/{v.get('Health', '')}"
                                     for s, v in actual.items())
                 raise RuntimeError("Se agotó la espera: " + summary)
             time.sleep(2)
-        print("OK: cinco servicios healthy y bootstrap con exit 0.", flush=True)
+        print("OK: cinco servicios healthy, migraciones y bootstrap con exit 0.", flush=True)
 
         sql = '''PGPASSWORD="$POSTGRES_PASSWORD" psql -h postgis -U "$POSTGRES_USER" \
             -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tAc \
