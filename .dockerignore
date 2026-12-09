@@ -1,0 +1,29 @@
+# Contexto de build compartido: todos los servicios se construyen desde la raiz
+# del repositorio para disponer de proto/. Aqui se excluye lo que ningun
+# Dockerfile necesita, empezando por los secretos.
+.env
+.env.*
+!.env.example
+
+.git
+.github
+.gitignore
+
+# Artefactos de compilacion locales
+**/target
+**/bin
+**/obj
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.venv
+**/dist
+**/.gradle
+**/datos
+
+# Datos pesados y notebooks
+data
+
+# Documentacion
+docs
+*.md

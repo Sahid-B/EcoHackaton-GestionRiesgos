@@ -170,16 +170,32 @@ EcoHackaton-GestionRiesgos/
 ```
 
 ## 🚀 Cómo ejecutar
+
+Con Docker Desktop iniciado (contenedores Linux) y Python 3.11+:
+
 ```bash
 git clone https://github.com/Sahid-B/EcoHackaton-GestionRiesgos.git
 cd EcoHackaton-GestionRiesgos
-cp .env.example .env        # completar tokens
-docker compose up --build
+python tools/preparar_entorno.py
+docker compose up -d
+python tools/comprobar_infra.py
 ```
+
+Esta entrega levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara
+las colas de eventos y arranca Reportes en el puerto local 8081. El Gateway,
+la PWA y los demás servicios se incorporan en sus issues respectivos; los
+puertos 5173 y 8080 quedan reservados hasta entonces.
+Las claves locales se generan en `.env`, que no se versiona. Un `.env` existente
+se conserva. Los tokens externos solo se completan cuando se usen sus servicios.
+
+Conexiones para cada integrante, puertos, persistencia y diagnóstico en
+[docs/infraestructura.md](docs/infraestructura.md).
+
 | URL | Servicio |
 |---|---|
-| http://localhost:5173 | PWA (frontend) |
-| http://localhost:8080 | API Gateway |
+| http://localhost:5173 | PWA (frontend, pendiente de implementación) |
+| http://localhost:8080 | API Gateway (pendiente de implementación) |
+| http://localhost:8081/salud | Reportes (servicio interno, acceso local de desarrollo) |
 | http://localhost:15672 | RabbitMQ (panel) |
 
 ---

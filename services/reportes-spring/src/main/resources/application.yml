@@ -1,0 +1,64 @@
+# reportes-spring — BACK-002 (#5)
+# Todos los valores llegan por variables de entorno (.env / docker compose).
+# Los valores por defecto sirven para ejecutar desde el IDE contra los puertos
+# publicados en 127.0.0.1 por docker compose (ver docs/infraestructura.md).
+
+server:
+  port: ${PUERTO_REPORTES:8081}
+  error:
+    whitelabel:
+      enabled: false
+
+spring:
+  application:
+    name: reportes-spring
+  main:
+    banner-mode: off
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017/reportes}
+      auto-index-creation: true
+  rabbitmq:
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672/%2F}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  servlet:
+    multipart:
+      max-file-size: ${REPORTES_TAMANO_MAXIMO_FOTO_MB:8}MB
+      # El cuerpo entero (foto + campos) con un pequeno margen sobre la foto.
+      max-request-size: ${REPORTES_TAMANO_MAXIMO_PETICION_MB:10}MB
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+reportes:
+  ruta-fotos: ${REPORTES_RUTA_FOTOS:./datos/fotos}
+  tamano-maximo-foto-mb: ${REPORTES_TAMANO_MAXIMO_FOTO_MB:8}
+  # Prefijo publico que el Gateway anade (StripPrefix=1). Solo se usa para
+  # construir `foto_url`, que es una ruta publica, no interna.
+  prefijo-publico: ${REPORTES_PREFIJO_PUBLICO:/api}
+  version: ${REPORTES_VERSION:1.0.0}
+  ia:
+    destino: ${IA_GRPC_DESTINO:localhost:50051}
+    timeout-ms: ${REPORTES_TIMEOUT_IA_MS:3000}
+    confianza-minima: ${IA_CONFIANZA_MINIMA:0.55}
+    # Tamano maximo del mensaje gRPC: la foto cabe entera (8 MB + margen).
+    tamano-maximo-mensaje-mb: ${IA_TAMANO_MAXIMO_IMAGEN_MB:8}
+  eventos:
+    exchange: ${RABBITMQ_EXCHANGE:alertabarrio.eventos}
+    routing-key-reporte-confirmado: riesgo.reporte_confirmado
+    # Reintento del evento pendiente (bandeja de salida en MongoDB).
+    reintento-ms: ${REPORTES_REINTENTO_EVENTOS_MS:15000}
+    confirmacion-timeout-ms: ${REPORTES_CONFIRMACION_RABBIT_MS:5000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    root: ${LOG_NIVEL:info}
+    ec.alertabarrio: ${LOG_NIVEL:info}
