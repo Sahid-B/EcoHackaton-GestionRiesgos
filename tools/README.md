@@ -1,4 +1,10 @@
-# tools/ — Validación de los contratos
+# tools/ — Validación, infraestructura y CI
+
+## Integración continua
+
+`ejecutar_ci.py` ejecuta instalación, compilación y pruebas de cada stack y
+propaga sus fallos al workflow. Uso y requisitos en [docs/ci.md](../docs/ci.md).
+Sus regresiones se ejecutan con `python -m unittest discover -s tools/tests -v`.
 
 ## Infraestructura local (sin dependencias de Python adicionales)
 
