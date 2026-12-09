@@ -74,7 +74,7 @@ Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocur
 | `usuarios` | C# – ASP.NET Core 8 | PostgreSQL | REST | Esteban Larco |
 | `ia` | Python – FastAPI + YOLO | — | gRPC | Sahid Bosquez |
 | `monitoreo` | Python – FastAPI + APScheduler | Redis | RabbitMQ | Sahid Bosquez |
-| `alertas` | Node.js – Express + Telegram | Redis | RabbitMQ | Andy Laglaguano |
+| `alertas` | Node.js – Express + Telegram | Redis | RabbitMQ | Jhonny Joel Romero (ALERT-001) |
 | `frontend` | React + Vite (**PWA**) · CesiumJS en FRONT-002 | IndexedDB (offline) | REST | Jhonny Romero (base PWA), Andy Laglaguano (mapa y pantallas) |
 
 **Heterogeneidad:** 4 lenguajes (Java, C#, Python, JavaScript) · 4 motores de datos (PostGIS, PostgreSQL, MongoDB, Redis) · 3 tipos de comunicación (REST, gRPC, mensajería RabbitMQ).
@@ -216,7 +216,7 @@ Conexiones para cada integrante, puertos, persistencia y diagnóstico en
 | Backend Java | Spring Boot 3, Spring Cloud Gateway, Spring Data MongoDB, Spring AMQP, gRPC |
 | Backend .NET | ASP.NET Core 8, EF Core, NetTopologySuite, Npgsql, MassTransit/RabbitMQ |
 | Backend Python | FastAPI, APScheduler, ultralytics (YOLO), grpcio, pika |
-| Backend Node | Express, node-telegram-bot-api, amqplib |
+| Backend Node | Express, Bot API con fetch nativo, amqplib, redis |
 | Datos | PostgreSQL + PostGIS, MongoDB, Redis |
 | Mensajería | RabbitMQ |
 | Infraestructura | Docker, Docker Compose, GitHub Actions |

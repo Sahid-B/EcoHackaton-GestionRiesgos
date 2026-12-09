@@ -5,6 +5,7 @@ import {
   type Ciudad,
   type Nivel,
   type Sesion,
+  type SuscripcionCreada,
 } from '../lib/api'
 import { ciudades, type Coordenada } from '../lib/riesgo'
 import { Acceso } from './Acceso'
@@ -35,7 +36,7 @@ export function Suscripcion({
 }) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  const [hecho, setHecho] = useState(false)
+  const [hecho, setHecho] = useState<SuscripcionCreada | null>(null)
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -44,14 +45,14 @@ export function Suscripcion({
     setEnviando(true)
     setError('')
     try {
-      await suscribir(sesion, {
+      const resultado = await suscribir(sesion, {
         chat_id: String(f.get('chat_id') ?? ''),
         ciudad,
         punto,
         radio_m: Number(f.get('radio_m')),
         nivel_minimo: String(f.get('nivel_minimo')) as Nivel,
       })
-      setHecho(true)
+      setHecho(resultado)
     } catch (fallo) {
       if (fallo instanceof ErrorApi && fallo.status === 401) onCaducada()
       setError(fallo instanceof Error ? fallo.message : 'No pudimos suscribirte.')
@@ -75,8 +76,15 @@ export function Suscripcion({
       {hecho ? (
         <>
           <p role="status">
-            Listo. Te escribiremos por Telegram si el riesgo sube cerca de {ciudades[ciudad]}.
+            {hecho.activa
+              ? `Listo. Te escribiremos por Telegram si el riesgo sube cerca de ${ciudades[ciudad]}.`
+              : 'Falta un paso: abre Telegram y confirma esta suscripción con tu bot. El enlace vence en 15 minutos; hasta confirmar no recibirás alertas.'}
           </p>
+          {!hecho.activa && hecho.enlace_telegram && (
+            <a className="boton boton-principal" href={hecho.enlace_telegram} target="_blank" rel="noopener noreferrer">
+              Confirmar en Telegram
+            </a>
+          )}
           <button className="boton boton-principal" onClick={onCerrar}>
             Entendido
             <Icono nombre="check" size={18} />
@@ -87,7 +95,7 @@ export function Suscripcion({
       ) : (
         <form className="formulario" onSubmit={(e) => void enviar(e)}>
           <p className="subtle">
-            Escribe <strong>/start</strong> al bot de AlertaBarrio en Telegram y copia aquí el
+            Escribe <strong>/start</strong> a <a href="https://t.me/AlertaBarrioEC_bot" target="_blank" rel="noopener noreferrer">@AlertaBarrioEC_bot</a> en Telegram y copia aquí el
             número de chat que te responde. Punto: {punto.lat.toFixed(6)}, {punto.lon.toFixed(6)} (
             {ciudades[ciudad]}).
           </p>

@@ -119,7 +119,9 @@ la generación del precache y la recarga offline se verifican en las pruebas.
   JPEG o PNG ≤ 8 MB), ubicación por GPS, tipo de peligro, ciudad (se sugiere la
   más cercana) y descripción opcional → `POST /api/reportes` (multipart).
 - **Alertas:** el diálogo suscribe un chat de Telegram al punto consultado →
-  `POST /api/alertas/suscripciones`.
+  `POST /api/alertas/suscripciones`. Si devuelve `activa: false`, muestra el enlace
+  para confirmar desde el mismo chat en 15 minutos. Hasta confirmar, no anuncia
+  que las alertas estén activas (ALERT-001). Los enlaces se validan como `https://t.me`.
 - Ambas acciones exigen sesión (`Acceso.USUARIO` en el Gateway): el formulario
   **Entrar / Crear cuenta** usa `/api/usuarios/auth/login` y `/registro`. El
   token se guarda en `sessionStorage` y se descarta al caducar o ante un `401`.
