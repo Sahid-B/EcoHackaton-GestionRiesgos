@@ -66,6 +66,17 @@ app.MapGet("/riesgo", async (HttpRequest req, RepositorioRiesgo repo, Cancellati
     });
 });
 
+// Ruta literal del issue #9; el Gateway la publica como /api/riesgo/capas/... (docs/api.md §1.3).
+app.MapGet("/capas/{ciudad}/{tipo}", async (string ciudad, string tipo, HttpRequest req, RepositorioRiesgo repo, CancellationToken ct) =>
+{
+    var (niveles, errores) = Capas.Validar(ciudad, tipo, req.Query["nivel_minimo"]);
+    if (errores.Count > 0)
+        return Problema(422, "valor_no_aceptable", "No procesable", "La ciudad, el tipo de riesgo o el nivel no son válidos.", req.Path,
+            errores.Select(e => new { campo = e.Campo, mensaje = e.Mensaje }));
+
+    return Results.Text(await repo.CapaGeoJsonAsync(ciudad, tipo, niveles, ct), "application/geo+json");
+});
+
 app.Run();
 
 static string Iso(DateTime t) =>
