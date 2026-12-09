@@ -1004,6 +1004,8 @@ details p {
   line-height: 1.8;
 }
 dialog {
+  /* El preflight de Tailwind pone margin: 0 y anula el centrado nativo del diálogo modal. */
+  margin: auto;
   border: 1px solid #d3ddca;
   border-radius: 15px;
   padding: 28px;
