@@ -1,0 +1,28 @@
+{
+  "evento_id": "3a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d",
+  "tipo": "riesgo_alto",
+  "version": 1,
+  "ocurrido_en": "2026-12-08T14:40:55.300Z",
+  "origen": "riesgo-net",
+  "correlacion_id": "1b4e28ba-2fa1-4d3b-a2e1-3f5a6b7c8d90",
+  "datos": {
+    "zona_id": "c2f5e3b1-0a4d-4b8f-9e62-7d1a0b3c4e52",
+    "zona_nombre": "Cooperativa Juan Eulogio Paz y Miño",
+    "ciudad": "santo-domingo",
+    "nivel": "naranja",
+    "nivel_anterior": "verde",
+    "tipo_riesgo": "socavon",
+    "mensaje": "Se confirmó un hundimiento cerca de tu calle. Evita estacionar sobre la vía y reporta grietas nuevas.",
+    "centroide": { "lat": -0.253040, "lon": -79.175290 },
+    "punto_seguro": null,
+    "factores": {
+      "lluvia_mm_24h": 74.1,
+      "marea_m": null,
+      "velocidad_mm_ano": -18.5,
+      "reportes_confirmados_24h": 1
+    },
+    "disparado_por": "reporte_confirmado",
+    "expira_en": "2026-12-08T20:40:55.300Z",
+    "personas_estimadas": null
+  }
+}

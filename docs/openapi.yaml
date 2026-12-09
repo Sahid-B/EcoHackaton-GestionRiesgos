@@ -1,0 +1,1215 @@
+openapi: 3.0.3
+info:
+  title: AlertaBarrio EC — API pública
+  version: 1.0.0
+  description: |
+    Contrato REST de la plataforma AlertaBarrio EC (ARC-002, issue #2).
+
+    ## Un solo servidor: el Gateway
+
+    Todas las rutas de este documento se consumen **a través del API Gateway**,
+    cuya base es `http://localhost:8080/api`. Este documento NO describe los
+    puertos internos de los microservicios: sus rutas son distintas (no llevan
+    el prefijo `/api`), así que apuntar este mismo spec a `localhost:5002` no
+    funcionaría.
+
+    ## Regla de traducción del Gateway
+
+    Conserva los prefijos públicos de #4: `/usuarios`, `/riesgo`, `/reportes`
+    y `/alertas` bajo `/api`. Elimina dos segmentos para usuarios, alertas y
+    capas; elimina solo `/api` para riesgo y reportes. Ver la tabla de
+    traducción y el orden de rutas en `docs/api.md` §1.
+
+    Cada operación declara su destino exacto en la extensión
+    `x-ruta-interna`. La tabla completa está en `docs/api.md` §1.
+
+    ## Alcance del contrato
+
+    Cada operación lleva la extensión `x-alcance`:
+
+      * `minimo`   — obligatorio. Lo pide un issue y otro servicio depende de él.
+      * `opcional` — propuesta mía (ARC-002). Útil, pero **no es una obligación
+                     para nadie**: si no se implementa, nada se rompe. Ver
+                     `docs/decisiones-pendientes.md`.
+
+    ## Documentos relacionados
+
+    Unidades, coordenadas, fechas, identificadores y enumeraciones:
+    `docs/convenciones.md`. Eventos asíncronos: `docs/eventos.md`.
+    Contrato gRPC Reportes → IA: `proto/ia.proto`.
+  contact:
+    name: Jhonny Romero (@joel1251) — arquitectura y contratos
+    url: https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/issues/2
+
+servers:
+  - url: http://localhost:8080/api
+    description: >-
+      API Gateway en desarrollo (docker compose). Es el único servidor que
+      sirve las rutas de este documento.
+
+tags:
+  - name: usuarios
+    description: Registro, login y perfil. Servicio `usuarios-net` (Esteban).
+  - name: riesgo
+    description: Semáforo de riesgo y capas GeoJSON. Servicio `riesgo-net` (Esteban).
+  - name: reportes
+    description: Reportes ciudadanos con foto y GPS. Servicio `reportes-spring` (Jhonny).
+  - name: alertas
+    description: Suscripción a alertas de Telegram. Servicio `alertas-node` (Andy).
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ══════════════════════════ usuarios-net ══════════════════════════
+  # Rutas internas /auth/** (issue #11). Publicas: /api/usuarios/auth/**
+  /usuarios/auth/registro:
+    post:
+      tags: [usuarios]
+      summary: Registrar un usuario
+      operationId: registrarUsuario
+      x-alcance: minimo
+      x-issue: 11
+      x-ruta-interna: 'POST /auth/registro  ->  usuarios-net:5002'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroPeticion'
+            examples:
+              ciudadano:
+                value:
+                  correo: maria.perez@example.com
+                  password: Clave-Segura-2026
+                  nombre: María Pérez
+                  ciudad: guayaquil
+                  rol: ciudadano
+      responses:
+        '201':
+          description: Usuario creado. Devuelve el token para entrar de inmediato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionRespuesta'
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '409':
+          description: El correo ya está registrado.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                type: https://alertabarrio.ec/errores/correo_duplicado
+                title: Conflicto
+                status: 409
+                detail: Ya existe una cuenta con el correo maria.perez@example.com.
+                instance: /api/usuarios/auth/registro
+                codigo: correo_duplicado
+                ocurrido_en: '2026-12-08T14:35:02.418Z'
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  /usuarios/auth/login:
+    post:
+      tags: [usuarios]
+      summary: Iniciar sesión y obtener un JWT
+      operationId: login
+      x-alcance: minimo
+      x-issue: 11
+      x-ruta-interna: 'POST /auth/login  ->  usuarios-net:5002'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginPeticion'
+            examples:
+              basico:
+                value:
+                  correo: maria.perez@example.com
+                  password: Clave-Segura-2026
+      responses:
+        '200':
+          description: Sesión iniciada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SesionRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401':
+          description: Correo o contraseña incorrectos.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                type: https://alertabarrio.ec/errores/credenciales_invalidas
+                title: No autenticado
+                status: 401
+                detail: Correo o contraseña incorrectos.
+                instance: /api/usuarios/auth/login
+                codigo: credenciales_invalidas
+                ocurrido_en: '2026-12-08T14:35:02.418Z'
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /usuarios/auth/yo:
+    get:
+      tags: [usuarios]
+      summary: Perfil del usuario autenticado
+      description: >-
+        OPCIONAL. La PWA lo usa para saber el rol y mostrar u ocultar el panel
+        de autoridad. Si no se implementa, el frontend puede leer el rol del
+        propio JWT.
+      operationId: miPerfil
+      x-alcance: opcional
+      x-ruta-interna: 'GET /auth/yo  ->  usuarios-net:5002'
+      responses:
+        '200':
+          description: Perfil del portador del token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  # ═══════════════════════════ riesgo-net ═══════════════════════════
+  # Rutas internas /riesgo y /capas/** (issues #8 y #9).
+  /riesgo:
+    get:
+      tags: [riesgo]
+      summary: Semáforo de riesgo de una coordenada
+      description: |
+        Devuelve el nivel de riesgo del punto, el tipo de riesgo dominante, un
+        mensaje para el ciudadano y el punto seguro más cercano. Consulta
+        pública: no requiere token.
+      operationId: consultarRiesgo
+      x-alcance: minimo
+      x-issue: 8
+      x-ruta-interna: 'GET /riesgo  ->  riesgo-net:5001'
+      security: []
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          description: Latitud en grados decimales (WGS84).
+          schema: { type: number, format: double, minimum: -5.2, maximum: 1.5 }
+          example: -2.170998
+        - name: lon
+          in: query
+          required: true
+          description: Longitud en grados decimales (WGS84).
+          schema: { type: number, format: double, minimum: -81.2, maximum: -75.0 }
+          example: -79.922359
+      responses:
+        '200':
+          description: Evaluación de riesgo del punto.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RiesgoRespuesta' }
+              examples:
+                rojo:
+                  summary: Zona en peligro, con punto seguro
+                  value:
+                    nivel: rojo
+                    tipo_riesgo: inundacion
+                    mensaje: Tu calle se inunda con lluvia fuerte y marea alta. Evita transitar esta noche.
+                    zona:
+                      zona_id: b1e4d2a0-9f3c-4a7e-8d51-6c0f9a2b3d41
+                      nombre: Isla Trinitaria — sector 4
+                      ciudad: guayaquil
+                    punto:
+                      lat: -2.170998
+                      lon: -79.922359
+                    punto_seguro:
+                      punto_seguro_id: d4c3b2a1-8e7f-4d6c-9b5a-1f2e3d4c5b6a
+                      nombre: Escuela Fiscal 24 de Mayo
+                      tipo: albergue
+                      lat: -2.166120
+                      lon: -79.918740
+                      distancia_m: 480
+                    factores:
+                      lluvia_mm_24h: 96.4
+                      marea_m: 2.63
+                      velocidad_mm_ano: null
+                      reportes_confirmados_24h: 3
+                    actualizado_en: '2026-12-08T14:35:02.418Z'
+                verde:
+                  summary: Sin riesgo — zona y tipo_riesgo nulos
+                  value:
+                    nivel: verde
+                    tipo_riesgo: null
+                    mensaje: No hay riesgo detectado en tu ubicación.
+                    zona: null
+                    punto: { lat: -2.145000, lon: -79.890000 }
+                    punto_seguro:
+                      punto_seguro_id: d4c3b2a1-8e7f-4d6c-9b5a-1f2e3d4c5b6a
+                      nombre: Escuela Fiscal 24 de Mayo
+                      tipo: albergue
+                      lat: -2.166120
+                      lon: -79.918740
+                      distancia_m: 3120
+                    factores:
+                      lluvia_mm_24h: 4.2
+                      marea_m: 1.10
+                      velocidad_mm_ano: null
+                      reportes_confirmados_24h: 0
+                    actualizado_en: '2026-12-08T14:35:02.418Z'
+                sin_punto_seguro:
+                  summary: Zona en peligro sin punto seguro cargado
+                  value:
+                    nivel: naranja
+                    tipo_riesgo: socavon
+                    mensaje: Se confirmó un hundimiento cerca de tu calle. Evita estacionar sobre la vía.
+                    zona:
+                      zona_id: c2f5e3b1-0a4d-4b8f-9e62-7d1a0b3c4e52
+                      nombre: Cooperativa Juan Eulogio Paz y Miño
+                      ciudad: santo-domingo
+                    punto: { lat: -0.253040, lon: -79.175290 }
+                    punto_seguro: null
+                    factores:
+                      lluvia_mm_24h: 74.1
+                      marea_m: null
+                      velocidad_mm_ano: -18.5
+                      reportes_confirmados_24h: 1
+                    actualizado_en: '2026-12-08T14:40:55.300Z'
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  /riesgo/capas/{ciudad}/{tipo}:
+    get:
+      tags: [riesgo]
+      summary: Capa GeoJSON de una ciudad
+      description: |
+        Capa para el mapa 3D. La ruta interna es exactamente
+        `GET /capas/{ciudad}/{tipo}`, como pide el issue #9.
+
+        **Ojo:** el cuerpo es GeoJSON, por lo que las coordenadas van en orden
+        `[lon, lat]` (única excepción del proyecto). Debe responder en menos
+        de 1 s por capa.
+      operationId: obtenerCapa
+      x-alcance: minimo
+      x-issue: 9
+      x-ruta-interna: 'GET /capas/{ciudad}/{tipo}  ->  riesgo-net:5001'
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CiudadRuta'
+        - name: tipo
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/TipoRiesgo' }
+          example: socavon
+        - name: nivel_minimo
+          in: query
+          required: false
+          description: Filtra las zonas con nivel igual o superior al indicado.
+          schema: { $ref: '#/components/schemas/Nivel' }
+      responses:
+        '200':
+          description: FeatureCollection GeoJSON (EPSG:4326).
+          content:
+            application/geo+json:
+              schema: { $ref: '#/components/schemas/GeoJsonFeatureCollection' }
+              example:
+                type: FeatureCollection
+                features:
+                  - type: Feature
+                    geometry:
+                      type: Polygon
+                      coordinates:
+                        - [[-79.9240, -2.1720], [-79.9200, -2.1720], [-79.9200, -2.1680], [-79.9240, -2.1680], [-79.9240, -2.1720]]
+                    properties:
+                      zona_id: b1e4d2a0-9f3c-4a7e-8d51-6c0f9a2b3d41
+                      nombre: Isla Trinitaria — sector 4
+                      ciudad: guayaquil
+                      tipo_riesgo: inundacion
+                      nivel: rojo
+                      area_m2: 15200
+                      fuente: Sentinel-1 GFM
+                      actualizado_en: '2026-12-08T14:35:02.418Z'
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  /riesgo/simulacion:
+    post:
+      tags: [riesgo]
+      summary: Simular un escenario de lluvia y marea
+      description: |
+        OPCIONAL. Ningún issue lo pide: lo propongo porque el simulador de
+        FRONT-003 (#19) necesita recalcular niveles con valores hipotéticos.
+        Si no se implementa, el deslizador puede quedarse en una demo visual
+        sin backend. **No es una obligación para Esteban.**
+
+        No guarda nada ni publica eventos.
+      operationId: simularEscenario
+      x-alcance: opcional
+      x-ruta-interna: 'POST /riesgo/simulacion  ->  riesgo-net:5001'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimulacionPeticion' }
+            examples:
+              guayaquil80mm:
+                value:
+                  ciudad: guayaquil
+                  lluvia_mm_24h: 80
+                  marea_m: 2.4
+      responses:
+        '200':
+          description: Zonas con el nivel resultante del escenario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulacionRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  # ════════════════════════ reportes-spring ═════════════════════════
+  # Rutas internas /reportes/** (issue #5).
+  /reportes:
+    post:
+      tags: [reportes]
+      summary: Enviar un reporte ciudadano
+      description: |
+        `multipart/form-data` con la foto y los datos. El reporte se guarda
+        primero con `estado: "pendiente"` y después se pide la clasificación a
+        `ia-python` por gRPC.
+
+        ### Cuándo se confirma automáticamente
+
+        El reporte pasa a `estado: "confirmado"` y se publica
+        `reporte_confirmado` **solo si se cumplen TODAS** estas condiciones:
+
+        1. La llamada gRPC terminó sin error.
+        2. `supera_umbral` es `true`, es decir
+           `confianza >= IA_CONFIANZA_MINIMA`.
+        3. La clase **no** es `otro` ni `CLASE_NO_ESPECIFICADA`.
+        4. La respuesta trae al menos una detección (`detecciones` no vacío).
+
+        En **cualquier otro caso** el reporte queda `estado: "pendiente"`,
+        `clasificacion: null` y **no se publica ningún evento**: IA caída o
+        agotada, confianza insuficiente, clase `otro`, clase no especificada o
+        cero detecciones. Un peligro nunca se da por confirmado por defecto.
+
+        La respuesta es `201` en los dos casos: el reporte no se pierde.
+        Un reporte `pendiente` lo revisa una autoridad
+        (`PATCH /reportes/{id}/estado`, opcional) o se queda sin confirmar.
+      operationId: crearReporte
+      x-alcance: minimo
+      x-issue: 5
+      x-ruta-interna: 'POST /reportes  ->  reportes-spring:8081'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto, tipo_riesgo, lat, lon, ciudad]
+              properties:
+                foto:
+                  type: string
+                  format: binary
+                  description: JPEG o PNG, máximo 8 MB (`REPORTES_TAMANO_MAXIMO_FOTO_MB`).
+                tipo_riesgo: { $ref: '#/components/schemas/TipoRiesgo' }
+                lat: { type: number, format: double, example: -0.253040 }
+                lon: { type: number, format: double, example: -79.175290 }
+                ciudad: { $ref: '#/components/schemas/Ciudad' }
+                descripcion:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                  example: Se abrió un hueco junto a la alcantarilla.
+      responses:
+        '201':
+          description: Reporte creado (confirmado o pendiente).
+          headers:
+            Location:
+              description: URL del reporte creado.
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reporte' }
+              examples:
+                confirmado:
+                  summary: La IA superó el umbral con una clase concreta
+                  value:
+                    reporte_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                    usuario_id: 3f1a2b4c-5d6e-4f70-8a91-b2c3d4e5f607
+                    ciudad: santo-domingo
+                    tipo_riesgo: socavon
+                    descripcion: Se abrió un hueco junto a la alcantarilla.
+                    lat: -0.253040
+                    lon: -79.175290
+                    estado: confirmado
+                    foto_url: /api/reportes/7c9e6679-7425-40de-944b-e07fc1f90ae7/foto
+                    clasificacion:
+                      clase: hundimiento
+                      confianza: 0.87
+                      modelo: yolo-alertabarrio-v1
+                      clasificado_en: '2026-12-08T14:35:02.418Z'
+                    creado_en: '2026-12-08T14:35:01.902Z'
+                pendiente_ia_caida:
+                  summary: La IA no respondió — clasificacion null, sin evento
+                  value:
+                    reporte_id: 9d2f1c3b-4a5e-4f60-9b71-c2d3e4f5a6b7
+                    usuario_id: 3f1a2b4c-5d6e-4f70-8a91-b2c3d4e5f607
+                    ciudad: babahoyo
+                    tipo_riesgo: inundacion
+                    descripcion: null
+                    lat: -1.801540
+                    lon: -79.534370
+                    estado: pendiente
+                    foto_url: /api/reportes/9d2f1c3b-4a5e-4f60-9b71-c2d3e4f5a6b7/foto
+                    clasificacion: null
+                    creado_en: '2026-12-08T14:40:12.005Z'
+                pendiente_clase_otro:
+                  summary: La IA respondió "otro" — no confirma, sin evento
+                  value:
+                    reporte_id: 8a1b2c3d-4e5f-4061-8273-849506a7b8c9
+                    usuario_id: 3f1a2b4c-5d6e-4f70-8a91-b2c3d4e5f607
+                    ciudad: esmeraldas
+                    tipo_riesgo: deslave
+                    descripcion: No se ve bien, estaba oscuro.
+                    lat: 0.968670
+                    lon: -79.651730
+                    estado: pendiente
+                    foto_url: /api/reportes/8a1b2c3d-4e5f-4061-8273-849506a7b8c9/foto
+                    clasificacion: null
+                    creado_en: '2026-12-08T14:45:30.117Z'
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '413':
+          description: La foto supera el tamaño máximo.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                type: https://alertabarrio.ec/errores/foto_demasiado_grande
+                title: Contenido demasiado grande
+                status: 413
+                detail: La foto pesa 12.4 MB y el máximo es 8 MB.
+                instance: /api/reportes
+                codigo: foto_demasiado_grande
+                ocurrido_en: '2026-12-08T14:35:02.418Z'
+        '415':
+          description: Formato de imagen no admitido.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                type: https://alertabarrio.ec/errores/formato_no_admitido
+                title: Tipo de contenido no admitido
+                status: 415
+                detail: Solo se admiten imágenes JPEG o PNG.
+                instance: /api/reportes
+                codigo: formato_no_admitido
+                ocurrido_en: '2026-12-08T14:35:02.418Z'
+        '422': { $ref: '#/components/responses/NoProcesable' }
+    get:
+      tags: [reportes]
+      summary: Listar reportes
+      operationId: listarReportes
+      x-alcance: minimo
+      x-issue: 5
+      x-ruta-interna: 'GET /reportes  ->  reportes-spring:8081'
+      security: []
+      parameters:
+        - name: ciudad
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/Ciudad' }
+        - name: tipo_riesgo
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/TipoRiesgo' }
+        - name: estado
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/EstadoReporte' }
+        - name: desde
+          in: query
+          required: false
+          description: Solo reportes con `creado_en` mayor o igual (ISO-8601 UTC).
+          schema: { type: string, format: date-time }
+          example: '2026-12-08T00:00:00.000Z'
+        - name: pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Página de reportes, del más reciente al más antiguo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaReportes' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  /reportes/{reporte_id}:
+    get:
+      tags: [reportes]
+      summary: Obtener un reporte
+      description: >-
+        OPCIONAL. Conveniencia para la PWA; el listado ya devuelve el reporte
+        completo.
+      operationId: obtenerReporte
+      x-alcance: opcional
+      x-ruta-interna: 'GET /reportes/{reporte_id}  ->  reportes-spring:8081'
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ReporteId'
+      responses:
+        '200':
+          description: Reporte encontrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reporte' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /reportes/{reporte_id}/foto:
+    get:
+      tags: [reportes]
+      summary: Descargar la foto de un reporte
+      description: >-
+        Mínimo **si** se usa `foto_url`: el listado del issue #5 devuelve esa
+        ruta y algo tiene que servirla. Lo implementa Jhonny, que es el dueño
+        del servicio: no añade trabajo a nadie más.
+      operationId: obtenerFotoReporte
+      x-alcance: minimo
+      x-issue: 5
+      x-ruta-interna: 'GET /reportes/{reporte_id}/foto  ->  reportes-spring:8081'
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ReporteId'
+      responses:
+        '200':
+          description: Imagen del reporte.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /reportes/{reporte_id}/estado:
+    patch:
+      tags: [reportes]
+      summary: Confirmar o descartar un reporte (rol autoridad)
+      description: >-
+        OPCIONAL. Da salida a los reportes que quedan `pendiente` cuando la IA
+        no confirma. Lo implementa Jhonny en su propio servicio. Si no se
+        implementa, los reportes `pendiente` simplemente se quedan así.
+      operationId: cambiarEstadoReporte
+      x-alcance: opcional
+      x-ruta-interna: 'PATCH /reportes/{reporte_id}/estado  ->  reportes-spring:8081'
+      parameters:
+        - $ref: '#/components/parameters/ReporteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { $ref: '#/components/schemas/EstadoReporte' }
+                motivo: { type: string, maxLength: 300, nullable: true }
+            examples:
+              descartar:
+                value:
+                  estado: descartado
+                  motivo: La foto no corresponde a la zona.
+      responses:
+        '200':
+          description: >-
+            Estado actualizado. Si pasa a `confirmado`, se publica
+            `reporte_confirmado` con `confirmado_por: "autoridad"`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reporte' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  # ═════════════════════════ alertas-node ═══════════════════════════
+  # Rutas internas /suscripciones/** (issue #21). Publicas: /api/alertas/suscripciones/**
+  /alertas/suscripciones:
+    post:
+      tags: [alertas]
+      summary: Suscribirse a las alertas de una zona
+      description: |
+        Asocia un chat de Telegram a una ubicación. El `chat_id` lo obtiene el
+        ciudadano al escribir `/start` al bot; la PWA lo pide y lo reenvía aquí.
+      operationId: crearSuscripcion
+      x-alcance: minimo
+      x-issue: 21
+      x-ruta-interna: 'POST /suscripciones  ->  alertas-node:3000'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuscripcionPeticion' }
+            examples:
+              basica:
+                value:
+                  chat_id: '123456789'
+                  ciudad: guayaquil
+                  lat: -2.170998
+                  lon: -79.922359
+                  radio_m: 1000
+                  nivel_minimo: naranja
+      responses:
+        '201':
+          description: Suscripción creada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Suscripcion' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+
+  /alertas/suscripciones/yo:
+    get:
+      tags: [alertas]
+      summary: Mis suscripciones
+      description: OPCIONAL. Conveniencia para que la PWA muestre el estado de suscripción.
+      operationId: misSuscripciones
+      x-alcance: opcional
+      x-ruta-interna: 'GET /suscripciones/yo  ->  alertas-node:3000'
+      responses:
+        '200':
+          description: Suscripciones del usuario autenticado.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Suscripcion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /alertas/suscripciones/{suscripcion_id}:
+    delete:
+      tags: [alertas]
+      summary: Cancelar una suscripción
+      description: OPCIONAL. El ciudadano también puede darse de baja desde el propio bot.
+      operationId: eliminarSuscripcion
+      x-alcance: opcional
+      x-ruta-interna: 'DELETE /suscripciones/{suscripcion_id}  ->  alertas-node:3000'
+      parameters:
+        - name: suscripcion_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Suscripción eliminada.
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        `Authorization: Bearer <jwt>`. Lo emite `usuarios-net` (HS256) y lo
+        valida el Gateway. Claims: `sub` (UUID del usuario), `correo`, `rol`
+        (`ciudadano` | `autoridad`), `iss`, `aud`, `iat`, `exp`.
+
+        El secreto `JWT_SECRETO` es una cadena **Base64** que los dos extremos
+        decodifican a bytes antes de firmar o verificar. Ver `docs/api.md` §2.
+
+  parameters:
+    CiudadRuta:
+      name: ciudad
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Ciudad' }
+      example: santo-domingo
+    ReporteId:
+      name: reporte_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+
+  responses:
+    SolicitudInvalida:
+      description: La petición está mal formada (falta un campo o el tipo es incorrecto).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://alertabarrio.ec/errores/solicitud_invalida
+            title: Solicitud inválida
+            status: 400
+            detail: Falta el parámetro obligatorio lat.
+            instance: /api/riesgo
+            codigo: solicitud_invalida
+            ocurrido_en: '2026-12-08T14:35:02.418Z'
+            errores:
+              - campo: lat
+                mensaje: Es obligatorio.
+    NoAutenticado:
+      description: Falta el token o no es válido.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://alertabarrio.ec/errores/no_autenticado
+            title: No autenticado
+            status: 401
+            detail: El token expiró. Inicia sesión de nuevo.
+            instance: /api/reportes
+            codigo: no_autenticado
+            ocurrido_en: '2026-12-08T14:35:02.418Z'
+    Prohibido:
+      description: El rol del usuario no permite esta operación.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://alertabarrio.ec/errores/rol_insuficiente
+            title: Prohibido
+            status: 403
+            detail: Esta operación requiere el rol autoridad.
+            instance: /api/reportes/7c9e6679-7425-40de-944b-e07fc1f90ae7/estado
+            codigo: rol_insuficiente
+            ocurrido_en: '2026-12-08T14:35:02.418Z'
+    NoEncontrado:
+      description: El recurso no existe.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://alertabarrio.ec/errores/no_encontrado
+            title: No encontrado
+            status: 404
+            detail: No existe un reporte con ese identificador.
+            instance: /api/reportes/7c9e6679-7425-40de-944b-e07fc1f90ae7
+            codigo: no_encontrado
+            ocurrido_en: '2026-12-08T14:35:02.418Z'
+    NoProcesable:
+      description: La petición está bien formada pero un valor no es aceptable.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://alertabarrio.ec/errores/fuera_de_cobertura
+            title: No procesable
+            status: 422
+            detail: La coordenada está fuera de las ciudades cubiertas por el proyecto.
+            instance: /api/riesgo
+            codigo: fuera_de_cobertura
+            ocurrido_en: '2026-12-08T14:35:02.418Z'
+            errores:
+              - campo: lat
+                mensaje: Debe estar entre -5.2 y 1.5.
+    DemasiadasPeticiones:
+      description: Se superó el límite de intentos.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://alertabarrio.ec/errores/demasiadas_peticiones
+            title: Demasiadas peticiones
+            status: 429
+            detail: Demasiados intentos de inicio de sesión. Espera un minuto.
+            instance: /api/usuarios/auth/login
+            codigo: demasiadas_peticiones
+            ocurrido_en: '2026-12-08T14:35:02.418Z'
+
+  schemas:
+    # ───────── Enumeraciones cerradas (docs/convenciones.md §6) ─────────
+    Ciudad:
+      type: string
+      description: Identificador de ciudad (slug). Enumeración cerrada.
+      enum: [guayaquil, santo-domingo, esmeraldas, san-vicente, babahoyo]
+      example: guayaquil
+    Nivel:
+      type: string
+      description: Nivel del semáforo de riesgo, de menor a mayor.
+      enum: [verde, amarillo, naranja, rojo]
+      example: rojo
+    TipoRiesgo:
+      type: string
+      enum: [inundacion, socavon, deslave]
+      example: inundacion
+    ClaseFoto:
+      type: string
+      description: >-
+        Clase que devuelve el modelo YOLO. `otro` es la salida segura y
+        **nunca** confirma un reporte automáticamente.
+      enum: [grieta, hundimiento, alcantarilla_tapada, agua_estancada, otro]
+      example: hundimiento
+    Rol:
+      type: string
+      enum: [ciudadano, autoridad]
+      example: ciudadano
+    EstadoReporte:
+      type: string
+      enum: [pendiente, confirmado, descartado]
+      example: confirmado
+
+    Coordenada:
+      type: object
+      description: Punto en WGS84 (EPSG:4326). En JSON siempre `lat` y `lon` explícitos.
+      required: [lat, lon]
+      properties:
+        lat: { type: number, format: double, minimum: -90, maximum: 90, example: -2.170998 }
+        lon: { type: number, format: double, minimum: -180, maximum: 180, example: -79.922359 }
+
+    # ───────── usuarios ─────────
+    RegistroPeticion:
+      type: object
+      required: [correo, password, nombre, ciudad]
+      properties:
+        correo: { type: string, format: email, maxLength: 160 }
+        password:
+          type: string
+          format: password
+          minLength: 10
+          maxLength: 128
+          description: Mínimo 10 caracteres. Se guarda con hash (nunca en claro).
+        nombre: { type: string, minLength: 3, maxLength: 120 }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        rol:
+          # En OAS 3.0.3 un `default` junto a `allOf`/`$ref` se ignora, asi que
+          # el enum se repite aqui en linea. Debe coincidir con el esquema Rol.
+          type: string
+          enum: [ciudadano, autoridad]
+          default: ciudadano
+          description: >-
+            El registro público solo acepta `ciudadano`; cualquier otro valor se
+            rechaza con 422. Cómo se otorga `autoridad` es una decisión abierta
+            del issue #11 (ver docs/decisiones-pendientes.md).
+
+    LoginPeticion:
+      type: object
+      required: [correo, password]
+      properties:
+        correo: { type: string, format: email }
+        password: { type: string, format: password }
+
+    SesionRespuesta:
+      type: object
+      required: [token, tipo_token, expira_en, usuario]
+      properties:
+        token:
+          type: string
+          description: JWT firmado con HS256 sobre el secreto Base64 decodificado.
+        tipo_token: { type: string, enum: [Bearer], example: Bearer }
+        expira_en: { type: string, format: date-time, example: '2026-12-08T16:35:02.418Z' }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+
+    Usuario:
+      type: object
+      required: [usuario_id, correo, nombre, ciudad, rol, creado_en]
+      properties:
+        usuario_id: { type: string, format: uuid }
+        correo: { type: string, format: email }
+        nombre: { type: string }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        rol: { $ref: '#/components/schemas/Rol' }
+        creado_en: { type: string, format: date-time }
+
+    # ───────── riesgo ─────────
+    ZonaResumen:
+      # nullable va en el componente porque OAS 3.0.3 no permite anular un $ref.
+      # Solo se usa en RiesgoRespuesta.zona, que admite null.
+      type: object
+      nullable: true
+      description: >-
+        Zona de riesgo que contiene el punto. Es `null` si el punto no cae
+        dentro de ninguna zona registrada.
+      required: [zona_id, nombre, ciudad]
+      properties:
+        zona_id: { type: string, format: uuid }
+        nombre: { type: string, example: Isla Trinitaria — sector 4 }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+
+    PuntoSeguro:
+      # nullable va en el componente: OAS 3.0.3 no permite anular un $ref.
+      type: object
+      nullable: true
+      description: >-
+        Punto seguro más cercano. Es `null` cuando la zona todavía no tiene
+        ninguno cargado en PostGIS.
+      required: [punto_seguro_id, nombre, tipo, lat, lon, distancia_m]
+      properties:
+        punto_seguro_id: { type: string, format: uuid }
+        nombre: { type: string, example: Escuela Fiscal 24 de Mayo }
+        tipo: { type: string, enum: [albergue, loma, escuela, cancha, otro], example: albergue }
+        lat: { type: number, format: double }
+        lon: { type: number, format: double }
+        distancia_m:
+          type: integer
+          minimum: 0
+          description: Distancia en metros desde el punto consultado.
+          example: 480
+
+    FactoresRiesgo:
+      type: object
+      description: Valores que explican el nivel. `null` significa «no se midió» o «no aplica».
+      properties:
+        lluvia_mm_24h: { type: number, nullable: true, example: 96.4 }
+        marea_m:
+          type: number
+          nullable: true
+          description: '`null` en las ciudades sin costa: santo-domingo y babahoyo.'
+          example: 2.63
+        velocidad_mm_ano:
+          type: number
+          nullable: true
+          description: Velocidad vertical InSAR en mm/año. Negativo = la calle se hunde.
+          example: -18.5
+        reportes_confirmados_24h: { type: integer, minimum: 0, example: 3 }
+
+    RiesgoRespuesta:
+      type: object
+      required: [nivel, tipo_riesgo, mensaje, zona, punto, punto_seguro, factores, actualizado_en]
+      properties:
+        nivel: { $ref: '#/components/schemas/Nivel' }
+        tipo_riesgo:
+          # Enum anulable en OAS 3.0.3: `null` dentro de enum + nullable: true.
+          # Debe coincidir con el esquema TipoRiesgo mas el valor null.
+          type: string
+          enum: [inundacion, socavon, deslave, null]
+          nullable: true
+          description: Riesgo dominante. Es `null` cuando el nivel es `verde`.
+          example: inundacion
+        mensaje:
+          type: string
+          description: Texto listo para mostrar al ciudadano, en español y sin tecnicismos.
+        zona: { $ref: '#/components/schemas/ZonaResumen' }
+        punto: { $ref: '#/components/schemas/Coordenada' }
+        punto_seguro: { $ref: '#/components/schemas/PuntoSeguro' }
+        factores: { $ref: '#/components/schemas/FactoresRiesgo' }
+        actualizado_en: { type: string, format: date-time }
+
+    SimulacionPeticion:
+      type: object
+      required: [ciudad, lluvia_mm_24h]
+      properties:
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        lluvia_mm_24h: { type: number, minimum: 0, maximum: 500, example: 80 }
+        marea_m:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 5
+          description: Se ignora en las ciudades sin costa.
+          example: 2.4
+
+    SimulacionRespuesta:
+      type: object
+      required: [ciudad, escenario, zonas, calculado_en]
+      properties:
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        escenario: { $ref: '#/components/schemas/SimulacionPeticion' }
+        zonas:
+          type: array
+          items:
+            type: object
+            required: [zona_id, nombre, nivel, tipo_riesgo]
+            properties:
+              zona_id: { type: string, format: uuid }
+              nombre: { type: string }
+              nivel: { $ref: '#/components/schemas/Nivel' }
+              tipo_riesgo: { $ref: '#/components/schemas/TipoRiesgo' }
+              profundidad_estimada_m: { type: number, nullable: true, example: 0.45 }
+        calculado_en: { type: string, format: date-time }
+
+    # ───────── reportes ─────────
+    Clasificacion:
+      # nullable va en el componente: OAS 3.0.3 no permite anular un $ref.
+      type: object
+      nullable: true
+      description: >-
+        Resultado de `ia-python` por gRPC (ver proto/ia.proto). Es `null`
+        siempre que la IA no haya confirmado el reporte: fallo de la llamada,
+        confianza por debajo del umbral, clase `otro`, clase no especificada o
+        cero detecciones. Si hay objeto, `clase` nunca es `otro`.
+      required: [clase, confianza, modelo, clasificado_en]
+      properties:
+        clase:
+          type: string
+          description: >-
+            Clase confirmada. `otro` no aparece aquí: cuando la IA devuelve
+            `otro`, `clasificacion` es `null` y el reporte queda `pendiente`.
+          enum: [grieta, hundimiento, alcantarilla_tapada, agua_estancada]
+          example: hundimiento
+        confianza:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: >-
+            Fracción 0.0–1.0, nunca porcentaje. Si hay objeto, es
+            `>= IA_CONFIANZA_MINIMA`.
+          example: 0.87
+        modelo: { type: string, example: yolo-alertabarrio-v1 }
+        clasificado_en: { type: string, format: date-time }
+
+    Reporte:
+      type: object
+      required: [reporte_id, ciudad, tipo_riesgo, lat, lon, estado, foto_url, clasificacion, creado_en]
+      properties:
+        reporte_id: { type: string, format: uuid }
+        usuario_id: { type: string, format: uuid, nullable: true }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        tipo_riesgo: { $ref: '#/components/schemas/TipoRiesgo' }
+        descripcion: { type: string, nullable: true, maxLength: 500 }
+        lat: { type: number, format: double }
+        lon: { type: number, format: double }
+        estado: { $ref: '#/components/schemas/EstadoReporte' }
+        foto_url:
+          type: string
+          description: Ruta relativa para descargar la foto.
+          example: /api/reportes/7c9e6679-7425-40de-944b-e07fc1f90ae7/foto
+        clasificacion: { $ref: '#/components/schemas/Clasificacion' }
+        creado_en: { type: string, format: date-time }
+
+    PaginaReportes:
+      type: object
+      required: [items, pagina, por_pagina, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Reporte' }
+        pagina: { type: integer, minimum: 1, example: 1 }
+        por_pagina: { type: integer, minimum: 1, example: 20 }
+        total: { type: integer, minimum: 0, example: 37 }
+
+    # ───────── alertas ─────────
+    SuscripcionPeticion:
+      type: object
+      required: [chat_id, ciudad, lat, lon]
+      properties:
+        chat_id:
+          type: string
+          pattern: '^-?[0-9]{1,20}$'
+          description: Identificador de chat de Telegram **como texto** (supera 2^53).
+          example: '123456789'
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        lat: { type: number, format: double }
+        lon: { type: number, format: double }
+        radio_m:
+          type: integer
+          minimum: 100
+          maximum: 10000
+          default: 1000
+          description: Radio en metros alrededor del punto para recibir alertas.
+        nivel_minimo:
+          # Enum en linea: en OAS 3.0.3 un `default` junto a `$ref` se ignora.
+          # Debe coincidir con el esquema Nivel.
+          type: string
+          enum: [verde, amarillo, naranja, rojo]
+          default: naranja
+          description: Nivel a partir del cual se envía el mensaje de Telegram.
+
+    Suscripcion:
+      type: object
+      required: [suscripcion_id, chat_id, ciudad, lat, lon, radio_m, nivel_minimo, creado_en]
+      properties:
+        suscripcion_id: { type: string, format: uuid }
+        usuario_id: { type: string, format: uuid, nullable: true }
+        chat_id: { type: string, example: '123456789' }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        lat: { type: number, format: double }
+        lon: { type: number, format: double }
+        radio_m: { type: integer, example: 1000 }
+        nivel_minimo: { $ref: '#/components/schemas/Nivel' }
+        creado_en: { type: string, format: date-time }
+
+    # ───────── GeoJSON ─────────
+    GeoJsonFeatureCollection:
+      type: object
+      description: |
+        FeatureCollection GeoJSON (RFC 7946). Coordenadas en `[lon, lat]`,
+        EPSG:4326. Única excepción al orden `{lat, lon}` del resto de la API.
+      required: [type, features]
+      properties:
+        type: { type: string, enum: [FeatureCollection] }
+        features:
+          type: array
+          items:
+            type: object
+            required: [type, geometry, properties]
+            properties:
+              type: { type: string, enum: [Feature] }
+              geometry:
+                type: object
+                required: [type, coordinates]
+                properties:
+                  type: { type: string, enum: [Polygon, MultiPolygon, Point, LineString] }
+                  coordinates: {}
+              properties:
+                type: object
+                required: [zona_id, nombre, ciudad, tipo_riesgo, nivel, actualizado_en]
+                properties:
+                  zona_id: { type: string, format: uuid }
+                  nombre: { type: string }
+                  ciudad: { $ref: '#/components/schemas/Ciudad' }
+                  tipo_riesgo: { $ref: '#/components/schemas/TipoRiesgo' }
+                  nivel: { $ref: '#/components/schemas/Nivel' }
+                  area_m2: { type: number, nullable: true }
+                  fuente: { type: string, nullable: true, example: Sentinel-1 GFM }
+                  actualizado_en: { type: string, format: date-time }
+
+    # ───────── Errores ─────────
+    Error:
+      type: object
+      description: |
+        Cuerpo de error único de la API, `application/problem+json` (RFC 9457).
+
+        Usa los **nombres estándar** del RFC (`type`, `title`, `status`,
+        `detail`, `instance`). `codigo`, `ocurrido_en` y `errores` son
+        **extensiones** nuestras, permitidas por el RFC.
+      required: [title, status, detail, codigo, ocurrido_en]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI que identifica el tipo de problema (RFC 9457 `type`).
+          default: about:blank
+          example: https://alertabarrio.ec/errores/no_encontrado
+        title:
+          type: string
+          description: Resumen corto y legible del tipo de problema.
+          example: No encontrado
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+          description: Código HTTP, repetido en el cuerpo.
+          example: 404
+        detail:
+          type: string
+          description: Explicación de esta ocurrencia concreta, apta para mostrar al usuario.
+          example: No existe un reporte con ese identificador.
+        instance:
+          type: string
+          format: uri-reference
+          description: URI de la petición que falló.
+          example: /api/reportes/7c9e6679-7425-40de-944b-e07fc1f90ae7
+        codigo:
+          type: string
+          description: >-
+            EXTENSIÓN. Código estable en `snake_case` para que el cliente lo
+            compare por igualdad, en lugar de interpretar `detail`.
+          example: no_encontrado
+        ocurrido_en:
+          type: string
+          format: date-time
+          description: EXTENSIÓN. Instante del error en ISO-8601 UTC.
+          example: '2026-12-08T14:35:02.418Z'
+        errores:
+          type: array
+          description: EXTENSIÓN. Detalle por campo en errores de validación.
+          items:
+            type: object
+            required: [campo, mensaje]
+            properties:
+              campo: { type: string, example: lat }
+              mensaje: { type: string, example: Es obligatorio. }
