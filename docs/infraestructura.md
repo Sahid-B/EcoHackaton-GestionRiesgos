@@ -60,9 +60,10 @@ usa **5433** desde el equipo y **5432** desde un contenedor.
 - **Andy:** usar Redis BD 1 y consumir `riesgo_alto` con su servicio de Alertas.
 - **Jhonny:** guardar los reportes en MongoDB y publicar `reporte_confirmado`.
 
-Los microservicios se añaden a Compose conforme tengan código y Dockerfile.
-Actualmente `docker compose up` levanta los cinco motores y su inicialización;
-la PWA y los endpoints de negocio todavía no están implementados.
+Reportes ya está incorporado con su Dockerfile y volumen de fotos. Actualmente
+`docker compose up` levanta los cinco motores, la inicialización y Reportes;
+el Gateway, la PWA y los demás servicios se incorporan en sus propios issues.
+Ejecución y pruebas de Reportes en su [README](../services/reportes-spring/README.md).
 
 Para incorporar un servicio, conéctalo a `backend`, pasa únicamente sus
 variables y usa `depends_on: {motor: {condition: service_healthy}}`. Si publica
