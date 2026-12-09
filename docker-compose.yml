@@ -143,6 +143,21 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  frontend:
+    mem_limit: 128m
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PUERTO_FRONTEND:-5173}:8080"
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD-SHELL, "wget -q --spider http://127.0.0.1:8080/"]
+
   gateway-spring:
     mem_limit: 512m
     build:
