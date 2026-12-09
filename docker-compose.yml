@@ -1,0 +1,150 @@
+name: alertabarrio
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 5s
+  retries: 24
+  start_period: 20s
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGIS_BD:-riesgo}
+      POSTGRES_USER: ${POSTGIS_USUARIO:-riesgo_app}
+      POSTGRES_PASSWORD: ${POSTGIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_POSTGIS:-5432}:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1
+          -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1
+          -tAc 'SELECT PostGIS_Version()' > /dev/null
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_BD:-usuarios}
+      POSTGRES_USER: ${POSTGRES_USUARIO:-usuarios_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_POSTGRES:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1
+          -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1
+          -tAc 'SELECT 1' > /dev/null
+
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: ${MONGO_BD:-reportes}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USUARIO:-reportes_app}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_MONGO:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          const u = encodeURIComponent(process.env.MONGO_INITDB_ROOT_USERNAME);
+          const p = encodeURIComponent(process.env.MONGO_INITDB_ROOT_PASSWORD);
+          const conn = new Mongo(`mongodb://$${u}:$${p}@mongo:27017/admin`);
+          if (conn.getDB('admin').runCommand({ping: 1}).ok !== 1) quit(1);
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+    command:
+      - sh
+      - -ec
+      - exec docker-entrypoint.sh redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    ports:
+      - "127.0.0.1:${PUERTO_REDIS:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD-SHELL
+        - REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --no-auth-warning -h 127.0.0.1 ping | grep -q PONG
+
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USUARIO:-alertabarrio}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PUERTO:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_PUERTO_PANEL:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      # El CLI usa la cookie del broker con su mismo usuario, evitando que
+      # una comprobación temprana cree una cookie propiedad de root.
+      start_period: 60s
+      timeout: 10s
+      test: [CMD, gosu, rabbitmq, rabbitmq-diagnostics, -q, check_running]
+
+  rabbitmq-init:
+    image: python:3.11-alpine
+    restart: "no"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_MANAGEMENT_PORT: "15672"
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-alertabarrio}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-/}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
+    command: [python, /bootstrap/rabbitmq.py]
+    volumes:
+      - ./infra/rabbitmq/bootstrap.py:/bootstrap/rabbitmq.py:ro
+    networks: [backend]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgis_data:
+  postgres_data:
+  mongo_data:
+  redis_data:
+  rabbitmq_data:
