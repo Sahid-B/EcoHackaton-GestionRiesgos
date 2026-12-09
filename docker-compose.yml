@@ -196,6 +196,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_CESIUM_ION_TOKEN: ${VITE_CESIUM_ION_TOKEN:-}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${PUERTO_FRONTEND:-5173}:8080"

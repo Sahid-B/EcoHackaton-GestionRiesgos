@@ -2,11 +2,23 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { viteStaticCopy } from 'vite-plugin-static-copy'
+
+// Cesium carga workers, estilos y recursos en tiempo de ejecución desde /cesium/.
+const cesium = 'node_modules/cesium/Build/Cesium'
 
 export default defineConfig({
+  define: { CESIUM_BASE_URL: JSON.stringify('/cesium/') },
   plugins: [
     react(),
     tailwindcss(),
+    viteStaticCopy({
+      targets: ['Workers', 'ThirdParty', 'Assets', 'Widgets'].map((carpeta) => ({
+        src: `${cesium}/${carpeta}`,
+        dest: 'cesium',
+        rename: { stripBase: 4 }, // node_modules/cesium/Build/Cesium
+      })),
+    }),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'icons/*.png', 'font-license.txt'],
@@ -46,6 +58,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // El mapa 3D solo funciona con conexión: Cesium no entra en el precache offline.
+        globIgnores: ['cesium/**', 'assets/Mapa3D-*'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/salud(?:\/|$)/],
         cleanupOutdatedCaches: true,
@@ -56,6 +70,10 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  build: {
+    // Cesium (~4,6 MB) va dentro del chunk diferido de Mapa3D: solo se descarga al abrir el mapa.
+    chunkSizeWarningLimit: 5000,
+  },
   server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
   preview: { proxy: { '/api': 'http://127.0.0.1:8080' } },
 })
