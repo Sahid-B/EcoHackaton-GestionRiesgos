@@ -46,6 +46,14 @@ Las pruebas de cada aplicación deben usar dobles o dependencias declaradas
 para CI. Este workflow no levanta motores de datos, IA ni Telegram; las pruebas
 con esos servicios pertenecen a la integración de QA-001.
 
+## Integración de Alertas
+
+`alertas-integracion.yml` ejecuta el servicio HTTP, los scripts Lua/GEO de Redis y RabbitMQ
+reales, con un servidor Telegram simulado. Incluye confirmación del chat, propiedad,
+selección geográfica, deduplicación, vencimiento, DLQ y comandos del bot. No necesita
+secrets ni contacta con Telegram real. Consulta los comandos en el
+[README de Alertas](../services/alertas-node/README.md#pruebas).
+
 ## Reproducir desde la raíz del repositorio
 
 Python 3.11+ ejecuta el coordinador; cada stack también necesita su SDK o runtime:

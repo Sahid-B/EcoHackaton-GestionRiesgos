@@ -86,7 +86,10 @@ test('se suscribe a las alertas del punto consultado', async ({ page, context })
   let cuerpo: unknown
   await context.route('**/api/alertas/suscripciones', (route) => {
     cuerpo = route.request().postDataJSON()
-    return route.fulfill({ status: 201, json: {} })
+    return route.fulfill({ status: 201, json: {
+      suscripcion_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7', activa: false,
+      enlace_telegram: 'https://t.me/AlertaBarrioEC_bot?start=7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    } })
   })
 
   await page.goto('/')
@@ -105,7 +108,8 @@ test('se suscribe a las alertas del punto consultado', async ({ page, context })
   await dialogo.getByLabel('ID de chat de Telegram').fill('123456789')
   await dialogo.getByRole('button', { name: 'Activar alertas' }).click()
 
-  await expect(dialogo.getByRole('status')).toContainText('Te escribiremos por Telegram')
+  await expect(dialogo.getByRole('status')).toContainText('hasta confirmar no recibirás alertas')
+  await expect(dialogo.getByRole('link', { name: 'Confirmar en Telegram' })).toHaveAttribute('href', 'https://t.me/AlertaBarrioEC_bot?start=7c9e6679-7425-40de-944b-e07fc1f90ae7')
   expect(cuerpo).toEqual({
     chat_id: '123456789',
     ciudad: 'guayaquil',

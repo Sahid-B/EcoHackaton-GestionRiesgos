@@ -154,7 +154,7 @@ describe('suscribir', () => {
   }
 
   it('envía el cuerpo de SuscripcionPeticion con token', async () => {
-    const f = responder(201, {})
+    const f = responder(201, { suscripcion_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7', activa: true, enlace_telegram: null })
     await suscribir(sesion, datos)
     const [url, init] = f.mock.calls[0]
     expect(url).toBe('/api/alertas/suscripciones')
@@ -168,5 +168,14 @@ describe('suscribir', () => {
     const f = responder(201, {})
     await expect(suscribir(sesion, { ...datos, chat_id: '@usuario' })).rejects.toThrow(/números/)
     expect(f).not.toHaveBeenCalled()
+  })
+
+  it('devuelve el enlace pendiente y rechaza enlaces ajenos a Telegram', async () => {
+    const suscripcion_id = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+    const pendiente = { suscripcion_id, activa: false, enlace_telegram: `https://t.me/AlertaBarrioEC_bot?start=${suscripcion_id}` }
+    responder(201, pendiente)
+    expect((await suscribir(sesion, datos)).enlace_telegram).toBe(pendiente.enlace_telegram)
+    responder(201, { ...pendiente, enlace_telegram: `https://otro.example/?start=${suscripcion_id}` })
+    await expect(suscribir(sesion, datos)).rejects.toThrow(/verificar/)
   })
 })

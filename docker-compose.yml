@@ -228,6 +228,37 @@ services:
       start_period: 60s
       test: [CMD-SHELL, "curl -fsS http://127.0.0.1:8081/salud > /dev/null"]
 
+  alertas-node:
+    mem_limit: 256m
+    build:
+      context: .
+      dockerfile: services/alertas-node/Dockerfile
+    restart: unless-stopped
+    environment:
+      ALERTAS_HOST: 0.0.0.0
+      PUERTO_ALERTAS: "3000"
+      REDIS_HOST: redis
+      REDIS_PUERTO: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      REDIS_BD_ALERTAS: ${REDIS_BD_ALERTAS:-1}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_MODO: ${TELEGRAM_MODO:-auto}
+      TELEGRAM_NOMBRE_BOT: ${TELEGRAM_NOMBRE_BOT:-AlertaBarrioEC_bot}
+      TZ: ${TZ:-America/Guayaquil}
+    ports:
+      - "127.0.0.1:${PUERTO_ALERTAS:-3000}:3000"
+    networks: [backend]
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/salud').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+
 networks:
   backend:
     driver: bridge

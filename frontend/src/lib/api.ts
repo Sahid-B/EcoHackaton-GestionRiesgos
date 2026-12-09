@@ -212,12 +212,28 @@ export type DatosSuscripcion = {
   nivel_minimo: Nivel
 }
 
+const suscripcionSchema = z.object({
+  suscripcion_id: z.string().uuid(),
+  activa: z.boolean(),
+  enlace_telegram: z.string().nullable(),
+}).superRefine((s, ctx) => {
+  if (s.activa) return
+  try {
+    const url = new URL(s.enlace_telegram ?? '')
+    if (url.origin !== 'https://t.me' || !/^\/[A-Za-z0-9_]{5,32}$/.test(url.pathname) || url.searchParams.get('start') !== s.suscripcion_id)
+      throw new Error()
+  } catch {
+    ctx.addIssue({ code: 'custom', message: 'Enlace de confirmación no válido.' })
+  }
+})
+export type SuscripcionCreada = z.infer<typeof suscripcionSchema>
+
 export async function suscribir(sesion: Sesion, datos: DatosSuscripcion) {
   const chat = datos.chat_id.trim()
   if (!/^-?[0-9]{1,20}$/.test(chat))
     throw new ErrorApi('El ID de chat de Telegram solo lleva números.', 0)
   const { punto, ...resto } = datos
-  await pedir('/alertas/suscripciones', {
+  return verificar(suscripcionSchema, await pedir('/alertas/suscripciones', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${sesion.token}`,
@@ -225,5 +241,5 @@ export async function suscribir(sesion: Sesion, datos: DatosSuscripcion) {
       Accept: 'application/json',
     },
     body: JSON.stringify({ ...resto, chat_id: chat, lat: punto.lat, lon: punto.lon }),
-  })
+  }))
 }
