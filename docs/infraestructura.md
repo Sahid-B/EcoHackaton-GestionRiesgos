@@ -143,3 +143,12 @@ Las imágenes usan versiones explícitas, no `latest`. Referencias:
 [Docker Compose: salud y dependencias](https://docs.docker.com/compose/how-tos/startup-order/),
 [interpolación de variables](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
 y [API HTTP de RabbitMQ](https://www.rabbitmq.com/docs/http-api-reference).
+
+## Servicios incorporados en MON-001 / IA-001
+
+Compose incorpora Monitoreo (8001), IA (HTTP 8000 y gRPC 50051) y arranque
+de Riesgo (5001) y Usuarios (5002) con sus bases existentes. Los puertos de
+backend quedan publicados solo en 127.0.0.1. IA sin pesos responde de forma
+degradada y no confirma peligros. Para los contratos y límites consultar los
+README de cada servicio. Las pruebas locales reproducibles y sus resultados
+están en [tests/integracion](../tests/integracion/README.md).

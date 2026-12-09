@@ -352,6 +352,75 @@ services:
       <<: *healthcheck
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/salud').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
 
+  monitoreo-python:
+    mem_limit: 256m
+    build:
+      context: .
+      dockerfile: services/monitoreo-python/Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_HOST: redis
+      REDIS_PUERTO: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}
+      REDIS_BD_MONITOREO: ${REDIS_BD_MONITOREO:-0}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Ejecuta python tools/preparar_entorno.py}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
+      OPEN_METEO_URL: ${OPEN_METEO_URL:-https://api.open-meteo.com/v1/forecast}
+      MONITOREO_CRON_MINUTOS: ${MONITOREO_CRON_MINUTOS:-60}
+      MONITOREO_TOKEN_SIMULACION: ${MONITOREO_TOKEN_SIMULACION:-}
+      MONITOREO_MAREAS_RUTA: /app/data/mareas.csv
+      UMBRAL_LLUVIA_MM_1H: ${UMBRAL_LLUVIA_MM_1H:-25}
+      UMBRAL_LLUVIA_MM_24H: ${UMBRAL_LLUVIA_MM_24H:-80}
+      UMBRAL_MAREA_M: ${UMBRAL_MAREA_M:-2.4}
+      UMBRAL_LLUVIA_MM_1H_GUAYAQUIL: ${UMBRAL_LLUVIA_MM_1H_GUAYAQUIL:-${UMBRAL_LLUVIA_MM_1H:-25}}
+      UMBRAL_LLUVIA_MM_24H_GUAYAQUIL: ${UMBRAL_LLUVIA_MM_24H_GUAYAQUIL:-${UMBRAL_LLUVIA_MM_24H:-80}}
+      UMBRAL_MAREA_M_GUAYAQUIL: ${UMBRAL_MAREA_M_GUAYAQUIL:-${UMBRAL_MAREA_M:-2.4}}
+      UMBRAL_LLUVIA_MM_1H_SANTO_DOMINGO: ${UMBRAL_LLUVIA_MM_1H_SANTO_DOMINGO:-${UMBRAL_LLUVIA_MM_1H:-25}}
+      UMBRAL_LLUVIA_MM_24H_SANTO_DOMINGO: ${UMBRAL_LLUVIA_MM_24H_SANTO_DOMINGO:-${UMBRAL_LLUVIA_MM_24H:-80}}
+      UMBRAL_MAREA_M_SANTO_DOMINGO: ${UMBRAL_MAREA_M_SANTO_DOMINGO:-${UMBRAL_MAREA_M:-2.4}}
+      UMBRAL_LLUVIA_MM_1H_ESMERALDAS: ${UMBRAL_LLUVIA_MM_1H_ESMERALDAS:-${UMBRAL_LLUVIA_MM_1H:-25}}
+      UMBRAL_LLUVIA_MM_24H_ESMERALDAS: ${UMBRAL_LLUVIA_MM_24H_ESMERALDAS:-${UMBRAL_LLUVIA_MM_24H:-80}}
+      UMBRAL_MAREA_M_ESMERALDAS: ${UMBRAL_MAREA_M_ESMERALDAS:-${UMBRAL_MAREA_M:-2.4}}
+      UMBRAL_LLUVIA_MM_1H_SAN_VICENTE: ${UMBRAL_LLUVIA_MM_1H_SAN_VICENTE:-${UMBRAL_LLUVIA_MM_1H:-25}}
+      UMBRAL_LLUVIA_MM_24H_SAN_VICENTE: ${UMBRAL_LLUVIA_MM_24H_SAN_VICENTE:-${UMBRAL_LLUVIA_MM_24H:-80}}
+      UMBRAL_MAREA_M_SAN_VICENTE: ${UMBRAL_MAREA_M_SAN_VICENTE:-${UMBRAL_MAREA_M:-2.4}}
+      UMBRAL_LLUVIA_MM_1H_BABAHOYO: ${UMBRAL_LLUVIA_MM_1H_BABAHOYO:-${UMBRAL_LLUVIA_MM_1H:-25}}
+      UMBRAL_LLUVIA_MM_24H_BABAHOYO: ${UMBRAL_LLUVIA_MM_24H_BABAHOYO:-${UMBRAL_LLUVIA_MM_24H:-80}}
+      UMBRAL_MAREA_M_BABAHOYO: ${UMBRAL_MAREA_M_BABAHOYO:-${UMBRAL_MAREA_M:-2.4}}
+    ports: ["127.0.0.1:${PUERTO_MONITOREO:-8001}:8001"]
+    volumes: ["./data:/app/data:ro"]
+    networks: [backend]
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/salud', timeout=3)"]
+
+  ia-python:
+    mem_limit: 1g
+    build:
+      context: .
+      dockerfile: services/ia-python/Dockerfile
+      args:
+        IA_INSTALAR_YOLO: ${IA_INSTALAR_YOLO:-0}
+    restart: unless-stopped
+    environment:
+      PUERTO_IA_GRPC: "50051"
+      IA_MODELO_RUTA: ${IA_MODELO_RUTA:-/app/modelos/yolo-alertabarrio.pt}
+      IA_CONFIANZA_MINIMA: ${IA_CONFIANZA_MINIMA:-0.55}
+      IA_TAMANO_MAXIMO_IMAGEN_MB: ${IA_TAMANO_MAXIMO_IMAGEN_MB:-8}
+    ports:
+      - "127.0.0.1:${PUERTO_IA_HTTP:-8000}:8000"
+      - "127.0.0.1:${PUERTO_IA_GRPC:-50051}:50051"
+    volumes: ["./services/ia-python/modelos:/app/modelos:ro"]
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/salud', timeout=3)"]
+
 networks:
   backend:
     driver: bridge

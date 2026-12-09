@@ -38,7 +38,8 @@ resultados si falla; no sube el archivo `.env` de prueba.
 
 La prueba cubre los servicios implementados y su comunicación real por HTTP, AMQP y
 bases de datos. Los eventos de entrada sustituyen a Monitoreo y a la confirmación de IA,
-que todavía no están implementados en la rama integrada. Telegram es siempre simulado.
+que no se inician en este escenario de prueba. Monitoreo y el servidor IA se prueban
+por separado en [tests/integracion](../tests/integracion/README.md). Telegram es siempre simulado.
 
 La foto enviada a Reportes queda **pendiente** al no existir IA; esto se verifica para
 evitar una confirmación falsa. No se presenta esta prueba como una validación de YOLO

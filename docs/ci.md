@@ -21,8 +21,8 @@ tienen pasos separados dentro del mismo job: si cualquiera falla, ese check
 falla. Un error al instalar, compilar o probar devuelve un código distinto de
 cero y detiene ese job; el siguiente servicio no puede ocultarlo.
 
-Java, .NET y la base PWA ya contienen aplicaciones implementadas. IA, Monitoreo
-y Alertas se ejecutarán cuando incorporen su código.
+Java, .NET, PWA, Alertas, Monitoreo e IA ya tienen código implementado.
+IA aún requiere pesos especializados y evaluación para confirmar peligros.
 `OMITIDO (sin código)` significa que todavía no hay una aplicación que
 compilar; no significa que sus funcionalidades estén probadas. Una carpeta
 inexistente o código Java/C#/JavaScript sin manifiesto producen un error.
@@ -83,3 +83,8 @@ del PR y el flujo `dev-*` → `revision-pruebas` → `main` siguen vigentes.
 El frontend también tiene un check específico en `.github/workflows/pwa.yml`:
 comprueba en Chromium de escritorio y Android emulado los criterios de instalación,
 el service worker y la recarga offline con respuestas del contrato.
+
+La integración Python se valida en `.github/workflows/python-integracion.yml`:
+Monitoreo publica y reintenta contra Redis/RabbitMQ reales; IA abre un canal gRPC
+real. Sus pruebas positivas usan un doble del modelo, sin acreditar precisión
+de YOLO. El modo sin pesos devuelve otro y conserva los reportes pendientes.
