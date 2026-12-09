@@ -462,6 +462,8 @@ h3 {
   padding-top: 17px;
 }
 .formulario label {
+  display: block;
+  margin-top: 12px;
   font-size: 11px;
   font-weight: 550;
 }
@@ -482,10 +484,6 @@ h3 {
   margin-top: 13px;
 }
 /* FRONT-004: reporte, acceso y alertas. Mismo aspecto que .formulario input. */
-.formulario label {
-  display: block;
-  margin-top: 12px;
-}
 .formulario select,
 .formulario textarea {
   display: block;
