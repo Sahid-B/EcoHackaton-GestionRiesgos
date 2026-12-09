@@ -1,0 +1,26 @@
+server:
+  port: ${PUERTO_GATEWAY:8080}
+spring:
+  application:
+    name: gateway-spring
+  main:
+    banner-mode: off
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: ${GATEWAY_CONEXION_TIMEOUT_MS:2000}
+            response-timeout: ${GATEWAY_RESPUESTA_TIMEOUT_MS:15000}ms
+gateway:
+  jwt-secreto: ${JWT_SECRETO:}
+  jwt-emisor: ${JWT_EMISOR:alertabarrio-usuarios}
+  jwt-audiencia: ${JWT_AUDIENCIA:alertabarrio-api}
+  cors-origenes: ${CORS_ORIGENES_PERMITIDOS:http://localhost:5173,http://127.0.0.1:5173}
+  usuarios: ${URL_USUARIOS:http://localhost:5002}
+  riesgo: ${URL_RIESGO:http://localhost:5001}
+  reportes: ${URL_REPORTES:http://localhost:8081}
+  alertas: ${URL_ALERTAS:http://localhost:3000}
+logging:
+  level:
+    root: ${LOG_NIVEL:info}
