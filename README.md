@@ -85,8 +85,20 @@ Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocur
 |---|---|---|---|
 | **Jhonny Joel Romero López** | [@joel1251](https://github.com/joel1251) | Arquitectura, estructura base, DevOps (Docker), Gateway y Reportes (Spring) | `dev-jhonny` |
 | **Sahid Bosquez** | [@Sahid-B](https://github.com/Sahid-B) | Datos satelitales (Python), IA de fotos, Monitoreo, QA e integración | `dev-sahid` |
-| **Esteban Larco** | [@EmlLarco](https://github.com/EmlLarco) | Backend .NET: Riesgo + PostGIS, Usuarios y seguridad | `dev-esteban` |
+| **Esteban Larco** | [@EMLarco](https://github.com/EMLarco) | Backend .NET: Riesgo + PostGIS, Usuarios y seguridad | `dev-esteban` |
 | **Andy Laglaguano** | [@andylaglaguano9-max](https://github.com/andylaglaguano9-max) | Frontend PWA + mapa 3D Cesium, servicio de Alertas (Node) | `dev-andy` |
+
+---
+
+## 🗓️ Cronograma (8 al 10 de diciembre de 2026)
+
+| Día | Jhonny (@joel1251) | Esteban (@EMLarco) | Sahid (@Sahid-B) | Andy (@andylaglaguano9-max) |
+|---|---|---|---|---|
+| **Mar 8** | ARC-001 Estructura base · ARC-002 Contratos · OPS-001 Docker Compose | DB-001 Esquema PostGIS · BACK-006 Usuarios | DATA-001 Inundaciones · DATA-002 InSAR | FRONT-001 Base PWA |
+| **Mié 9** | BACK-001 Gateway · BACK-002 Reportes · OPS-002 CI | BACK-003 Riesgo · BACK-004 Capas GeoJSON · BACK-005 Consumidor | DATA-003 Terreno · IA-001 YOLO · MON-001 Monitoreo | FRONT-002 Mapa 3D · FRONT-003 Simulador · ALERT-001 Telegram |
+| **Jue 10** | Apoyo a integración | Apoyo a integración | QA-001 Integración · REL-001 Demo y merge a main | FRONT-004 Riesgo + Reporte · QA-002 Pruebas PWA |
+
+> El detalle de cada tarea, su estado y sus dependencias está en el tablero de **Projects** del repositorio.
 
 ---
 
