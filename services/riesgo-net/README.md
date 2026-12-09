@@ -25,6 +25,17 @@
 - **Evento que publica:** `riesgo_alto`
 - Colas, routing keys y JSON en [`docs/eventos.md`](../../docs/eventos.md).
 
+## Base de datos (DB-001 #7)
+Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST) y
+`02_semilla_ciudades.sql` (las 5 ciudades). Ambos son idempotentes.
+
+- Volumen nuevo: `docker compose up postgis` los ejecuta solo.
+- Volumen ya existente (no vuelve a inicializar), ejecútalos a mano:
+  ```bash
+  docker compose exec -T postgis psql -U riesgo_app -d riesgo -v ON_ERROR_STOP=1 < services/riesgo-net/db/01_esquema.sql
+  docker compose exec -T postgis psql -U riesgo_app -d riesgo -v ON_ERROR_STOP=1 < services/riesgo-net/db/02_semilla_ciudades.sql
+  ```
+
 ## Variables de entorno
 `PUERTO_RIESGO`, `RIESGO_CONNECTION_STRING`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`.
 
