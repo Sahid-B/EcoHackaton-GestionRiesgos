@@ -213,13 +213,14 @@ Consecuencias concretas:
   v4 válido; si falta o está mal formado, el Gateway genera uno. No es una
   cabecera de confianza: solo sirve para correlacionar logs.
 
-Implementación en el Gateway, como filtro global que corre **antes** del de
-autenticación:
+Implementación en el Gateway, como `WebFilter` que corre **antes** de Spring
+Security. Un `GlobalFilter` de Spring Cloud Gateway corre después de la cadena
+de seguridad, por lo que la limpieza previa debe hacerse en un `WebFilter`:
 
 ```java
 @Bean
 @Order(Ordered.HIGHEST_PRECEDENCE)   // antes del filtro de autenticacion
-GlobalFilter limpiarCabecerasDeIdentidad() {
+WebFilter limpiarCabecerasDeIdentidad() {
     return (intercambio, cadena) -> cadena.filter(
         intercambio.mutate().request(r -> r.headers(h -> {
             h.remove("X-Usuario-Id");    // HttpHeaders ignora mayusculas
