@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Acceso } from './components/Acceso'
 import { Icono } from './components/Icono'
+import { MapaRiesgo } from './components/MapaRiesgo'
 import { Reporte } from './components/Reporte'
 import { Suscripcion } from './components/Suscripcion'
 import { usePwa } from './hooks/usePwa'
@@ -116,6 +117,13 @@ export function App() {
       >
         <Icono nombre="camara" />
         <span>Reportar</span>
+      </a>
+      <a
+        href="#mapa"
+        aria-current={seccion === '#mapa' ? 'location' : undefined}
+      >
+        <Icono nombre="mapa" />
+        <span>Mapa 3D</span>
       </a>
       <a
         href="#guardados"
@@ -281,6 +289,8 @@ export function App() {
               </span>
             </div>
           </section>
+
+          <MapaRiesgo />
 
           <div className="paneles">
             <section

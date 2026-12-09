@@ -2,9 +2,27 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import cesium from 'vite-plugin-cesium'
+
+function cargarCesiumSoloCuandoSeUse() {
+  return {
+    name: 'alertabarrio-cesium-lazy-script',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string) {
+        return html.replace(
+          /\s*<script[^>]*src="[^\"]*\/cesium\/Cesium\.js"[^>]*><\/script>/,
+          '',
+        )
+      },
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
+    cesium(),
+    cargarCesiumSoloCuandoSeUse(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -46,6 +64,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Cesium es una dependencia opcional del mapa online y sus assets
+        // pesan varios MiB. No deben retrasar la instalación/offline de la PWA.
+        globIgnores: ['cesium/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/salud(?:\/|$)/],
         cleanupOutdatedCaches: true,

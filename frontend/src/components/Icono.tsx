@@ -12,6 +12,12 @@ const trazos = {
       <circle cx="12" cy="10" r="2.5" />
     </>
   ),
+  mapa: (
+    <>
+      <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z" />
+      <path d="M9 3v15m6-12v15" />
+    </>
+  ),
   guardado: (
     <>
       <path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z" />

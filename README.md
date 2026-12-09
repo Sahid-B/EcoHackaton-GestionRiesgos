@@ -172,6 +172,12 @@ python tools/comprobar_infra.py
 
 Levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara las colas de eventos y arranca Reportes (8081), Gateway (8080), PWA (5173), Riesgo (5001), Usuarios (5002), Alertas (3000), Monitoreo (8001) e IA (HTTP 8000 y gRPC 50051). IA sin pesos funciona en modo degradado. Al crear los volúmenes por primera vez también ejecuta los esquemas SQL de Riesgo (`services/riesgo-net/db/`) y de Usuarios (`services/usuarios-net/db/`); con un volumen ya existente hay que ejecutarlos a mano (ver el README de cada servicio).
 
+El mapa 3D queda en modo demo si no se configura `VITE_CESIUM_ION_TOKEN`.
+Sin `TELEGRAM_BOT_TOKEN`, Alertas arranca en modo desactivado para no simular
+entregas. El Gateway arranca aunque falte un backend y devuelve `503` al
+solicitarlo. Las claves locales se generan en `.env`, que no se versiona; un
+`.env` existente se conserva.
+
 El Gateway arranca aunque falte un backend y devuelve `503` al solicitarlo. Las claves locales se generan en `.env`, que no se versiona; un `.env` existente se conserva.
 
 ### 2. Riesgo y Usuarios (.NET)
@@ -215,11 +221,14 @@ npm run dev      # http://localhost:5173, con proxy /api hacia el Gateway
 
 | URL | Servicio |
 |:--|:--|
-| http://localhost:5173 | PWA: semáforo, reportes, alertas y datos sin conexión |
+| http://localhost:5173 | PWA: semáforo, mapa 3D, simulador, reportes, alertas y datos sin conexión |
 | http://localhost:8080/salud | API Gateway (API pública bajo `/api`) |
 | http://localhost:8081/salud | Reportes (interno, solo desarrollo) |
 | http://localhost:5001/salud | Riesgo |
 | http://localhost:5002/salud | Usuarios |
+| http://localhost:3000/salud | Alertas (interno, solo desarrollo) |
+| http://localhost:8001/salud | Monitoreo |
+| http://localhost:8000/salud | IA HTTP |
 | http://localhost:15672 | Panel de RabbitMQ |
 
 Conexiones, puertos, persistencia y diagnóstico en [docs/infraestructura.md](docs/infraestructura.md).
