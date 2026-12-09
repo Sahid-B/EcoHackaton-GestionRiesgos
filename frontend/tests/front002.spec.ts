@@ -60,6 +60,31 @@ test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async (
   expect(pedidas.filter((p) => p === '/api/riesgo/capas/guayaquil/inundacion')).toHaveLength(1)
 })
 
+test('el simulador de lluvia y marea sube el agua en el mapa', async ({ page, context }) => {
+  await context.route(/tile\.openstreetmap\.org|cesium\.com/, (route) => route.abort())
+  await context.route('**/api/riesgo/capas/**', (route) =>
+    route.fulfill({ contentType: 'application/geo+json', json: capa }),
+  )
+  const errores: string[] = []
+  page.on('pageerror', (e) => errores.push(e.message))
+  await page.goto('/#mapa')
+  const seccion = page.locator('#mapa')
+  await seccion.getByRole('button', { name: 'Abrir mapa 3D' }).click()
+  await expect(seccion.locator('canvas')).toBeVisible({ timeout: 30_000 })
+
+  const simulador = seccion.getByRole('complementary', { name: '¿Qué pasa si llueve más?' })
+  await expect(simulador.getByText('cota de agua: 2.4 m')).toBeVisible()
+  await simulador.getByRole('slider', { name: 'Lluvia en milímetros' }).fill('160')
+  await simulador.getByRole('slider', { name: 'Marea en metros' }).fill('4')
+  await expect(simulador.getByText('cota de agua: 4.4 m')).toBeVisible()
+  await expect(simulador.locator('dd').first()).toHaveText('5.200')
+
+  await simulador.getByRole('checkbox', { name: 'Ver el agua simulada en el mapa' }).check()
+  await seccion.getByRole('button', { name: 'Babahoyo' }).click()
+  await expect(seccion.getByRole('region', { name: 'Mapa 3D de Babahoyo' })).toBeVisible()
+  expect(errores).toEqual([])
+})
+
 test('sin conexión el mapa 3D no se ofrece', async ({ page, context }) => {
   await page.goto('/#mapa')
   await context.setOffline(true)

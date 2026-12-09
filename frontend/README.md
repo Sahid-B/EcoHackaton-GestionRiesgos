@@ -1,9 +1,9 @@
 # frontend — Base PWA de AlertaBarrio EC
 
-FRONT-001 (#17): React 18, TypeScript, Vite, Tailwind CSS y vite-plugin-pwa.
-Responsable de esta base: Jhonny Romero (`joel1251`). El mapa 3D, el simulador y
-el formulario de reportes se incorporan en FRONT-002, FRONT-003 y FRONT-004
-(este último ya incluido, ver más abajo).
+FRONT-001 (#17), FRONT-002 (#18), FRONT-003 (#19) y FRONT-004 (#20): React 18,
+TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, CesiumJS y Resium. El frontend
+se mantiene en la rama `dev-andy` y solo se integra mediante PR a
+`revision-pruebas`.
 
 ## Ejecutar
 
@@ -18,6 +18,16 @@ Abre http://localhost:5173. `/api` se reenvía al Gateway en `localhost:8080`.
 Puedes crear `frontend/.env.local` a partir de `.env.example` si necesitas otra
 URL pública del Gateway. No se consulta directamente ningún microservicio.
 Vite solo expone variables con prefijo `VITE_`: nunca pongas secretos en ellas.
+
+Para activar el terreno, edificios OSM y las capas GeoJSON del mapa 3D, agrega
+un token público de Cesium ion en `frontend/.env.local`:
+
+```dotenv
+VITE_CESIUM_ION_TOKEN=tu_token_publico
+```
+
+El simulador de lluvia y marea funciona también sin token como vista local de
+demo. No pongas en `VITE_*` secretos de Telegram, Redis o JWT.
 
 Para probar **instalación y offline**, usa la versión de producción:
 
@@ -129,7 +139,7 @@ la generación del precache y la recarga offline se verifican en las pruebas.
   Pruebas: `src/lib/api.test.ts` y `tests/front004.spec.ts`.
 - Sin conexión no se envían reportes ni suscripciones (no hay cola offline).
 
-## Mapa 3D (FRONT-002 #18)
+## Mapa 3D y simulador (FRONT-002 #18 / FRONT-003)
 
 - **Sección `#mapa`:** CesiumJS + Resium. Cesium (~4,6 MB) solo se descarga al
   pulsar **Abrir mapa 3D**. No entra en el precache, así que la app offline no
@@ -148,8 +158,13 @@ la generación del precache y la recarga offline se verifican en las pruebas.
   El token queda visible en el navegador: restríngelo por dominio en Cesium ion.
 - Los recursos de Cesium se copian a `/cesium/` al compilar
   (`vite-plugin-static-copy`).
-- Código: `src/components/Mapa3D.tsx` y `obtenerCapa` en `src/lib/api.ts`.
-  Pruebas: `src/lib/api.test.ts` y `tests/front002.spec.ts`.
+- **Simulador** (de Andy): los deslizadores de lluvia y marea calculan una cota de
+  agua y una estimación de viviendas y personas expuestas (`src/lib/simulacion.ts`).
+  Con **Ver el agua simulada en el mapa** aparece un plano de agua sobre la ciudad.
+  Es una simulación visual para la demo: no recalcula el riesgo oficial ni usa
+  `POST /api/riesgo/simulacion`.
+- Código: `src/components/{Mapa3D,Simulador}.tsx`, `obtenerCapa` en `src/lib/api.ts`.
+  Pruebas: `src/lib/api.test.ts`, `src/lib/simulacion.test.ts` y `tests/front002.spec.ts`.
 
 ## Contratos e integración
 
@@ -158,6 +173,7 @@ la generación del precache y la recarga offline se verifican en las pruebas.
 - La consulta usa el servicio de BACK-003 a través del Gateway cuando esté levantado.
   Las fechas se muestran en
   `America/Guayaquil`; los valores nulos se conservan como ausencia de información.
-- El simulador de lluvia y marea sigue en FRONT-003.
+- El frontend nunca llama directamente a los microservicios: todas las capas,
+  consultas, reportes y suscripciones pasan por el Gateway.
 
 Tipografía DM Sans: licencia OFL 1.1 incluida en `public/font-license.txt`.

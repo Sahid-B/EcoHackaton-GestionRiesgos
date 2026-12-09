@@ -12,6 +12,12 @@ const trazos = {
       <circle cx="12" cy="10" r="2.5" />
     </>
   ),
+  mapa: (
+    <>
+      <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z" />
+      <path d="M9 3v15m6-12v15" />
+    </>
+  ),
   guardado: (
     <>
       <path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z" />
@@ -74,12 +80,6 @@ const trazos = {
     <>
       <path d="M4 8a1 1 0 0 1 1-1h3l2-3h4l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
       <circle cx="12" cy="13" r="3.5" />
-    </>
-  ),
-  mapa: (
-    <>
-      <path d="m9 4-5 2v14l5-2 6 2 5-2V4l-5 2Z" />
-      <path d="M9 4v14m6-12v14" />
     </>
   ),
   campana: (

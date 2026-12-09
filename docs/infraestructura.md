@@ -69,6 +69,8 @@ Riesgo en `localhost:5001`, Alertas en `localhost:3000` y PWA en `localhost:5173
 Los servicios .NET ejecutan como usuario sin privilegios y esperan a que sus migraciones
 terminen correctamente. Riesgo espera también a RabbitMQ y consume los eventos reales.
 Sin token de Telegram, Alertas arranca en modo desactivado y no consume mensajes como enviados.
+El mapa 3D de la PWA funciona en modo demo sin `VITE_CESIUM_ION_TOKEN`; con el token
+público de Cesium habilita terreno, edificios OSM y capas GeoJSON.
 La PWA sirve sus archivos estáticos y reenvía `/api` al Gateway. El Gateway no necesita
 que todos los backends estén implementados para arrancar: una dependencia
 ausente o que supera el timeout responde `503` con Problem Details.

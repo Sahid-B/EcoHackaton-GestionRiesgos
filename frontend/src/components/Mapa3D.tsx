@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CameraFlyTo, GeoJsonDataSource, Viewer, type CesiumComponentRef } from 'resium'
+import { CameraFlyTo, Entity, GeoJsonDataSource, Viewer, type CesiumComponentRef } from 'resium'
 import {
   Cartesian3,
   Color,
@@ -11,7 +11,7 @@ import {
   Math as CesiumMath,
   OpenStreetMapImageryProvider,
   Terrain,
-  type Entity,
+  type Entity as EntidadCesium,
   type GeoJsonDataSource as FuenteGeoJson,
   type Viewer as VisorCesium,
 } from 'cesium'
@@ -26,6 +26,8 @@ import {
   type TipoRiesgo,
 } from '../lib/api'
 import { ciudades } from '../lib/riesgo'
+import { calcularAlturaAgua } from '../lib/simulacion'
+import { Simulador, type Escenario } from './Simulador'
 
 // El token de Cesium ion es público por diseño (VITE_*): restríngelo por dominio en ion.
 const token = (import.meta.env.VITE_CESIUM_ION_TOKEN ?? '').trim()
@@ -54,6 +56,18 @@ const nombresNivel: Record<Nivel, string> = {
   rojo: 'Inminente',
 }
 
+const aguaMaterial = new ColorMaterialProperty(Color.fromCssColorString('#3f9db8').withAlpha(0.45))
+
+/** Plano de agua ilustrativo de ~10 × 8 km sobre el centro de la ciudad. */
+function planoAgua(c: { lat: number; lon: number }) {
+  return Cartesian3.fromDegreesArray([
+    c.lon - 0.045, c.lat - 0.035,
+    c.lon + 0.045, c.lat - 0.035,
+    c.lon + 0.045, c.lat + 0.035,
+    c.lon - 0.045, c.lat + 0.035,
+  ])
+}
+
 type EstadoCapa = { capa: Capa } | { error: string } | 'cargando'
 type Zona = { nombre: string; nivel: Nivel; tipo: TipoRiesgo; fuente?: string }
 
@@ -68,7 +82,7 @@ function pintar(fuente: FuenteGeoJson) {
   }
 }
 
-function leerZona(entidad: Entity | undefined): Zona | null {
+function leerZona(entidad: EntidadCesium | undefined): Zona | null {
   const p = entidad?.properties
   if (!p?.nombre || !p.nivel) return null
   return {
@@ -86,6 +100,8 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
   const [capas, setCapas] = useState<Record<string, EstadoCapa>>({})
   const [zona, setZona] = useState<Zona | null>(null)
   const [aviso, setAviso] = useState('')
+  const [escenario, setEscenario] = useState<Escenario>({ lluvia: 80, marea: 2.4, verAgua: false })
+  const alturaAgua = calcularAlturaAgua(escenario.lluvia, escenario.marea)
 
   useEffect(() => {
     if (!conIon) return
@@ -172,62 +188,77 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
         </ul>
       </div>
 
-      <div
-        className="mapa-lienzo"
-        role="region"
-        aria-label={`Mapa 3D de ${ciudades[ciudad]}`}
-      >
-        <Viewer
-          ref={visor}
-          full
-          {...opcionesVisor}
-          animation={false}
-          timeline={false}
-          baseLayerPicker={false}
-          geocoder={false}
-          homeButton={false}
-          sceneModePicker={false}
-          navigationHelpButton={false}
-          fullscreenButton={false}
-          infoBox={false}
-          selectionIndicator={false}
-          onSelectedEntityChange={(e) => setZona(leerZona(e))}
+      <div className="mapa-grid">
+        <div
+          className="mapa-lienzo"
+          role="region"
+          aria-label={`Mapa 3D de ${ciudades[ciudad]}`}
         >
-          {/* Vista inclinada desde el sur para que se aprecie el relieve. */}
-          <CameraFlyTo
-            key={ciudad}
-            once
-            duration={2.5}
-            destination={Cartesian3.fromDegrees(
-              centrosCiudades[ciudad].lon,
-              centrosCiudades[ciudad].lat - 0.07,
-              6500,
-            )}
-            orientation={{ heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 }}
-          />
-          {activas.map((tipo) => {
-            const estado = capas[`${ciudad}/${tipo}`]
-            if (!estado || typeof estado !== 'object' || !('capa' in estado)) return null
-            return (
-              <GeoJsonDataSource
-                key={`${ciudad}/${tipo}`}
-                data={estado.capa}
-                clampToGround
-                onLoad={pintar}
+          <Viewer
+            ref={visor}
+            full
+            {...opcionesVisor}
+            animation={false}
+            timeline={false}
+            baseLayerPicker={false}
+            geocoder={false}
+            homeButton={false}
+            sceneModePicker={false}
+            navigationHelpButton={false}
+            fullscreenButton={false}
+            infoBox={false}
+            selectionIndicator={false}
+            onSelectedEntityChange={(e) => setZona(leerZona(e))}
+          >
+            {/* Vista inclinada desde el sur para que se aprecie el relieve. */}
+            <CameraFlyTo
+              key={ciudad}
+              once
+              duration={2.5}
+              destination={Cartesian3.fromDegrees(
+                centrosCiudades[ciudad].lon,
+                centrosCiudades[ciudad].lat - 0.07,
+                6500,
+              )}
+              orientation={{ heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 }}
+            />
+            {activas.map((tipo) => {
+              const estado = capas[`${ciudad}/${tipo}`]
+              if (!estado || typeof estado !== 'object' || !('capa' in estado)) return null
+              return (
+                <GeoJsonDataSource
+                  key={`${ciudad}/${tipo}`}
+                  data={estado.capa}
+                  clampToGround
+                  onLoad={pintar}
+                />
+              )
+            })}
+            {escenario.verAgua && (
+              <Entity
+                name="Agua simulada"
+                polygon={{
+                  hierarchy: planoAgua(centrosCiudades[ciudad]),
+                  material: aguaMaterial,
+                  // Escala visual de la demo heredada de FRONT-003, no una cota hidráulica.
+                  height: alturaAgua * 8,
+                  extrudedHeight: alturaAgua * 8 + 0.25,
+                }}
               />
-            )
-          })}
-        </Viewer>
-        {zona && (
-          <div className="mapa-zona" role="status">
-            <span className={`nivel riesgo-${zona.nivel}`}>
-              <span className="luz-nivel" aria-hidden="true" />
-              {nombresNivel[zona.nivel]} · {tiposRiesgo[zona.tipo]}
-            </span>
-            <strong>{zona.nombre}</strong>
-            {zona.fuente && <small>Fuente: {zona.fuente}</small>}
-          </div>
-        )}
+            )}
+          </Viewer>
+          {zona && (
+            <div className="mapa-zona" role="status">
+              <span className={`nivel riesgo-${zona.nivel}`}>
+                <span className="luz-nivel" aria-hidden="true" />
+                {nombresNivel[zona.nivel]} · {tiposRiesgo[zona.tipo]}
+              </span>
+              <strong>{zona.nombre}</strong>
+              {zona.fuente && <small>Fuente: {zona.fuente}</small>}
+            </div>
+          )}
+        </div>
+        <Simulador ciudad={ciudad} escenario={escenario} onCambio={setEscenario} />
       </div>
       {!conIon && (
         <p className="mapa-nota">
