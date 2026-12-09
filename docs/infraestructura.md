@@ -19,8 +19,10 @@ de Cesium, Telegram y satélites no son necesarios para esta infraestructura.
 
 La primera descarga de imágenes puede tardar. El último comando espera hasta
 180 segundos por los servicios y realiza consultas reales en cada motor.
-`rabbitmq-init` debe terminar con código `0`: es una tarea de inicialización,
-no un servidor permanente.
+`rabbitmq-init`, `postgis-init` y `postgres-init` deben terminar con código `0`:
+son tareas de inicialización, no servidores permanentes. Las dos últimas aplican
+las migraciones SQL también en volúmenes existentes antes de arrancar Riesgo y
+Usuarios. Un error SQL impide el arranque del servicio dependiente.
 
 ```bash
 docker compose ps --all
@@ -57,18 +59,37 @@ usa **5433** desde el equipo y **5432** desde un contenedor.
   el esquema y los datos de ciudades siguen a cargo de DB-001 (#7).
 - **Sahid:** usar Redis BD 0 y publicar `lluvia_extrema` en RabbitMQ; cargar sus
   GeoJSON a PostGIS cuando DB-001 esté integrado.
-- **Andy:** usar Redis BD 1 y consumir `riesgo_alto` con su servicio de Alertas.
+- **Alertas (Jhonny):** Redis BD 1 y consumo de `riesgo_alto` para Telegram.
 - **Jhonny:** guardar los reportes en MongoDB y publicar `reporte_confirmado`.
 
-Reportes, el Gateway y la base PWA ya están incorporados con sus Dockerfiles. Actualmente
-`docker compose up` levanta los cinco motores, la inicialización, Reportes
-con su volumen de fotos, el Gateway en `localhost:8080` y la PWA en `localhost:5173`.
+Reportes, Gateway, Usuarios, Riesgo, Alertas y PWA están incorporados con sus Dockerfiles.
+`docker compose up -d --build` levanta los cinco motores, las tres tareas de inicialización,
+Reportes con su volumen de fotos, Gateway en `localhost:8080`, Usuarios en `localhost:5002`,
+Riesgo en `localhost:5001`, Alertas en `localhost:3000` y PWA en `localhost:5173`.
+Los servicios .NET ejecutan como usuario sin privilegios y esperan a que sus migraciones
+terminen correctamente. Riesgo espera también a RabbitMQ y consume los eventos reales.
+Sin token de Telegram, Alertas arranca en modo desactivado y no consume mensajes como enviados.
 La PWA sirve sus archivos estáticos y reenvía `/api` al Gateway. El Gateway no necesita
 que todos los backends estén implementados para arrancar: una dependencia
 ausente o que supera el timeout responde `503` con Problem Details.
-Los demás servicios se incorporan en sus propios issues.
+IA y Monitoreo siguen pendientes de sus respectivos issues.
 Ejecución y pruebas en los README de [Reportes](../services/reportes-spring/README.md)
 y [Gateway](../services/gateway-spring/README.md), y en el [frontend](../frontend/README.md).
+
+La [prueba de integración Docker](integracion.md) comprueba Usuarios/Gateway, Reportes,
+Riesgo y Alertas con motores reales, eventos sintéticos y Telegram simulado.
+
+### Migraciones sin borrar volúmenes
+
+```bash
+docker compose run --rm postgis-init
+docker compose run --rm postgres-init
+docker compose up -d usuarios-net riesgo-net
+```
+
+Los scripts son idempotentes. La semilla agrega ciudades faltantes sin reemplazar sus
+datos existentes, incluidos límites oficiales cargados después. No hace falta borrar
+volúmenes para añadir las tablas de recálculo de BACK-005.
 
 Para incorporar un servicio, conéctalo a `backend`, pasa únicamente sus
 variables y usa `depends_on: {motor: {condition: service_healthy}}`. Si publica
@@ -122,3 +143,12 @@ Las imágenes usan versiones explícitas, no `latest`. Referencias:
 [Docker Compose: salud y dependencias](https://docs.docker.com/compose/how-tos/startup-order/),
 [interpolación de variables](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
 y [API HTTP de RabbitMQ](https://www.rabbitmq.com/docs/http-api-reference).
+
+## Servicios incorporados en MON-001 / IA-001
+
+Compose incorpora Monitoreo (8001), IA (HTTP 8000 y gRPC 50051) y arranque
+de Riesgo (5001) y Usuarios (5002) con sus bases existentes. Los puertos de
+backend quedan publicados solo en 127.0.0.1. IA sin pesos responde de forma
+degradada y no confirma peligros. Para los contratos y límites consultar los
+README de cada servicio. Las pruebas locales reproducibles y sus resultados
+están en [tests/integracion](../tests/integracion/README.md).

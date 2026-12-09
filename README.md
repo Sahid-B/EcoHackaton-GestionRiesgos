@@ -126,12 +126,12 @@ flowchart TB
 
 | Estado | Tareas |
 |:--|:--|
-| **Integrado** en `revision-pruebas` | ARC-001/002 Estructura y contratos · OPS-001 Docker Compose · OPS-002 CI · BACK-001 Gateway · BACK-002 Reportes · DB-001 Esquema PostGIS · BACK-003 Semáforo de riesgo · BACK-004 Capas GeoJSON · BACK-006 Usuarios y JWT · DATA-001 Inundaciones · DATA-002 InSAR · FRONT-001 Base PWA |
-| **En revisión** | BACK-005 Consumidor RabbitMQ · FRONT-004 Riesgo + Reporte + Alertas |
-| **Pendiente** | IA-001 YOLO · MON-001 Monitoreo · ALERT-001 Telegram · DATA-003 Terreno · FRONT-002 Mapa 3D · FRONT-003 Simulador · QA-001/002 · REL-001 |
+| **Integrado** en `main` | ARC-001/002 · OPS-001/002 · BACK-001/002/003/004/005/006 · DB-001 · DATA-001 · notebook DATA-002 · FRONT-001/004 · ALERT-001 |
+| **En esta rama, pendiente de revisión** | MON-001 Monitoreo · servidor gRPC de IA-001 · Docker de Riesgo y Usuarios |
+| **Pendiente** | Modelo IA entrenado y evaluado · completar DATA-002 · DATA-003 Terreno · FRONT-002 Mapa 3D · FRONT-003 Simulador · QA-001/002 · demo y tag REL-001 |
 
 > [!NOTE]
-> Mientras falten `ia-python` y `alertas-node`, los reportes quedan en estado `pendiente` (no hay IA que los confirme) y la suscripción a alertas responde `503`.
+> IA sin pesos especializados responde `otro`, sin detecciones ni confirmación: los reportes permanecen pendientes. Alertas ya está integrado; Telegram requiere configurar un token local válido. El transporte de IA no acredita precisión del modelo.
 
 ---
 
@@ -158,7 +158,7 @@ El detalle de cada tarea, su estado y sus dependencias está en el tablero de **
 
 ## Cómo ejecutar
 
-**Requisitos:** Docker Desktop (contenedores Linux), Python 3.11+, .NET 8 SDK y Node.js 20+.
+**Requisitos:** Docker Desktop (contenedores Linux) y Python 3.11+ para las herramientas. .NET 8 SDK y Node.js 20+ se necesitan para desarrollo fuera de Docker.
 
 ### 1. Infraestructura y servicios en Docker
 
@@ -170,13 +170,14 @@ docker compose up -d
 python tools/comprobar_infra.py
 ```
 
-Levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara las colas de eventos y arranca Reportes (8081), el Gateway (8080) y la PWA (5173). Al crear los volúmenes por primera vez también ejecuta los esquemas SQL de Riesgo (`services/riesgo-net/db/`) y de Usuarios (`services/usuarios-net/db/`); con un volumen ya existente hay que ejecutarlos a mano (ver el README de cada servicio).
+Levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara las colas de eventos y arranca Reportes (8081), Gateway (8080), PWA (5173), Riesgo (5001), Usuarios (5002), Alertas (3000), Monitoreo (8001) e IA (HTTP 8000 y gRPC 50051). IA sin pesos funciona en modo degradado. Al crear los volúmenes por primera vez también ejecuta los esquemas SQL de Riesgo (`services/riesgo-net/db/`) y de Usuarios (`services/usuarios-net/db/`); con un volumen ya existente hay que ejecutarlos a mano (ver el README de cada servicio).
 
 El Gateway arranca aunque falte un backend y devuelve `503` al solicitarlo. Las claves locales se generan en `.env`, que no se versiona; un `.env` existente se conserva.
 
 ### 2. Riesgo y Usuarios (.NET)
 
-Aún no tienen contenedor: se ejecutan desde el equipo. Para que el Gateway los alcance, en `.env`:
+Ya se incluyen en Docker Compose. Las URLs internas por defecto apuntan a `riesgo-net:5001` y `usuarios-net:5002`.
+Para desarrollo opcional desde el equipo, detener antes sus contenedores para liberar los puertos. Para que el Gateway alcance esas instancias locales, cambiar en `.env`:
 
 ```bash
 URL_RIESGO=http://host.docker.internal:5001
