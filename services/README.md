@@ -17,6 +17,9 @@ La PWA está en [`frontend/`](../frontend/) (puerto 5173).
 
 ## Infraestructura (puertos reservados, OPS-001)
 
+Ya disponible en `docker-compose.yml`. Arranque, claves y direcciones desde
+Docker o desde el IDE en [infraestructura.md](../docs/infraestructura.md).
+
 | Componente | Puerto | Lo usa |
 |---|---|---|
 | PostgreSQL + PostGIS | 5432 | riesgo |
