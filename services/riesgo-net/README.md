@@ -26,8 +26,10 @@
 - Colas, routing keys y JSON en [`docs/eventos.md`](../../docs/eventos.md).
 
 ## Base de datos (DB-001 #7)
-Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST) y
-`02_semilla_ciudades.sql` (las 5 ciudades). Ambos son idempotentes.
+Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST),
+`02_semilla_ciudades.sql` (las 5 ciudades) y `03_recalculo.sql` (BACK-005:
+`nivel_base`, `lluvias`, `reportes_confirmados`, `eventos_procesados`).
+Todos son idempotentes; en un volumen existente ejecuta también el `03`.
 
 - Volumen nuevo: `docker compose up postgis` los ejecuta solo.
 - Volumen ya existente (no vuelve a inicializar), ejecútalos a mano:
@@ -42,8 +44,8 @@ Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST) y
 - Regla: gana la zona de mayor nivel que contiene el punto; una medición InSAR
   a ≤ 100 m con ≤ −10 mm/año sube a `amarillo` y con ≤ −20 mm/año a `naranja`
   (tipo `socavon`). El punto seguro es el más cercano a ≤ 15 km, si no `null`.
-- `lluvia_mm_24h` y `marea_m` salen `null` y `reportes_confirmados_24h` sale `0`
-  hasta que BACK-005 (#10) guarde esos datos.
+- `factores`: lluvia y marea vigentes de la ciudad (o `null`) y reportes
+  confirmados en 24 h dentro de la zona, que guarda BACK-005.
 
 ## Capas `GET /capas/{ciudad}/{tipo}` (BACK-004 #9)
 - FeatureCollection RFC 7946 (`application/geo+json`, `[lon, lat]`, 6 decimales)
@@ -51,6 +53,23 @@ Scripts en [`db/`](db/): `01_esquema.sql` (tablas + índices GIST) y
 - Ciudad, tipo o nivel fuera de su enum → `422 valor_no_aceptable`. Capa sin
   zonas → `200` con `features: []`.
 - Medido con 5000 zonas sintéticas en Guayaquil (6,4 MB): ~0,4–0,65 s.
+
+## Eventos (BACK-005 #10)
+- Consume `riesgo.lluvia_extrema` y `riesgo.reporte_confirmado` con
+  RabbitMQ.Client (ack manual, prefetch 10, fallo → `nack` sin reencolar → DLQ).
+  Publica `riesgo_alto` en `alertas.riesgo_alto` con *publisher confirms*.
+- Cada evento se procesa en **una transacción**: `evento_id` (idempotencia, 24 h),
+  dato guardado, niveles de `zonas_riesgo` y publicación antes del commit.
+- Regla (`Recalculo.cs`): nivel = `nivel_base` + lluvia + reportes, tope `rojo`.
+  - Lluvia (solo inundación y deslave): supera umbral 24 h o 1 h → +1;
+    ≥ 1,5 × umbral 24 h, o umbral + marea alta en inundación → +2. Solo marea
+    alta en inundación → +1. Una medición vale 6 h.
+  - Reportes confirmados del mismo tipo en la zona en 24 h: 1 → +1, ≥ 3 → +2.
+  - `riesgo_alto` solo cuando el nivel **sube** a `naranja` o `rojo` (D9).
+- Cada 15 min se recalcula todo (`disparado_por: recalculo_programado`), para que
+  las zonas bajen cuando la lluvia o los reportes caducan.
+- Sin `RABBITMQ_URL` el servicio arranca solo con la API (avisa en el log).
+- Quien recargue capas debe poner `nivel_base = NULL` en las zonas cambiadas.
 
 ```bash
 cd services/riesgo-net
@@ -63,5 +82,5 @@ RIESGO_CONNECTION_STRING="Host=localhost;Port=5432;Database=riesgo;Username=ries
 `PUERTO_RIESGO`, `RIESGO_CONNECTION_STRING`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`.
 
 ## Estado
-Carpeta creada por ARC-001 con los contratos de ARC-002 ya definidos, para que
-DB-001 y BACK-003/004/005 se puedan implementar sin esperar a otros servicios.
+DB-001, BACK-003, BACK-004 y BACK-005 implementados. Falta el Dockerfile y su
+entrada en `docker-compose.yml`.
