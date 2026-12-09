@@ -1152,7 +1152,7 @@ dialog > .boton {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-width: 70px;
+    min-width: 60px;
     min-height: 44px;
     font-size: 9px;
     color: #5e7658;
@@ -1439,4 +1439,124 @@ dialog > .boton {
     animation: none !important;
     transition: none !important;
   }
+}
+.seccion-mapa {
+  margin-top: 37px;
+}
+.tarjeta-mapa {
+  padding: 20px;
+}
+.mapa-inicio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #4e6950;
+}
+.mapa-inicio p {
+  flex: 1 1 320px;
+}
+.mapa-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.mapa-controles fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.mapa-controles legend {
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 550;
+}
+.mapa-ciudades button {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid #d3ddca;
+  border-radius: 999px;
+  background: #fbfcf8;
+  color: #2f4d3b;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mapa-ciudades button[aria-pressed='true'] {
+  background: #234c3c;
+  border-color: #234c3c;
+  color: #fff;
+}
+.mapa-capas label {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 36px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mapa-capas small {
+  color: #687e61;
+  font-size: 11px;
+}
+.mapa-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: #4e6950;
+  align-self: flex-end;
+}
+.mapa-leyenda li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.mapa-leyenda span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.mapa-lienzo {
+  position: relative;
+  height: min(62vh, 560px);
+  min-height: 320px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #dfe6d8;
+}
+.mapa-zona {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 2px;
+  max-width: calc(100% - 24px);
+  padding: 12px 14px;
+  border: 1px solid #d3ddca;
+  border-radius: 12px;
+  background: #fffffbf2;
+  font-size: 13px;
+}
+.mapa-zona .nivel {
+  margin-bottom: 4px;
+}
+.mapa-zona small {
+  color: #687e61;
+  font-size: 11px;
+}
+.mapa-nota {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #687e61;
 }

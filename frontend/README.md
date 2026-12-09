@@ -129,6 +129,28 @@ la generación del precache y la recarga offline se verifican en las pruebas.
   Pruebas: `src/lib/api.test.ts` y `tests/front004.spec.ts`.
 - Sin conexión no se envían reportes ni suscripciones (no hay cola offline).
 
+## Mapa 3D (FRONT-002 #18)
+
+- **Sección `#mapa`:** CesiumJS + Resium. Cesium (~4,6 MB) solo se descarga al
+  pulsar **Abrir mapa 3D**. No entra en el precache, así que la app offline no
+  crece. Sin conexión el botón queda desactivado.
+- **Ciudades:** un botón por ciudad vuela a su centro (los mismos de
+  `02_semilla_ciudades.sql`). Abre en la ciudad de la última consulta o la del
+  usuario.
+- **Capas:** inundación, socavón y deslave se encienden y apagan. Cada una pide
+  `GET /api/riesgo/capas/{ciudad}/{tipo}` (BACK-004), valida el GeoJSON con zod y
+  pinta las zonas con el color de su nivel. Las capas ya descargadas no se vuelven
+  a pedir. Si una capa falla, se muestra el error junto a ella sin romper el mapa.
+  Al tocar una zona se ve su nombre, nivel y fuente.
+- **Token:** `VITE_CESIUM_ION_TOKEN` en `.env` (para Docker se pasa como
+  argumento de build). Con token: terreno mundial, imágenes y edificios 3D de
+  OpenStreetMap (Cesium ion). Sin token: mapa plano de OpenStreetMap, con un aviso.
+  El token queda visible en el navegador: restríngelo por dominio en Cesium ion.
+- Los recursos de Cesium se copian a `/cesium/` al compilar
+  (`vite-plugin-static-copy`).
+- Código: `src/components/Mapa3D.tsx` y `obtenerCapa` en `src/lib/api.ts`.
+  Pruebas: `src/lib/api.test.ts` y `tests/front002.spec.ts`.
+
 ## Contratos e integración
 
 - [API pública](../docs/api.md) y [OpenAPI](../docs/openapi.yaml).
@@ -136,7 +158,6 @@ la generación del precache y la recarga offline se verifican en las pruebas.
 - La consulta usa el servicio de BACK-003 a través del Gateway cuando esté levantado.
   Las fechas se muestran en
   `America/Guayaquil`; los valores nulos se conservan como ausencia de información.
-- Esta entrega deja la base para Cesium/Resium, el simulador y el envío de fotos;
-  esas funcionalidades siguen en sus issues respectivos.
+- El simulador de lluvia y marea sigue en FRONT-003.
 
 Tipografía DM Sans: licencia OFL 1.1 incluida en `public/font-license.txt`.

@@ -76,6 +76,12 @@ const trazos = {
       <circle cx="12" cy="13" r="3.5" />
     </>
   ),
+  mapa: (
+    <>
+      <path d="m9 4-5 2v14l5-2 6 2 5-2V4l-5 2Z" />
+      <path d="M9 4v14m6-12v14" />
+    </>
+  ),
   campana: (
     <>
       <path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4Z" />

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import capaEjemplo from '../../../docs/ejemplos/rest/capa_geojson.json'
 import sesionEjemplo from '../../../docs/ejemplos/rest/sesion_respuesta.json'
 import {
   acceder,
@@ -7,6 +8,7 @@ import {
   ErrorApi,
   FOTO_MAXIMA_BYTES,
   leerSesion,
+  obtenerCapa,
   sesionSchema,
   suscribir,
   validarFoto,
@@ -177,5 +179,28 @@ describe('suscribir', () => {
     expect((await suscribir(sesion, datos)).enlace_telegram).toBe(pendiente.enlace_telegram)
     responder(201, { ...pendiente, enlace_telegram: `https://otro.example/?start=${suscripcion_id}` })
     await expect(suscribir(sesion, datos)).rejects.toThrow(/verificar/)
+  })
+})
+
+describe('obtenerCapa', () => {
+  it('pide la capa pública de la ciudad y valida el GeoJSON del contrato', async () => {
+    const f = responder(200, capaEjemplo)
+    const capa = await obtenerCapa('guayaquil', 'inundacion')
+    expect(f.mock.calls[0][0]).toBe('/api/riesgo/capas/guayaquil/inundacion')
+    expect(f.mock.calls[0][1].headers.Authorization).toBeUndefined()
+    expect(capa.features[0].properties.nivel).toBe('rojo')
+  })
+
+  it('rechaza un nivel o una geometría fuera del contrato', async () => {
+    const zona = capaEjemplo.features[0]
+    responder(200, { ...capaEjemplo, features: [{ ...zona, properties: { ...zona.properties, nivel: 'morado' } }] })
+    await expect(obtenerCapa('guayaquil', 'inundacion')).rejects.toThrow(/verificar/)
+    responder(200, { ...capaEjemplo, features: [{ ...zona, geometry: { type: 'Point', coordinates: [-79.9, -2.1] } }] })
+    await expect(obtenerCapa('guayaquil', 'inundacion')).rejects.toThrow(/verificar/)
+  })
+
+  it('una capa vacía es válida', async () => {
+    responder(200, { type: 'FeatureCollection', features: [] })
+    expect((await obtenerCapa('babahoyo', 'deslave')).features).toEqual([])
   })
 })
