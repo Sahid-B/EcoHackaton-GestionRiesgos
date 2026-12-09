@@ -243,3 +243,43 @@ export async function suscribir(sesion: Sesion, datos: DatosSuscripcion) {
     body: JSON.stringify({ ...resto, chat_id: chat, lat: punto.lat, lon: punto.lon }),
   }))
 }
+
+// GeoJSON de GET /api/riesgo/capas/{ciudad}/{tipo} (BACK-004, docs/ejemplos/rest/capa_geojson.json).
+const nivelSchema = z.enum(['verde', 'amarillo', 'naranja', 'rojo'])
+const posicion = z.tuple([z.number().finite(), z.number().finite()]).rest(z.number())
+const anillo = z.array(posicion).min(4)
+export const capaSchema = z.object({
+  type: z.literal('FeatureCollection'),
+  features: z.array(
+    z.object({
+      type: z.literal('Feature'),
+      geometry: z.discriminatedUnion('type', [
+        z.object({ type: z.literal('Polygon'), coordinates: z.array(anillo).min(1) }),
+        z.object({
+          type: z.literal('MultiPolygon'),
+          coordinates: z.array(z.array(anillo).min(1)).min(1),
+        }),
+      ]),
+      properties: z.object({
+        zona_id: z.string().uuid(),
+        nombre: z.string().min(1),
+        ciudad: ciudadSchema,
+        tipo_riesgo: z.enum(['inundacion', 'socavon', 'deslave']),
+        nivel: nivelSchema,
+        area_m2: z.number().nonnegative().optional(),
+        fuente: z.string().nullable().optional(),
+        actualizado_en: z.string().datetime({ precision: 3 }),
+      }),
+    }),
+  ),
+})
+export type Capa = z.infer<typeof capaSchema>
+
+export async function obtenerCapa(ciudad: Ciudad, tipo: TipoRiesgo): Promise<Capa> {
+  return verificar(
+    capaSchema,
+    await pedir(`/riesgo/capas/${ciudad}/${tipo}`, {
+      headers: { Accept: 'application/geo+json, application/json' },
+    }),
+  )
+}

@@ -12,8 +12,6 @@ export const coordenadaSchema = z.object({
   lat: z.number().finite().min(-5.2).max(1.5),
   lon: z.number().finite().min(-81.2).max(-75),
 })
-export type TipoCapa = 'inundacion' | 'socavon' | 'deslave'
-
 const uuid = z
   .string()
   .regex(
@@ -66,47 +64,6 @@ export const consultaGuardadaSchema = z.object({
   guardado_en: fecha,
 })
 export type ConsultaGuardada = z.infer<typeof consultaGuardadaSchema>
-
-const geoJsonPropertiesSchema = z
-  .object({
-    zona_id: uuid,
-    nombre: z.string().min(1),
-    ciudad: z.enum([
-      'guayaquil',
-      'santo-domingo',
-      'esmeraldas',
-      'san-vicente',
-      'babahoyo',
-    ]),
-    tipo_riesgo: z.enum(['inundacion', 'socavon', 'deslave']),
-    nivel: z.enum(['verde', 'amarillo', 'naranja', 'rojo']),
-    area_m2: z.number().finite().nullable().optional(),
-    fuente: z.string().nullable().optional(),
-    actualizado_en: fecha,
-  })
-  .passthrough()
-
-const geoJsonFeatureSchema = z
-  .object({
-    type: z.literal('Feature'),
-    geometry: z.object({
-      type: z.enum(['Polygon', 'MultiPolygon', 'Point', 'LineString']),
-      coordinates: z.unknown(),
-    }),
-    properties: geoJsonPropertiesSchema,
-  })
-  .passthrough()
-
-export const geoJsonFeatureCollectionSchema = z
-  .object({
-    type: z.literal('FeatureCollection'),
-    features: z.array(geoJsonFeatureSchema),
-  })
-  .passthrough()
-
-export type GeoJsonFeatureCollection = z.infer<
-  typeof geoJsonFeatureCollectionSchema
->
 
 export function normalizarCoordenada(punto: Coordenada): Coordenada {
   if (!coordenadaSchema.safeParse(punto).success) {
@@ -178,43 +135,6 @@ export async function obtenerRiesgo(
       'La información recibida no se pudo verificar. Inténtalo más tarde.',
     )
   }
-  return datos.data
-}
-
-export async function obtenerCapa(
-  ciudad: keyof typeof ciudades,
-  tipo: TipoCapa,
-  signal?: AbortSignal,
-): Promise<GeoJsonFeatureCollection> {
-  const base = (import.meta.env.VITE_API_URL?.trim() || '/api').replace(
-    /\/+$/,
-    '',
-  )
-  let respuesta: Response
-  try {
-    respuesta = await fetch(
-      `${base}/riesgo/capas/${encodeURIComponent(ciudad)}/${tipo}`,
-      {
-        headers: { Accept: 'application/geo+json, application/json' },
-        credentials: 'omit',
-        cache: 'no-store',
-        signal,
-      },
-    )
-  } catch (error) {
-    if (signal?.aborted) throw error
-    throw new Error('No pudimos cargar las capas de riesgo de esta ciudad.')
-  }
-  if (!respuesta.ok)
-    throw new Error('La capa de riesgo todavía no está disponible.')
-  let contenido: unknown
-  try {
-    contenido = await respuesta.json()
-  } catch {
-    throw new Error('La capa recibida no se pudo verificar.')
-  }
-  const datos = geoJsonFeatureCollectionSchema.safeParse(contenido)
-  if (!datos.success) throw new Error('La capa recibida no se pudo verificar.')
   return datos.data
 }
 

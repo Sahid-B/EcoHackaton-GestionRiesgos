@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { Acceso } from './components/Acceso'
 import { Icono } from './components/Icono'
-import { MapaRiesgo } from './components/MapaRiesgo'
 import { Reporte } from './components/Reporte'
 import { Suscripcion } from './components/Suscripcion'
 import { usePwa } from './hooks/usePwa'
@@ -15,6 +23,26 @@ import {
 } from './lib/api'
 import { extraerPuntos } from './lib/cache'
 import { ciudades, formatearFecha } from './lib/riesgo'
+
+// Cesium pesa varios MB: se descarga solo al abrir el mapa y queda fuera del precache offline.
+const Mapa3D = lazy(() => import('./components/Mapa3D'))
+
+class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
+  state = { fallo: false }
+  static getDerivedStateFromError() {
+    return { fallo: true }
+  }
+  render() {
+    return this.state.fallo ? (
+      <p className="error-formulario" role="alert">
+        No pudimos abrir el mapa 3D en este dispositivo (necesita conexión y WebGL). La
+        consulta por ubicación sigue disponible.
+      </p>
+    ) : (
+      this.props.children
+    )
+  }
+}
 
 const niveles = {
   verde: 'Sin riesgo detectado',
@@ -30,6 +58,7 @@ export function App() {
   const borrarDialogo = useRef<HTMLDialogElement>(null)
   const alertasDialogo = useRef<HTMLDialogElement>(null)
   const [alertas, setAlertas] = useState(false)
+  const [mapa, setMapa] = useState(false)
   const [sesion, setSesion] = useState<Sesion | null>(() => leerSesion())
   const [lat, setLat] = useState('')
   const [lon, setLon] = useState('')
@@ -112,18 +141,18 @@ export function App() {
         <span>Mi entorno</span>
       </a>
       <a
-        href="#reportar"
-        aria-current={seccion === '#reportar' ? 'location' : undefined}
-      >
-        <Icono nombre="camara" />
-        <span>Reportar</span>
-      </a>
-      <a
         href="#mapa"
         aria-current={seccion === '#mapa' ? 'location' : undefined}
       >
         <Icono nombre="mapa" />
         <span>Mapa 3D</span>
+      </a>
+      <a
+        href="#reportar"
+        aria-current={seccion === '#reportar' ? 'location' : undefined}
+      >
+        <Icono nombre="camara" />
+        <span>Reportar</span>
       </a>
       <a
         href="#guardados"
@@ -289,8 +318,6 @@ export function App() {
               </span>
             </div>
           </section>
-
-          <MapaRiesgo />
 
           <div className="paneles">
             <section
@@ -526,6 +553,46 @@ export function App() {
               </section>
             </aside>
           </div>
+
+          <section id="mapa" className="seccion-mapa" aria-labelledby="mapa-titulo">
+            <div className="seccion-titulo">
+              <div>
+                <p className="etiqueta">GEMELO DIGITAL</p>
+                <h2 id="mapa-titulo">Mapa 3D de riesgo</h2>
+              </div>
+            </div>
+            <div className="tarjeta tarjeta-mapa">
+              {mapa ? (
+                <LimiteMapa>
+                  <Suspense fallback={<p className="mapa-nota">Cargando el mapa 3D…</p>}>
+                    <Mapa3D
+                      ciudadInicial={
+                        datos?.zona?.ciudad ?? sesion?.usuario.ciudad ?? 'guayaquil'
+                      }
+                    />
+                  </Suspense>
+                </LimiteMapa>
+              ) : (
+                <div className="mapa-inicio">
+                  <p>
+                    Recorre las cinco ciudades en 3D y enciende las capas de inundación,
+                    socavones y deslaves.
+                  </p>
+                  <button
+                    className="boton boton-principal"
+                    onClick={() => setMapa(true)}
+                    disabled={!pwa.conectado}
+                  >
+                    <Icono nombre="mapa" size={18} />
+                    Abrir mapa 3D
+                  </button>
+                  {!pwa.conectado && (
+                    <small className="subtle">El mapa 3D necesita conexión.</small>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
 
           <section
             id="reportar"

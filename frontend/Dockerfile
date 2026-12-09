@@ -6,8 +6,9 @@ COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
 COPY frontend/src src
 COPY frontend/public public
 ARG VITE_API_URL=/api
-ARG VITE_CESIUM_ION_TOKEN=
 ENV VITE_API_URL=${VITE_API_URL}
+# Token público de Cesium ion (queda en el bundle): vacío = mapa sin terreno ni edificios.
+ARG VITE_CESIUM_ION_TOKEN=
 ENV VITE_CESIUM_ION_TOKEN=${VITE_CESIUM_ION_TOKEN}
 RUN npm run build
 
