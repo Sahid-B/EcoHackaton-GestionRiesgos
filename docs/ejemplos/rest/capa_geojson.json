@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-79.9240, -2.1720],
+            [-79.9200, -2.1720],
+            [-79.9200, -2.1680],
+            [-79.9240, -2.1680],
+            [-79.9240, -2.1720]
+          ]
+        ]
+      },
+      "properties": {
+        "zona_id": "b1e4d2a0-9f3c-4a7e-8d51-6c0f9a2b3d41",
+        "nombre": "Isla Trinitaria — sector 4",
+        "ciudad": "guayaquil",
+        "tipo_riesgo": "inundacion",
+        "nivel": "rojo",
+        "area_m2": 15200,
+        "fuente": "Sentinel-1 GFM",
+        "actualizado_en": "2026-12-08T14:35:02.418Z"
+      }
+    }
+  ]
+}

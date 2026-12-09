@@ -1,0 +1,13 @@
+{
+  "reporte_id": "9d2f1c3b-4a5e-4f60-9b71-c2d3e4f5a6b7",
+  "usuario_id": "3f1a2b4c-5d6e-4f70-8a91-b2c3d4e5f607",
+  "ciudad": "babahoyo",
+  "tipo_riesgo": "inundacion",
+  "descripcion": null,
+  "lat": -1.801540,
+  "lon": -79.534370,
+  "estado": "pendiente",
+  "foto_url": "/api/reportes/9d2f1c3b-4a5e-4f60-9b71-c2d3e4f5a6b7/foto",
+  "clasificacion": null,
+  "creado_en": "2026-12-08T14:40:12.005Z"
+}

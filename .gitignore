@@ -1,0 +1,80 @@
+# ───────── Secretos y entorno ─────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+credentials.json
+appsettings.Production.json
+appsettings.Development.json
+
+# ───────── Java / Spring (gateway, reportes) ─────────
+target/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.gradle/
+*.jar
+*.war
+*.class
+hs_err_pid*
+# Código gRPC generado a partir de proto/ (ver proto/README.md)
+services/*/src/main/java/**/grpc/generated/
+
+# ───────── .NET (riesgo, usuarios) ─────────
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# ───────── Python (ia, monitoreo, notebooks) ─────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+# Código gRPC generado a partir de proto/ (ver proto/README.md)
+*_pb2.py
+*_pb2_grpc.py
+*_pb2.pyi
+# Pesos de modelos YOLO: pesan demasiado para Git
+*.pt
+*.onnx
+*.engine
+
+# ───────── Node / React (alertas, frontend) ─────────
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+npm-debug.log*
+yarn-error.log*
+# Artefactos generados por vite-plugin-pwa
+frontend/dev-dist/
+frontend/public/sw.js
+frontend/public/workbox-*.js
+
+# ───────── Datos pesados (usar Git LFS o enlace externo) ─────────
+# data/procesados/ conserva solo GeoJSON ligeros; los ráster NO se versionan
+data/procesados/*.tif
+data/procesados/*.tiff
+data/procesados/*.zip
+data/crudos/
+
+# ───────── Sistema operativo y editores ─────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Stubs temporales de validación de contratos
+/gen/
