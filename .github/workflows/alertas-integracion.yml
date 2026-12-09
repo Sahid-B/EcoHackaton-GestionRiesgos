@@ -1,0 +1,48 @@
+name: "CI · Integración Alertas"
+
+on:
+  pull_request:
+    branches: [main, revision-pruebas]
+  push:
+    branches: ["dev-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alertas-integracion-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integracion:
+    name: Alertas HTTP + Redis + RabbitMQ
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      rabbitmq:
+        image: rabbitmq:4.2-management
+        env:
+          RABBITMQ_DEFAULT_USER: ci
+          RABBITMQ_DEFAULT_PASS: solo-pruebas
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s --health-timeout 10s --health-retries 12
+    defaults:
+      run:
+        working-directory: services/alertas-node
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm ci --ignore-scripts
+      - run: npm run test:integracion
+        env:
+          TEST_RABBITMQ_URL: amqp://ci:solo-pruebas@localhost:5672

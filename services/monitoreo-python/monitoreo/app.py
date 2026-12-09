@@ -1,0 +1,98 @@
+import hmac
+import json
+import logging
+import os
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+
+import httpx
+import redis
+from apscheduler.schedulers.background import BackgroundScheduler
+from fastapi import FastAPI, Header, HTTPException
+
+from .dominio import CIUDADES, Medicion, numero_entorno
+from .fuentes import agregar_marea, leer_lluvia
+from .servicio import Publicador, Servicio
+
+log = logging.getLogger(__name__)
+
+
+def crear_app(servicio=None, cliente=None, programar=True):
+    servicio = servicio or Servicio(redis.Redis(
+        host=os.getenv("REDIS_HOST", "localhost"), port=int(os.getenv("REDIS_PUERTO", "6379")),
+        password=os.getenv("REDIS_PASSWORD") or None,
+        db=int(os.getenv("REDIS_BD_MONITOREO", "0")), decode_responses=True,
+        socket_timeout=5, socket_connect_timeout=5,
+    ), Publicador(os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/%2F"),
+                  os.getenv("RABBITMQ_EXCHANGE", "alertabarrio.eventos")))
+    cliente = cliente or httpx.Client(timeout=15)
+    scheduler = BackgroundScheduler(timezone="UTC")
+
+    def revisar():
+        for ciudad in CIUDADES:
+            try:
+                ahora = datetime.now(timezone.utc)
+                medicion = leer_lluvia(cliente, os.getenv("OPEN_METEO_URL",
+                    "https://api.open-meteo.com/v1/forecast"), ciudad, ahora)
+                medicion = agregar_marea(medicion, os.getenv("MONITOREO_MAREAS_RUTA", "/app/data/mareas.csv"), ahora)
+                servicio.registrar(medicion, ahora)
+            except Exception:
+                log.error("No se pudo actualizar %s; se conserva la medición anterior", ciudad)
+        servicio.vaciar()
+
+    @asynccontextmanager
+    async def vida(app):
+        if programar:
+            scheduler.add_job(revisar, "interval",
+                              minutes=numero_entorno("MONITOREO_CRON_MINUTOS", 60),
+                              max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
+            scheduler.add_job(servicio.vaciar, "interval", seconds=30, max_instances=1, coalesce=True)
+            scheduler.start()
+        yield
+        if scheduler.running:
+            scheduler.shutdown(wait=True)
+        cliente.close()
+        servicio.redis.close()
+
+    app = FastAPI(title="Monitoreo AlertaBarrio", lifespan=vida)
+
+    @app.get("/salud")
+    def salud():
+        try:
+            servicio.redis.ping()
+        except redis.RedisError:
+            raise HTTPException(503, "Redis no está disponible")
+        return {"estado": "ok", "version": "1.0.0"}
+
+    @app.get("/mediciones/{ciudad}")
+    def medicion(ciudad: str):
+        if ciudad not in CIUDADES:
+            raise HTTPException(422, "Ciudad fuera de cobertura")
+        try:
+            texto = servicio.redis.get("monitoreo:medicion:" + ciudad)
+        except redis.RedisError:
+            raise HTTPException(503, "Redis no está disponible")
+        if texto is None:
+            raise HTTPException(404, "No hay una medición vigente")
+        return json.loads(texto)
+
+    @app.post("/simular", status_code=202)
+    def simular(medicion: Medicion, x_token_simulacion: str = Header(default="")):
+        token = os.getenv("MONITOREO_TOKEN_SIMULACION", "")
+        if not token:
+            raise HTTPException(404, "Simulación deshabilitada")
+        if not hmac.compare_digest(token, x_token_simulacion):
+            raise HTTPException(403, "Token de simulación incorrecto")
+        try:
+            evento_id = servicio.registrar(medicion, simulado=True)
+        except redis.RedisError:
+            raise HTTPException(503, "Redis no está disponible")
+        if evento_id is None:
+            raise HTTPException(422, "La medición no supera los umbrales configurados")
+        servicio.vaciar()
+        return {"evento_id": evento_id, "simulado": True, "estado": "encolado"}
+
+    return app
+
+
+app = crear_app()
