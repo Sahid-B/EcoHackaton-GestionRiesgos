@@ -1,0 +1,110 @@
+# 🤖 Bot de push: cada vez que alguien sube cambios a su rama dev-*,
+# revisa los commits y abre (si no existe) el Pull Request hacia revision-pruebas
+# pidiendo revisión a su compañero y al líder.
+name: "🤖 Bot · Push a rama personal"
+
+on:
+  push:
+    branches: ["dev-*"]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  push-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar commits y abrir Pull Request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace('refs/heads/', '');
+            const author = context.actor;
+            const BASE = 'revision-pruebas';
+
+            // Pareja de revisión de cada integrante + líder
+            const PAREJA = {
+              'joel1251': 'EMLarco',
+              'EMLarco': 'joel1251',
+              'Sahid-B': 'andylaglaguano9-max',
+              'andylaglaguano9-max': 'Sahid-B',
+            };
+            const LIDER = 'Sahid-B';
+
+            // 1) Commits con formato Conventional Commits
+            const re = /^(feat|fix|docs|test|chore|refactor|style|perf|ci|build)(\([\w\-.\/]+\))?!?: .{3,}/;
+            const commits = context.payload.commits || [];
+            const malos = commits.filter(c => !re.test(c.message.split('\n')[0]) && !c.message.startsWith('Merge'));
+            if (malos.length) {
+              core.warning(`${malos.length} commit(s) sin formato convencional. Ej: feat(riesgo): endpoint semáforo`);
+            }
+
+            // 2) ¿Ya existe un PR abierto de esta rama?
+            const { data: prs } = await github.rest.pulls.list({ owner, repo, head: `${owner}:${branch}`, base: BASE, state: 'open' });
+            let pr = prs[0];
+
+            if (!pr) {
+              // ¿Hay diferencias con revision-pruebas?
+              const cmp = await github.rest.repos.compareCommits({ owner, repo, base: BASE, head: branch });
+              if (cmp.data.ahead_by === 0) { core.info('La rama no tiene cambios nuevos respecto a revision-pruebas.'); return; }
+
+              const body = [
+                '## 📝 Descripción',
+                '<!-- Qué hiciste y por qué -->',
+                '',
+                '## 🔗 Issue relacionado',
+                'Closes #',
+                '',
+                '## ✅ Checklist',
+                '- [ ] Mi rama está actualizada con revision-pruebas',
+                '- [ ] docker compose up levanta sin errores',
+                '- [ ] Agregué o actualicé pruebas',
+                '- [ ] Actualicé la documentación si aplica',
+                '',
+                `> 🤖 PR abierto automáticamente por el bot al detectar un push de @${author} en \`${branch}\`. **Completa el título con el código de la tarea y el número del issue.**`,
+              ].join('\n');
+
+              try {
+                const res = await github.rest.pulls.create({
+                  owner, repo, head: branch, base: BASE, draft: true,
+                  title: `[TAREA-000] Cambios de ${branch}`,
+                  body,
+                });
+                pr = res.data;
+                core.notice(`PR #${pr.number} creado en borrador.`);
+              } catch (e) {
+                core.warning('No pude crear el PR. Activa en Settings → Actions → General: "Allow GitHub Actions to create and approve pull requests". ' + e.message);
+                return;
+              }
+            }
+
+            // 3) Pedir revisión: compañero + líder (nunca al propio autor)
+            const prAuthor = pr.user.login === 'github-actions[bot]' ? author : pr.user.login;
+            const reviewers = [...new Set([PAREJA[prAuthor], LIDER])].filter(r => r && r !== prAuthor);
+            if (reviewers.length) {
+              try { await github.rest.pulls.requestReviewers({ owner, repo, pull_number: pr.number, reviewers }); }
+              catch (e) { core.warning('No pude pedir revisores: ' + e.message); }
+            }
+            try { await github.rest.issues.addAssignees({ owner, repo, issue_number: pr.number, assignees: [prAuthor] }); } catch (e) {}
+
+            // 4) Comentario del bot (se actualiza en cada push)
+            const marca = '<!-- bot-push -->';
+            const lineas = [
+              marca,
+              `### 🤖 Nuevo push de @${author} en \`${branch}\``,
+              '',
+              `- Commits en este push: **${commits.length}**`,
+              malos.length
+                ? `- ⚠️ ${malos.length} commit(s) sin formato convencional:\n` + malos.map(c => `  - \`${c.message.split('\n')[0]}\``).join('\n') + '\n  Usa: `feat(servicio): descripción`, `fix(...)`, `docs(...)`'
+                : '- ✅ Todos los commits siguen el formato convencional',
+              `- 👀 Revisión pedida a: ${reviewers.map(r => '@' + r).join(', ') || '—'}`,
+              '',
+              'Cuando termines, quita el modo borrador (**Ready for review**) para que el bot valide los requisitos.',
+            ].join('\n');
+            const { data: comentarios } = await github.rest.issues.listComments({ owner, repo, issue_number: pr.number });
+            const previo = comentarios.find(c => c.body.includes(marca));
+            if (previo) await github.rest.issues.updateComment({ owner, repo, comment_id: previo.id, body: lineas });
+            else await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: lineas });
