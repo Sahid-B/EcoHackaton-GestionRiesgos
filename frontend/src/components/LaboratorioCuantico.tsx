@@ -4,6 +4,7 @@ import './laboratorio-cuantico.css'
 type Asignacion = { barrio: string; personas: number; refugio: string; distancia_m: number }
 type Solucion = { costo_persona_m: number; ocupacion: number[]; asignacion: Asignacion[] }
 type Resultado = {
+  escenario: { capacidad_a: number; capacidad_b: number }
   origen: 'simulador_local' | 'ibm_hardware'; backend: string; job_id?: string
   clasica: Solucion; cuantica: Solucion | null; fraccion_factible: number
   brecha_porcentaje: number | null; conteos: Record<string, number>; mediciones: number
@@ -61,7 +62,11 @@ export default function LaboratorioCuantico() {
       void pedir<Trabajo>(`trabajos/${trabajo.id}`).then(d => {
         if (!vigente) return
         setTrabajo(d)
-        if (d.resultado) setResultado(d.resultado)
+        if (d.resultado) {
+          setResultado(d.resultado)
+          setCapacidadA(d.resultado.escenario.capacidad_a)
+          setCapacidadB(d.resultado.escenario.capacidad_b)
+        }
         setError(d.error ?? '')
       }).catch(e => { if (vigente) setError(e.message) })
     }, 10000)
@@ -92,6 +97,10 @@ export default function LaboratorioCuantico() {
     try {
       const d = await pedir<Trabajo>(`trabajos/${idConsulta}`)
       setTrabajo(d); setResultado(d.resultado); setError(d.error ?? '')
+      if (d.resultado) {
+        setCapacidadA(d.resultado.escenario.capacidad_a)
+        setCapacidadB(d.resultado.escenario.capacidad_b)
+      }
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo recuperar el trabajo.') }
     finally { setOcupado(false) }
   }
@@ -134,6 +143,7 @@ export default function LaboratorioCuantico() {
     {resultado && <div aria-live="polite">
       <p className="etiqueta">{resultado.origen === 'ibm_hardware' ? 'MEDICIONES EN HARDWARE REAL DE IBM' : 'SIMULACIÓN LOCAL · SIN USO DE HARDWARE IBM'}</p>
       <p>{resultado.backend} · {resultado.mediciones} mediciones · {(100 * resultado.fraccion_factible).toFixed(1)} % de muestras factibles.</p>
+      <p>Capacidades de esta ejecución: refugio A, {resultado.escenario.capacidad_a} personas; refugio B, {resultado.escenario.capacidad_b} personas.</p>
       <div className="laboratorio-rejilla"><TarjetaSolucion titulo="Óptimo clásico · 8 combinaciones" solucion={resultado.clasica} /><TarjetaSolucion titulo="Mejor muestra factible del circuito" solucion={resultado.cuantica} /></div>
       <p>Brecha respecto al óptimo clásico: {resultado.brecha_porcentaje === null ? 'sin muestra factible' : `${resultado.brecha_porcentaje.toFixed(2)} %`}. Se descartan las mediciones que exceden las capacidades.</p>
       <details><summary>Ver mediciones y tiempos locales</summary><pre>{JSON.stringify(resultado.conteos, null, 2)}</pre><p>Enumeración clásica: {resultado.tiempo_clasico_s.toFixed(6)} s. Preparación híbrida local: {resultado.tiempo_preparacion_s.toFixed(3)} s. Estos tiempos no miden una aceleración cuántica ni incluyen la cola de IBM.</p></details>
