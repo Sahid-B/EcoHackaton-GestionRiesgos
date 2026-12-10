@@ -67,7 +67,7 @@ Los cinco resultados incluidos en
 [`cuantico-territorio-simulador.json`](evidencias/cuantico-territorio-simulador.json)
 se obtuvieron con Qiskit `StatevectorSampler`, 1.024 mediciones, capacidades
 supuestas 60/60 y la matriz territorial correspondiente. Cada resultado guarda
-la SHA-256 del catálogo. El análisis de hardware conserva la matriz usada al
+la SHA-256 del catálogo (JSON ordenado y compacto en UTF-8, independiente de LF/CRLF). El análisis de hardware conserva la matriz usada al
 preparar el circuito, incluso si el catálogo cambia después. No se envió otra
 ejecución a IBM para este cambio. La evidencia sintética hardware anterior se
 conserva y se muestra por separado; no se reutilizan sus conteos para los mapas.

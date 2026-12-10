@@ -7,8 +7,11 @@ from pathlib import Path
 
 @lru_cache(maxsize=1)
 def catalogo():
-    crudo = Path(__file__).with_name('catalogo_geografico.json').read_bytes()
-    return json.loads(crudo), hashlib.sha256(crudo).hexdigest()
+    datos = json.loads(Path(__file__).with_name('catalogo_geografico.json').read_text(encoding='utf-8'))
+    # Git puede convertir LF en CRLF en Windows. La evidencia identifica los
+    # mismos datos también al ejecutar el servicio desde Docker o Linux.
+    canonico = json.dumps(datos, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    return datos, hashlib.sha256(canonico).hexdigest()
 
 
 def datos_ciudad(ciudad):
