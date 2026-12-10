@@ -24,6 +24,7 @@ import {
   type Sesion,
 } from './lib/api'
 import { Pronostico } from './components/Pronostico'
+import { OrientacionEvacuacion } from './components/OrientacionEvacuacion'
 import { obtenerUbicacion } from './lib/ubicacion'
 import { extraerPuntos } from './lib/cache'
 import { ciudades, formatearFecha } from './lib/riesgo'
@@ -145,7 +146,7 @@ export function App() {
     setLon(String(punto.lon))
     setManual(true)
     setErrorUbicacion('')
-    void riesgo.consultar(punto)
+    void riesgo.consultar(punto, false)
   }
 
   const navegacion = (
@@ -397,6 +398,7 @@ export function App() {
                     <Icono nombre="campana" size={18} />
                     Recibir alertas de esta zona
                   </button>
+                  <OrientacionEvacuacion consulta={riesgo.vista.consulta} />
                 </div>
               ) : (
                 <div className="consulta-vacia">
@@ -576,6 +578,7 @@ export function App() {
                 <LimiteMapa>
                   <Suspense fallback={<p className="mapa-nota">Cargando el mapa 3D…</p>}>
                     <Mapa3D
+                      consulta={riesgo.vista?.consulta}
                       onReportar={(punto) => { setPuntoReporte(punto); window.location.hash = '#reportar' }}
                       ciudadInicial={
                         datos?.zona?.ciudad ?? sesion?.usuario.ciudad ?? 'guayaquil'
@@ -712,6 +715,7 @@ export function App() {
                             {punto.lat.toFixed(6)}, {punto.lon.toFixed(6)}
                           </p>
                         </details>
+                        <OrientacionEvacuacion consulta={consulta} />
                       </div>
                     </article>
                   ))}

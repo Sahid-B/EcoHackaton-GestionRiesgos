@@ -499,6 +499,27 @@ Los pasos 1, 2 y 5 son los que de verdad detectan un contrato roto. Los pasos
 
 ## Pronosticos y puntos ciudadanos
 
+## Orientación de evacuación (FRONT-005, nivel 1)
+
+La consulta existente de riesgo conserva su contrato y el radio de 15 km del
+punto seguro. La PWA abre Google Maps a pie con el destino recibido. Solo añade
+origen cuando el usuario dio GPS o coordenadas; elegir el centro de una ciudad
+no se presenta como ubicación personal. Las consultas antiguas abren solo destino.
+
+Se guardan punto, origen elegido y enlace en IndexedDB junto a la consulta.
+La aplicación precacheada muestra el botón incluso después de recargar sin red.
+Google Maps necesita su propia aplicación o conexión y mapas descargados.
+El enlace externo no incorpora los obstáculos de AlertaBarrio.
+
+La línea punteada representa dirección y distancia geodésica, nunca una ruta
+verificada. Se buscan reportes confirmados de vía bloqueada y polígonos rojos
+a 300 m del segmento, incluidos extremos. Se revisan las tres capas aunque
+estén ocultas, y se informa si falla una fuente o se trunca la lista de reportes.
+La ausencia de advertencia no confirma que se pueda pasar.
+
+Las capturas en `docs/capturas/front005/` usan datos de prueba del contrato y
+un bloqueo simulado; no representan un incidente real.
+
 - GET `/api/monitoreo/pronosticos/{ciudad}` -> Monitoreo `/pronosticos/{ciudad}`.
   Solo lectura publica; no expone `/simular`. Redis conserva los datos del monitor.
   Si faltan, caducan o la ventana horaria esta incompleta se informa el error; no se

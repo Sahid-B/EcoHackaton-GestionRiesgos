@@ -7,6 +7,7 @@ import {
   type Cartesian2,
   Color,
   ColorMaterialProperty,
+  PolylineDashMaterialProperty,
   ConstantProperty,
   createOsmBuildingsAsync,
   ImageryLayer,
@@ -21,6 +22,7 @@ import {
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import {
   centrosCiudades,
+  ciudadMasCercana,
   obtenerCapa,
   obtenerReportesMapa,
   categoriasReporte,
@@ -33,6 +35,9 @@ import {
   type TipoRiesgo,
 } from '../lib/api'
 import { Pronostico } from './Pronostico'
+import { OrientacionEvacuacion } from './OrientacionEvacuacion'
+import type { ConsultaGuardada } from '../lib/riesgo'
+import { AVISO_DIRECCION, distanciaHaversine } from '../lib/evacuacion'
 import { ciudades, formatearFecha } from '../lib/riesgo'
 import { calcularAlturaAgua } from '../lib/simulacion'
 import { Simulador, type Escenario } from './Simulador'
@@ -101,7 +106,7 @@ function leerZona(entidad: EntidadCesium | undefined): Zona | null {
   }
 }
 
-export default function Mapa3D({ ciudadInicial, onReportar }: { ciudadInicial: Ciudad; onReportar: (punto:{lat:number;lon:number})=>void }) {
+export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudadInicial: Ciudad; onReportar: (punto:{lat:number;lon:number})=>void; consulta?: ConsultaGuardada }) {
   const [reportes, setReportes] = useState<PuntoReporte[]>([])
   const [errorReportes, setErrorReportes] = useState('')
   const [cargandoReportes, setCargandoReportes] = useState(false)
@@ -119,6 +124,10 @@ export default function Mapa3D({ ciudadInicial, onReportar }: { ciudadInicial: C
   const [aviso, setAviso] = useState('')
   const [escenario, setEscenario] = useState<Escenario>({ lluvia: 80, marea: 2.4, verAgua: false })
   const alturaAgua = calcularAlturaAgua(escenario.lluvia, escenario.marea)
+  const consultaCiudad = consulta && ciudadMasCercana(consulta.consulta) === ciudad ? consulta : undefined
+  const destino = consultaCiudad?.respuesta.punto_seguro
+  const origen = consultaCiudad?.evacuacion?.origen
+  const foco = origen ?? destino ?? centrosCiudades[ciudad]
 
   useEffect(() => {
     if (!conIon) return
@@ -273,8 +282,8 @@ export default function Mapa3D({ ciudadInicial, onReportar }: { ciudadInicial: C
               once
               duration={2.5}
               destination={Cartesian3.fromDegrees(
-                centrosCiudades[ciudad].lon,
-                centrosCiudades[ciudad].lat - 0.07,
+                foco.lon,
+                foco.lat - 0.07,
                 6500,
               )}
               orientation={{ heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 }}
@@ -296,6 +305,12 @@ export default function Mapa3D({ ciudadInicial, onReportar }: { ciudadInicial: C
               point={{pixelSize: r.categoria==='ayuda'?19:15, color:Color.fromCssColorString(colorReporte(r)),outlineColor:Color.WHITE,outlineWidth:r.estado==='confirmado'?3:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
               onClick={()=>{if(!marcando){setSeleccionado(r);setZona(null)}}} />)}
             {nuevo && <Entity name="Lugar seleccionado" position={Cartesian3.fromDegrees(nuevo.lon,nuevo.lat)} point={{pixelSize:20,color:Color.GOLD,outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
+            {destino && <Entity name={`Punto seguro registrado: ${destino.nombre}`} position={Cartesian3.fromDegrees(destino.lon,destino.lat)} point={{pixelSize:19,color:Color.fromCssColorString('#47795f'),outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} label={{text:destino.nombre,font:'14px sans-serif',showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
+            {origen && destino && <>
+              <Entity name="Punto consultado" position={Cartesian3.fromDegrees(origen.lon,origen.lat)} point={{pixelSize:13,color:Color.DODGERBLUE,outlineColor:Color.WHITE,outlineWidth:2,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
+              <Entity name={AVISO_DIRECCION} polyline={{positions:Cartesian3.fromDegreesArray([origen.lon,origen.lat,destino.lon,destino.lat]),width:4,clampToGround:true,material:new PolylineDashMaterialProperty({color:Color.fromCssColorString('#bf8d3e'),dashLength:18})}} />
+              <Entity position={Cartesian3.fromDegrees((origen.lon+destino.lon)/2,(origen.lat+destino.lat)/2,30)} label={{text:`${Math.round(distanciaHaversine(origen,destino))} m en línea recta\n${AVISO_DIRECCION}`,font:'12px sans-serif',showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
+            </>}
             {escenario.verAgua && (
               <Entity
                 name="Agua simulada"
@@ -322,6 +337,7 @@ export default function Mapa3D({ ciudadInicial, onReportar }: { ciudadInicial: C
             </div>
           )}
         </div>
+        {consultaCiudad && destino ? <OrientacionEvacuacion consulta={consultaCiudad}/> : <p className="mapa-nota">Consulta tu ubicación en <a href="#inicio">Mi entorno</a> para ver la orientación al punto seguro registrado más cercano.</p>}
         <Pronostico ciudadInicial={ciudad} compacto />
         <Simulador ciudad={ciudad} escenario={escenario} onCambio={setEscenario} />
       </div>
