@@ -22,6 +22,7 @@ gateway:
   reportes: ${URL_REPORTES:http://localhost:8081}
   alertas: ${URL_ALERTAS:http://localhost:3000}
   monitoreo: ${URL_MONITOREO:http://monitoreo-python:8001}
+  cuantico: ${URL_CUANTICO:http://localhost:8010}
 logging:
   level:
     root: ${LOG_NIVEL:info}

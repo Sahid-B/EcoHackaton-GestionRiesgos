@@ -53,6 +53,11 @@ Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tie
 
 **Disponible**
 
+- **Laboratorio cuántico experimental** (`/#laboratorio`): asignación de tres barrios
+  sintéticos a dos refugios con QAOA/Qiskit, comparación con el óptimo clásico y
+  conexión opcional a IBM Quantum Open Plan. No demuestra ventaja cuántica.
+  [Alcance y presentación](docs/laboratorio-cuantico.md).
+
 - **Semáforo "¿Tu calle está en riesgo?"**: nivel, tipo de riesgo, mensaje y punto seguro más cercano, por GPS o coordenadas.
 - **Funciona sin conexión**: últimas consultas y puntos seguros guardados en el dispositivo (IndexedDB).
 - **Orientación al punto seguro** (FRONT-005): enlace a pie en Google Maps, línea punteada y aviso de obstáculos cercanos. El enlace también queda guardado sin conexión.

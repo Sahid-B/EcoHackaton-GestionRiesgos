@@ -1,0 +1,133 @@
+{
+  "escenario": {
+    "capacidad_a": 60,
+    "capacidad_b": 60
+  },
+  "datos": {
+    "barrios": [
+      "Barrio A",
+      "Barrio B",
+      "Barrio C"
+    ],
+    "personas": [
+      40,
+      35,
+      25
+    ],
+    "distancias_m": [
+      [
+        300,
+        1500
+      ],
+      [
+        500,
+        700
+      ],
+      [
+        1400,
+        250
+      ]
+    ]
+  },
+  "qubits": 3,
+  "repeticiones_qaoa": 1,
+  "clasica": {
+    "bits": "110",
+    "valida": true,
+    "exceso_personas": 0,
+    "costo_persona_m": 42750,
+    "ocupacion": [
+      40,
+      60
+    ],
+    "asignacion": [
+      {
+        "barrio": "Barrio A",
+        "personas": 40,
+        "refugio": "A",
+        "distancia_m": 300
+      },
+      {
+        "barrio": "Barrio B",
+        "personas": 35,
+        "refugio": "B",
+        "distancia_m": 700
+      },
+      {
+        "barrio": "Barrio C",
+        "personas": 25,
+        "refugio": "B",
+        "distancia_m": 250
+      }
+    ]
+  },
+  "tiempo_clasico_s": 0.0003268000000389293,
+  "tiempo_preparacion_s": 2.8874973000001773,
+  "parametros": [
+    1.2432141034543471,
+    1.5797690261586161
+  ],
+  "orden_parametros": [
+    "β[0]",
+    "γ[0]"
+  ],
+  "sintetico": true,
+  "ventaja_cuantica_demostrada": false,
+  "conteos": {
+    "100": 77,
+    "101": 185,
+    "110": 245,
+    "010": 168,
+    "001": 181,
+    "011": 146,
+    "111": 13,
+    "000": 9
+  },
+  "mediciones": 1024,
+  "fraccion_factible": 0.416015625,
+  "cuantica": {
+    "bits": "110",
+    "valida": true,
+    "exceso_personas": 0,
+    "costo_persona_m": 42750,
+    "ocupacion": [
+      40,
+      60
+    ],
+    "asignacion": [
+      {
+        "barrio": "Barrio A",
+        "personas": 40,
+        "refugio": "A",
+        "distancia_m": 300
+      },
+      {
+        "barrio": "Barrio B",
+        "personas": 35,
+        "refugio": "B",
+        "distancia_m": 700
+      },
+      {
+        "barrio": "Barrio C",
+        "personas": 25,
+        "refugio": "B",
+        "distancia_m": 250
+      }
+    ],
+    "mediciones": 245
+  },
+  "brecha_porcentaje": 0.0,
+  "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
+  "origen": "ibm_hardware",
+  "backend": "ibm_kingston",
+  "job_id": "dcdcle5orb1c738s85cg",
+  "evidencia": {
+    "registrada_en": "2026-12-10T15:53:47.095152+00:00",
+    "versiones": {
+      "qiskit": "2.6.3",
+      "qiskit-ibm-runtime": "0.49.1",
+      "scipy": "1.17.1"
+    },
+    "observacion": "Una ejecucion real; no demuestra ventaja cuantica. Se selecciona el menor costo entre las muestras factibles mediante posprocesamiento clasico."
+  }
+}

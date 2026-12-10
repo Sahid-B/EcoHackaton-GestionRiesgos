@@ -7,6 +7,25 @@ x-healthcheck: &healthcheck
   start_period: 20s
 
 services:
+  cuantico-python:
+    profiles: [cuantico]
+    mem_limit: 1g
+    build:
+      context: .
+      dockerfile: services/cuantico-python/Dockerfile
+    restart: unless-stopped
+    environment:
+      IBM_QUANTUM_API_KEY: ${IBM_QUANTUM_API_KEY:-}
+      IBM_QUANTUM_INSTANCE: ${IBM_QUANTUM_INSTANCE:-}
+      IBM_QUANTUM_BACKEND: ${IBM_QUANTUM_BACKEND:-}
+      CUANTICO_TOKEN_OPERADOR: ${CUANTICO_TOKEN_OPERADOR:-}
+    ports: ["127.0.0.1:${PUERTO_CUANTICO:-8010}:8010"]
+    volumes: ["cuantico_datos:/datos"]
+    networks: [backend]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/laboratorio-api/salud', timeout=3)"]
+
   postgis:
     image: postgis/postgis:16-3.5
     restart: unless-stopped
@@ -221,6 +240,7 @@ services:
       URL_REPORTES: ${URL_REPORTES:-http://reportes-spring:8081}
       URL_ALERTAS: ${URL_ALERTAS:-http://alertas-node:3000}
       URL_MONITOREO: ${URL_MONITOREO:-http://monitoreo-python:8001}
+      URL_CUANTICO: ${URL_CUANTICO:-http://cuantico-python:8010}
       CORS_ORIGENES_PERMITIDOS: ${CORS_ORIGENES_PERMITIDOS:-http://localhost:5173,http://127.0.0.1:5173}
       GATEWAY_CONEXION_TIMEOUT_MS: ${GATEWAY_CONEXION_TIMEOUT_MS:-2000}
       GATEWAY_RESPUESTA_TIMEOUT_MS: ${GATEWAY_RESPUESTA_TIMEOUT_MS:-15000}
@@ -446,6 +466,7 @@ networks:
     driver: bridge
 
 volumes:
+  cuantico_datos:
   postgis_data:
   postgres_data:
   mongo_data:

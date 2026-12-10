@@ -20,7 +20,7 @@ final class ServiciosPrueba implements AutoCloseable {
     final AtomicInteger llamadas = new AtomicInteger();
     ServiciosPrueba() {
         try {
-            for (String nombre : new String[] {"usuarios", "riesgo", "reportes", "alertas"}) {
+            for (String nombre : new String[] {"usuarios", "riesgo", "reportes", "alertas", "cuantico"}) {
                 HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
                 server.setExecutor(pool);
                 server.createContext("/", ex -> {
@@ -36,6 +36,8 @@ final class ServiciosPrueba implements AutoCloseable {
                         json.put("usuario_id", ex.getRequestHeaders().getFirst("X-Usuario-Id"));
                         json.put("rol", ex.getRequestHeaders().getFirst("X-Usuario-Rol"));
                         json.put("authorization", ex.getRequestHeaders().getFirst("Authorization"));
+                        json.put("operador_cuantico", ex.getRequestHeaders().getFirst("X-Cuantico-Operador"));
+                        json.put("solicitud_id", ex.getRequestHeaders().getFirst("X-Solicitud-Id"));
                         json.put("correlacion", ex.getRequestHeaders().getFirst("X-Correlacion-Id"));
                         json.put("bytes", body.length);
                         json.put("sha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body)));

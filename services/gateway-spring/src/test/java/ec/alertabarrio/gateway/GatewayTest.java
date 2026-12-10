@@ -28,7 +28,7 @@ class GatewayTest {
     WebTestClient http;
     @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
         r.add("gateway.jwt-secreto", () -> TokensPrueba.SECRETO);
-        for (String name : List.of("usuarios", "riesgo", "reportes", "alertas")) {
+        for (String name : List.of("usuarios", "riesgo", "reportes", "alertas", "cuantico")) {
             r.add("gateway." + name, () -> BACKENDS.url(name));
         }
         r.add("spring.cloud.gateway.server.webflux.httpclient.response-timeout", () -> "2s");
@@ -39,9 +39,25 @@ class GatewayTest {
     }
     @AfterAll static void close() { BACKENDS.close(); }
 
+    @Test void laboratorioConservaClaveOperadorSinInterpretarlaComoJwt() {
+        http.post().uri("/laboratorio-api/trabajos")
+            .header("X-Cuantico-Operador", "operador-de-prueba")
+            .header("X-Solicitud-Id", "86d2732a-9b9b-4988-9de5-e3f0a1230021")
+            .exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-store")
+            .expectBody().jsonPath("$.servicio").isEqualTo("cuantico")
+            .jsonPath("$.ruta").isEqualTo("/laboratorio-api/trabajos")
+            .jsonPath("$.operador_cuantico").isEqualTo("operador-de-prueba")
+            .jsonPath("$.solicitud_id").isEqualTo("86d2732a-9b9b-4988-9de5-e3f0a1230021");
+        http.get().uri("/laboratorio-api/administracion").exchange().expectStatus().isNotFound();
+    }
+
     @ParameterizedTest
     @CsvSource({
         "POST,/api/usuarios/auth/registro,usuarios,/auth/registro",
+        "GET,/laboratorio-api/salud,cuantico,/laboratorio-api/salud",
+        "POST,/laboratorio-api/simulaciones,cuantico,/laboratorio-api/simulaciones",
+        "GET,/laboratorio-api/trabajos/id,cuantico,/laboratorio-api/trabajos/id",
         "POST,/api/usuarios/auth/login,usuarios,/auth/login",
         "GET,/api/riesgo,riesgo,/riesgo",
         "GET,/api/riesgo/ruta-evacuacion,riesgo,/riesgo/ruta-evacuacion",
