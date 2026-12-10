@@ -3,10 +3,10 @@ name: "PWA · Instalación y offline"
 on:
   pull_request:
     branches: [main, revision-pruebas]
-    paths: ["frontend/**", ".github/workflows/pwa.yml", "docs/ejemplos/rest/riesgo_respuesta.json"]
+    paths: ["frontend/**", ".github/workflows/pwa.yml", "docs/ejemplos/rest/riesgo_respuesta.json", "docs/ejemplos/rest/capa_geojson.json"]
   push:
     branches: ["dev-*"]
-    paths: ["frontend/**", ".github/workflows/pwa.yml", "docs/ejemplos/rest/riesgo_respuesta.json"]
+    paths: ["frontend/**", ".github/workflows/pwa.yml", "docs/ejemplos/rest/riesgo_respuesta.json", "docs/ejemplos/rest/capa_geojson.json"]
   workflow_dispatch:
 
 permissions:

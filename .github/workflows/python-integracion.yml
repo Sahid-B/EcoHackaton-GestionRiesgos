@@ -1,0 +1,52 @@
+name: "CI · Integración Python"
+on:
+  pull_request:
+    branches: [main, revision-pruebas]
+  push:
+    branches: ["dev-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: python-integracion-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python-integracion:
+    name: Monitoreo Redis + RabbitMQ e IA gRPC
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+      rabbitmq:
+        image: rabbitmq:4.2-management
+        env:
+          RABBITMQ_DEFAULT_USER: ci
+          RABBITMQ_DEFAULT_PASS: solo-pruebas
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r services/monitoreo-python/requirements.txt -r services/ia-python/requirements.txt pytest
+      - name: Probar Monitoreo con Redis y RabbitMQ reales
+        run: python -m pytest services/monitoreo-python -v
+        env:
+          TEST_REDIS_URL: redis://localhost:6379/15
+          TEST_RABBITMQ_URL: amqp://ci:solo-pruebas@localhost:5672
+      - name: Probar IA y transporte gRPC real
+        run: python -m pytest services/ia-python -v
+
+      - name: Construir imágenes Docker de los servicios incorporados
+        run: |
+          docker build -f services/ia-python/Dockerfile -t prueba-ia .
+          docker build -f services/monitoreo-python/Dockerfile -t prueba-monitoreo .
+          docker build -f services/riesgo-net/Dockerfile -t prueba-riesgo .
+          docker build -f services/usuarios-net/Dockerfile -t prueba-usuarios .

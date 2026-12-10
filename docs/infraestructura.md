@@ -69,6 +69,8 @@ Riesgo en `localhost:5001`, Alertas en `localhost:3000` y PWA en `localhost:5173
 Los servicios .NET ejecutan como usuario sin privilegios y esperan a que sus migraciones
 terminen correctamente. Riesgo espera también a RabbitMQ y consume los eventos reales.
 Sin token de Telegram, Alertas arranca en modo desactivado y no consume mensajes como enviados.
+El mapa 3D de la PWA funciona en modo demo sin `VITE_CESIUM_ION_TOKEN`; con el token
+público de Cesium habilita terreno, edificios OSM y capas GeoJSON.
 La PWA sirve sus archivos estáticos y reenvía `/api` al Gateway. El Gateway no necesita
 que todos los backends estén implementados para arrancar: una dependencia
 ausente o que supera el timeout responde `503` con Problem Details.
@@ -143,3 +145,12 @@ Las imágenes usan versiones explícitas, no `latest`. Referencias:
 [Docker Compose: salud y dependencias](https://docs.docker.com/compose/how-tos/startup-order/),
 [interpolación de variables](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
 y [API HTTP de RabbitMQ](https://www.rabbitmq.com/docs/http-api-reference).
+
+## Servicios incorporados en MON-001 / IA-001
+
+Compose incorpora Monitoreo (8001), IA (HTTP 8000 y gRPC 50051) y arranque
+de Riesgo (5001) y Usuarios (5002) con sus bases existentes. Los puertos de
+backend quedan publicados solo en 127.0.0.1. IA sin pesos responde de forma
+degradada y no confirma peligros. Para los contratos y límites consultar los
+README de cada servicio. Las pruebas locales reproducibles y sus resultados
+están en [tests/integracion](../tests/integracion/README.md).

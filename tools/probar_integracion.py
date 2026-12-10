@@ -509,7 +509,7 @@ def main() -> int:
                     "correcto": codigo == 0,
                     "pasos_correctos": pasos,
                     "telegram": "simulado",
-                    "ia": "no implementada; reporte queda pendiente",
+                    "ia": "no iniciada en esta prueba; reporte queda pendiente",
                     "monitoreo": "evento sintetico",
                 },
                 ensure_ascii=False,

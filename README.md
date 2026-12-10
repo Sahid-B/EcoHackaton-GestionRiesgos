@@ -1,184 +1,166 @@
-# 🌊 EcoHackaton – Gestión de Riesgos Naturales (AlertaBarrio EC)
+<div align="center">
+
+# AlertaBarrio EC
+
+### Prevención y alerta temprana de inundaciones, socavones y deslaves, calle por calle
+
+*"Antes de que llueva, la ciudad ya sabe qué calle se va a inundar."*
 
 [![CI · Compilar servicios](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml/badge.svg)](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml)
+![PWA](https://img.shields.io/badge/PWA-instalable-1f4d3f)
+![Java](https://img.shields.io/badge/Java-Spring_Boot_3-6DB33F?logo=springboot&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet&logoColor=white)
+![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white)
+![Node](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
+![PostGIS](https://img.shields.io/badge/PostGIS-PostgreSQL-336791?logo=postgresql&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-eventos-FF6600?logo=rabbitmq&logoColor=white)
 
-Plataforma **PWA distribuida y heterogénea** para la **prevención y alerta temprana** de **inundaciones, socavones y deslaves** en la Costa ecuatoriana y Santo Domingo, con **gemelo digital 3D** de las ciudades.
+**EcoHackaton 2026** · Costa ecuatoriana y Santo Domingo
 
-> *"Antes de que llueva, la ciudad ya sabe qué calle se va a inundar."*
+[Problema](#problema) · [Solución](#solución) · [Arquitectura](#arquitectura) · [Estado](#estado-actual) · [Equipo](#equipo) · [Cómo ejecutar](#cómo-ejecutar) · [Flujo de trabajo](#ramas-y-flujo-de-trabajo)
+
+</div>
 
 ---
 
-## 📌 Problema
-Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocurre **calle por calle**:
+## Problema
+
+Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocurre **calle por calle**.
 
 | Ciudad | Riesgo principal |
-|---|---|
+|:--|:--|
 | **Guayaquil** | Lluvia + marea alta (aguaje), deslaves en cerros |
 | **Santo Domingo** | Socavones por colectores colapsados y filtración |
 | **Esmeraldas** | Desborde del río Esmeraldas y deslaves en lomas |
 | **San Vicente (Manabí)** | Desborde de ríos y esteros |
 | **Babahoyo** | Inundación por desborde de ríos (ciudad plana) |
 
-## 💡 Solución
-1. **Satélites gratis** (Sentinel-1, InSAR, GFM) detectan zonas inundadas y calles que se **hunden milímetro a milímetro** antes del socavón.
-2. **Análisis del terreno** calcula por dónde corre y dónde se acumula el agua.
-3. **Gemelo digital 3D** (CesiumJS) con simulador: *"¿qué pasa si llueven 80 mm + marea alta?"*.
-4. **Reportes ciudadanos** con foto + GPS, validados con IA (YOLO).
-5. **Alertas tempranas** por Telegram con punto seguro y ruta de evacuación.
-6. **Panel para autoridades** (municipio, bomberos, empresa de agua) → modelo de negocio.
+## Solución
 
-## 📱 PWA (Progressive Web App)
-- Instalable en Android / iOS / PC desde el navegador (sin tienda de apps).
-- **Modo offline**: puntos seguros, rutas de evacuación y último semáforo de riesgo en caché.
-- **Notificaciones push** + Telegram.
-- Acceso a **cámara y GPS** para reportar peligros.
-- Tecnología: React + Vite + `vite-plugin-pwa` (Workbox), `manifest.webmanifest`, Service Worker.
+| | Qué hace |
+|:--:|:--|
+| **01** | **Satélites gratis** (Sentinel-1, InSAR, GFM) detectan zonas inundadas y calles que se **hunden milímetro a milímetro** antes del socavón. |
+| **02** | **Análisis del terreno**: por dónde corre y dónde se acumula el agua. |
+| **03** | **Gemelo digital 3D** (CesiumJS) con simulador: *"¿qué pasa si llueven 80 mm + marea alta?"* |
+| **04** | **Reportes ciudadanos** con foto + GPS, validados con IA (YOLO). |
+| **05** | **Alertas tempranas** por Telegram con punto seguro y ruta de evacuación. |
+| **06** | **Panel para autoridades** (municipio, bomberos, empresa de agua): modelo de negocio. |
+
+## La PWA
+
+Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tienda de apps.
+
+**Disponible**
+
+- **Semáforo "¿Tu calle está en riesgo?"**: nivel, tipo de riesgo, mensaje y punto seguro más cercano, por GPS o coordenadas.
+- **Funciona sin conexión**: últimas consultas y puntos seguros guardados en el dispositivo (IndexedDB).
+- **Reporte ciudadano** con foto de la cámara, ubicación GPS, tipo de peligro y descripción.
+- **Alertas por Telegram** para el punto consultado.
+- **Cuenta de ciudadano** (entrar / crear cuenta), necesaria para reportar y suscribirse.
+
+**Planificado**
+
+- Mapa 3D con CesiumJS y simulador de lluvia y marea (FRONT-002, FRONT-003).
+- Notificaciones push.
+
+> React · Vite · TypeScript · Tailwind CSS · `vite-plugin-pwa` (Workbox) · zod
 
 ---
 
-## 🏗️ Arquitectura distribuida y heterogénea
+## Arquitectura
 
+Sistema **distribuido y heterogéneo**: 4 lenguajes, 4 motores de datos y 3 formas de comunicación.
+
+```mermaid
+flowchart TB
+    U["Usuario<br/>PWA en celular / PC"] -->|HTTPS / REST| G["API Gateway<br/>Spring Cloud · Java"]
+
+    G --> R["Riesgo<br/>.NET"]
+    G --> US["Usuarios<br/>.NET"]
+    G --> RE["Reportes<br/>Spring Boot"]
+    G --> A["Alertas<br/>Node.js"]
+
+    R --- PG[("PostGIS")]
+    US --- PQ[("PostgreSQL")]
+    RE --- MG[("MongoDB")]
+    A --- RD[("Redis")]
+
+    RE -->|gRPC| IA["IA de fotos<br/>Python · YOLO"]
+
+    MQ{{"RabbitMQ<br/>eventos asíncronos"}}
+    MO["Monitoreo<br/>Python · lluvia + marea"] --> MQ
+    RE --> MQ
+    MQ --> R
+    R --> MQ
+    MQ --> A
+    A -->|avisos| T["Telegram"]
+
+    SAT["Procesamiento satelital offline<br/>Python / Colab"] -.->|GeoJSON| PG
 ```
-                 👤 Usuario (PWA en celular / PC)
-                              │ HTTPS / REST
-            ┌─────────────────▼─────────────────┐
-            │  API Gateway – Spring Cloud (Java) │
-            └──┬────────┬─────────┬─────────┬───┘
-               │        │         │         │
-        ┌──────▼──┐ ┌───▼────┐ ┌──▼─────┐ ┌─▼────────┐
-        │ Riesgo  │ │Usuarios│ │Reportes│ │ Alertas  │
-        │ (.NET)  │ │ (.NET) │ │(Spring)│ │ (Node.js)│
-        └──┬──────┘ └───┬────┘ └──┬──┬──┘ └────┬─────┘
-       PostGIS     PostgreSQL  MongoDB │gRPC    Redis
-           │                          │        │
-           │               ┌──────────▼──┐     │
-           │               │ IA (Python) │     │
-           │               │   YOLO      │     │
-           │               └─────────────┘     │
-           │      ┌──────────────────┐         │
-           │      │Monitoreo (Python)│ lluvia + marea
-           │      └────────┬─────────┘         │
-           └───────────────┴──── RabbitMQ ─────┘
-                       (eventos asíncronos)
-                              ▲
-        🛰️ Procesamiento satelital offline (Python / Colab)
-```
+
+| | |
+|:--|:--|
+| **Lenguajes** | Java · C# · Python · JavaScript |
+| **Datos** | PostGIS · PostgreSQL · MongoDB · Redis |
+| **Comunicación** | REST · gRPC · mensajería con RabbitMQ |
 
 ### Microservicios
 
-| Servicio | Lenguaje / Framework | Base de datos | Comunicación | Responsable |
-|---|---|---|---|---|
-| `gateway` | Java – Spring Cloud Gateway | — | REST + JWT | Jhonny Romero |
-| `reportes` | Java – Spring Boot | MongoDB | REST, gRPC, RabbitMQ | Jhonny Romero |
-| `riesgo` | C# – ASP.NET Core 8 | PostgreSQL + PostGIS | REST, RabbitMQ | Esteban Larco |
-| `usuarios` | C# – ASP.NET Core 8 | PostgreSQL | REST | Esteban Larco |
-| `ia` | Python – FastAPI + YOLO | — | gRPC | Sahid Bosquez |
-| `monitoreo` | Python – FastAPI + APScheduler | Redis | RabbitMQ | Sahid Bosquez |
-| `alertas` | Node.js – Express + Telegram | Redis | RabbitMQ | Jhonny Joel Romero (ALERT-001) |
-| `frontend` | React + Vite (**PWA**) · CesiumJS en FRONT-002 | IndexedDB (offline) | REST | Jhonny Romero (base PWA), Andy Laglaguano (mapa y pantallas) |
-
-**Heterogeneidad:** 4 lenguajes (Java, C#, Python, JavaScript) · 4 motores de datos (PostGIS, PostgreSQL, MongoDB, Redis) · 3 tipos de comunicación (REST, gRPC, mensajería RabbitMQ).
+| Servicio | Tecnología | Base de datos | Comunicación | Responsable |
+|:--|:--|:--|:--|:--|
+| `gateway` | Java · Spring Cloud Gateway | — | REST + validación JWT | Jhonny Romero |
+| `reportes` | Java · Spring Boot | MongoDB | REST, gRPC, RabbitMQ | Jhonny Romero |
+| `riesgo` | C# · ASP.NET Core 8 + NetTopologySuite | PostgreSQL + PostGIS | REST, RabbitMQ | Esteban Larco |
+| `usuarios` | C# · ASP.NET Core 8 | PostgreSQL | REST (emite JWT HS256) | Esteban Larco |
+| `ia` | Python · FastAPI + YOLO | — | gRPC | Sahid Bosquez |
+| `monitoreo` | Python · FastAPI + APScheduler | Redis | RabbitMQ | Sahid Bosquez |
+| `alertas` | Node.js · Express + Telegram | Redis | RabbitMQ | Jhonny Romero |
+| `frontend` | React + Vite (PWA) | IndexedDB | REST | Jhonny Romero (FRONT-001) · Esteban Larco (FRONT-004) · Andy Laglaguano (mapa 3D) |
 
 ---
 
-## 👥 Equipo y responsabilidades
+## Estado actual
+
+*Actualizado al 9 de diciembre de 2026.*
+
+| Estado | Tareas |
+|:--|:--|
+| **Integrado** en `main` | ARC-001/002 · OPS-001/002 · BACK-001/002/003/004/005/006 · DB-001 · DATA-001 · notebook DATA-002 · FRONT-001/004 · ALERT-001 |
+| **En esta rama, pendiente de revisión** | MON-001 Monitoreo · servidor gRPC de IA-001 · Docker de Riesgo y Usuarios |
+| **Pendiente** | Modelo IA entrenado y evaluado · completar DATA-002 · DATA-003 Terreno · FRONT-002 Mapa 3D · FRONT-003 Simulador · QA-001/002 · demo y tag REL-001 |
+
+> [!NOTE]
+> IA sin pesos especializados responde `otro`, sin detecciones ni confirmación: los reportes permanecen pendientes. Alertas ya está integrado; Telegram requiere configurar un token local válido. El transporte de IA no acredita precisión del modelo.
+
+---
+
+## Equipo
 
 | Integrante | GitHub | Rol | Rama |
-|---|---|---|---|
-| **Jhonny Joel Romero López** | [@joel1251](https://github.com/joel1251) | Arquitectura, estructura base, DevOps (Docker), Gateway y Reportes (Spring) | `dev-jhonny` |
-| **Sahid Bosquez** | [@Sahid-B](https://github.com/Sahid-B) | Datos satelitales (Python), IA de fotos, Monitoreo, QA e integración | `dev-sahid` |
-| **Esteban Larco** | [@EMLarco](https://github.com/EMLarco) | Backend .NET: Riesgo + PostGIS, Usuarios y seguridad | `dev-esteban` |
-| **Andy Laglaguano** | [@andylaglaguano9-max](https://github.com/andylaglaguano9-max) | Frontend PWA + mapa 3D Cesium, servicio de Alertas (Node) | `dev-andy` |
+|:--|:--|:--|:--|
+| **Jhonny Joel Romero López** | [@joel1251](https://github.com/joel1251) | Arquitectura, DevOps (Docker), Gateway, Reportes y base PWA | `dev-jhonny` |
+| **Sahid Bosquez** | [@Sahid-B](https://github.com/Sahid-B) | Datos satelitales, IA de fotos, Monitoreo, QA e integración | `dev-sahid` |
+| **Esteban Larco** | [@EMLarco](https://github.com/EMLarco) | Backend .NET (Riesgo + PostGIS, Usuarios y seguridad) y pantalla de riesgo y reportes de la PWA | `dev-esteban` |
+| **Andy Laglaguano** | [@andylaglaguano9-max](https://github.com/andylaglaguano9-max) | Frontend PWA: mapa 3D Cesium y simulador | `dev-andy` |
+
+### Cronograma (8 al 10 de diciembre de 2026)
+
+| Día | Jhonny | Esteban | Sahid | Andy |
+|:--|:--|:--|:--|:--|
+| **Mar 8** | ARC-001 Estructura base · ARC-002 Contratos · OPS-001 Docker Compose | DB-001 Esquema PostGIS · BACK-006 Usuarios | DATA-001 Inundaciones · DATA-002 InSAR | — |
+| **Mié 9** | BACK-001 Gateway · BACK-002 Reportes · OPS-002 CI · FRONT-001 Base PWA | BACK-003 Riesgo · BACK-004 Capas GeoJSON · BACK-005 Consumidor | DATA-003 Terreno · IA-001 YOLO · MON-001 Monitoreo | FRONT-002 Mapa 3D · FRONT-003 Simulador · ALERT-001 Telegram |
+| **Jue 10** | Apoyo a integración | FRONT-004 Riesgo + Reporte · Apoyo a integración | QA-001 Integración · REL-001 Demo y merge a main | QA-002 Pruebas PWA |
+
+El detalle de cada tarea, su estado y sus dependencias está en el tablero de **Projects** del repositorio.
 
 ---
 
-## 🗓️ Cronograma (8 al 10 de diciembre de 2026)
+## Cómo ejecutar
 
-| Día | Jhonny (@joel1251) | Esteban (@EMLarco) | Sahid (@Sahid-B) | Andy (@andylaglaguano9-max) |
-|---|---|---|---|---|
-| **Mar 8** | ARC-001 Estructura base · ARC-002 Contratos · OPS-001 Docker Compose | DB-001 Esquema PostGIS · BACK-006 Usuarios | DATA-001 Inundaciones · DATA-002 InSAR | FRONT-001 Base PWA |
-| **Mié 9** | BACK-001 Gateway · BACK-002 Reportes · OPS-002 CI | BACK-003 Riesgo · BACK-004 Capas GeoJSON · BACK-005 Consumidor | DATA-003 Terreno · IA-001 YOLO · MON-001 Monitoreo | FRONT-002 Mapa 3D · FRONT-003 Simulador · ALERT-001 Telegram |
-| **Jue 10** | Apoyo a integración | Apoyo a integración | QA-001 Integración · REL-001 Demo y merge a main | FRONT-004 Riesgo + Reporte · QA-002 Pruebas PWA |
+**Requisitos:** Docker Desktop (contenedores Linux) y Python 3.11+ para las herramientas. .NET 8 SDK y Node.js 20+ se necesitan para desarrollo fuera de Docker.
 
-> El detalle de cada tarea, su estado y sus dependencias está en el tablero de **Projects** del repositorio.
-
----
-
-## 🌿 Ramas y flujo de trabajo (6 ramas)
-
-| Rama | Uso |
-|---|---|
-| `main` | Versión estable y demo final. **Solo** recibe PR desde `revision-pruebas`. |
-| `revision-pruebas` | Integración, revisión de código y pruebas. Recibe PR de las ramas personales. |
-| `dev-jhonny` | Trabajo de Jhonny |
-| `dev-sahid` | Trabajo de Sahid |
-| `dev-esteban` | Trabajo de Esteban |
-| `dev-andy` | Trabajo de Andy |
-
-```
-dev-jhonny ─┐
-dev-sahid ──┤  Pull Request   ┌──────────────────┐  Pull Request  ┌──────┐
-dev-esteban ┼───────────────▶ │ revision-pruebas │ ─────────────▶ │ main │
-dev-andy ───┘  (1 revisión)   └──────────────────┘ (pruebas OK)   └──────┘
-```
-
-**Reglas**
-1. Nunca hacer push directo a `main` ni a `revision-pruebas`.
-2. Antes de empezar el día: `git pull origin revision-pruebas` en tu rama.
-3. Cada PR referencia su issue: `Closes #N`.
-4. Todo PR a `revision-pruebas` necesita **1 aprobación** de otro integrante.
-5. A `main` solo pasa lo que funciona en `docker compose up` y pasó pruebas.
-
-**Commits (Conventional Commits):** `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`
-Ej.: `feat(riesgo): endpoint semáforo por coordenada`
-
-**CI:** cada PR hacia `revision-pruebas` o `main` y cada push a `dev-*`
-compila y prueba los servicios implementados. Cubre Java, .NET, Python,
-Node y la PWA; las carpetas que solo tienen documentación se indican como
-omitidas. Comandos locales y requisitos en [docs/ci.md](docs/ci.md).
-
----
-
-## 📋 Tablero (GitHub Projects)
-
-| Estado | Significado |
-|---|---|
-| **Todo** | Pendiente de iniciar |
-| **Bloqueado** | Detenido por una dependencia (ver campo *Bloqueado por*) |
-| **En progreso** | Alguien está trabajando en ella |
-| **En revisión** | PR abierto hacia `revision-pruebas` |
-| **Hecho** | Integrado y probado |
-
-Campos: **Assignees**, **Status**, **Fecha objetivo**, **Bloqueado por**. Prefijos de tareas: `ARC` arquitectura · `OPS` infraestructura · `BACK` backend · `DATA` satélite · `IA` · `FRONT` frontend/PWA · `QA` pruebas · `REL` entrega.
-
----
-
-## 📁 Estructura del repositorio
-
-```
-EcoHackaton-GestionRiesgos/
-├── frontend/                  # PWA: React + Vite + CesiumJS + vite-plugin-pwa
-├── services/
-│   ├── gateway-spring/        # Spring Cloud Gateway
-│   ├── reportes-spring/       # Spring Boot + MongoDB
-│   ├── riesgo-net/            # ASP.NET Core + PostGIS
-│   ├── usuarios-net/          # ASP.NET Core + PostgreSQL
-│   ├── ia-python/             # FastAPI + YOLO (gRPC)
-│   ├── monitoreo-python/      # Lluvia + marea → RabbitMQ
-│   └── alertas-node/          # Express + bot Telegram
-├── proto/                     # Contratos gRPC (.proto)
-├── data/
-│   ├── notebooks/             # Colab: geemap, HyP3, MintPy, pysheds
-│   └── procesados/            # GeoJSON / GeoTIFF listos para PostGIS
-├── docs/                      # Arquitectura, API (OpenAPI), eventos
-├── docker-compose.yml
-├── .env.example
-└── README.md
-```
-
-## 🚀 Cómo ejecutar
-
-Con Docker Desktop iniciado (contenedores Linux) y Python 3.11+:
+### 1. Infraestructura y servicios en Docker
 
 ```bash
 git clone https://github.com/Sahid-B/EcoHackaton-GestionRiesgos.git
@@ -188,85 +170,219 @@ docker compose up -d
 python tools/comprobar_infra.py
 ```
 
-Esta entrega levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara
-las colas de eventos y arranca Reportes en el puerto local 8081, el Gateway
-en 8080 y la base PWA en 5173. Los demás servicios se incorporan en sus issues
-respectivos. El Gateway arranca aunque falte
-un backend y devuelve `503` al solicitarlo.
-Las claves locales se generan en `.env`, que no se versiona. Un `.env` existente
-se conserva. Los tokens externos solo se completan cuando se usen sus servicios.
+Levanta PostGIS, PostgreSQL, MongoDB, Redis y RabbitMQ, prepara las colas de eventos y arranca Reportes (8081), Gateway (8080), PWA (5173), Riesgo (5001), Usuarios (5002), Alertas (3000), Monitoreo (8001) e IA (HTTP 8000 y gRPC 50051). IA sin pesos funciona en modo degradado. Al crear los volúmenes por primera vez también ejecuta los esquemas SQL de Riesgo (`services/riesgo-net/db/`) y de Usuarios (`services/usuarios-net/db/`); con un volumen ya existente hay que ejecutarlos a mano (ver el README de cada servicio).
 
-Conexiones para cada integrante, puertos, persistencia y diagnóstico en
-[docs/infraestructura.md](docs/infraestructura.md).
+El mapa 3D queda en modo demo si no se configura `VITE_CESIUM_ION_TOKEN`.
+Sin `TELEGRAM_BOT_TOKEN`, Alertas arranca en modo desactivado para no simular
+entregas. El Gateway arranca aunque falte un backend y devuelve `503` al
+solicitarlo. Las claves locales se generan en `.env`, que no se versiona; un
+`.env` existente se conserva.
+
+El Gateway arranca aunque falte un backend y devuelve `503` al solicitarlo. Las claves locales se generan en `.env`, que no se versiona; un `.env` existente se conserva.
+
+### 2. Riesgo y Usuarios (.NET)
+
+Ya se incluyen en Docker Compose. Las URLs internas por defecto apuntan a `riesgo-net:5001` y `usuarios-net:5002`.
+Para desarrollo opcional desde el equipo, detener antes sus contenedores para liberar los puertos. Para que el Gateway alcance esas instancias locales, cambiar en `.env`:
+
+```bash
+URL_RIESGO=http://host.docker.internal:5001
+URL_USUARIOS=http://host.docker.internal:5002
+```
+
+Recrea el Gateway con `docker compose up -d --force-recreate gateway-spring` y arranca cada servicio con las claves de tu `.env`:
+
+```bash
+# Riesgo: semáforo, capas y consumidor de eventos
+cd services/riesgo-net
+RIESGO_CONNECTION_STRING="Host=localhost;Port=5432;Database=riesgo;Username=riesgo_app;Password=<POSTGIS_PASSWORD>" \
+RABBITMQ_URL="amqp://alertabarrio:<RABBITMQ_PASSWORD>@localhost:5672/%2F" \
+dotnet run --project src/Riesgo.Api
+
+# Usuarios: registro, login y JWT (mismo JWT_SECRETO que el Gateway)
+cd services/usuarios-net
+USUARIOS_CONNECTION_STRING="Host=localhost;Port=5433;Database=usuarios;Username=usuarios_app;Password=<POSTGRES_PASSWORD>" \
+JWT_SECRETO="<JWT_SECRETO>" \
+dotnet run --project src/Usuarios.Api
+```
+
+### 3. PWA en desarrollo
+
+```bash
+cd frontend
+npm ci
+npm run dev      # http://localhost:5173, con proxy /api hacia el Gateway
+```
+
+> [!IMPORTANT]
+> `npm run preview` sirve en el puerto **4173**. Para usarlo contra el Gateway real añade `http://127.0.0.1:4173` a `CORS_ORIGENES_PERMITIDOS`; si no, los `POST` (login, reportes, alertas) responden `403`.
+
+### Direcciones
 
 | URL | Servicio |
-|---|---|
-| http://localhost:5173 | PWA: instalación, consulta y datos guardados sin conexión |
+|:--|:--|
+| http://localhost:5173 | PWA: semáforo, mapa 3D, simulador, reportes, alertas y datos sin conexión |
 | http://localhost:8080/salud | API Gateway (API pública bajo `/api`) |
-| http://localhost:8081/salud | Reportes (servicio interno, acceso local de desarrollo) |
-| http://localhost:15672 | RabbitMQ (panel) |
+| http://localhost:8081/salud | Reportes (interno, solo desarrollo) |
+| http://localhost:5001/salud | Riesgo |
+| http://localhost:5002/salud | Usuarios |
+| http://localhost:3000/salud | Alertas (interno, solo desarrollo) |
+| http://localhost:8001/salud | Monitoreo |
+| http://localhost:8000/salud | IA HTTP |
+| http://localhost:15672 | Panel de RabbitMQ |
+
+Conexiones, puertos, persistencia y diagnóstico en [docs/infraestructura.md](docs/infraestructura.md).
 
 ---
 
-## 🧰 Tecnologías
+## Ramas y flujo de trabajo
+
+```mermaid
+flowchart LR
+    J["dev-jhonny"] --> RP
+    S["dev-sahid"] --> RP
+    E["dev-esteban"] --> RP
+    A["dev-andy"] --> RP
+    T["dev-nombre-tarea"] --> RP
+    RP["revision-pruebas<br/>1 aprobación"] -->|pruebas OK| M["main"]
+```
+
+| Rama | Uso |
+|:--|:--|
+| `main` | Versión estable y demo final. **Solo** recibe PR desde `revision-pruebas`. |
+| `revision-pruebas` | Integración, revisión de código y pruebas. Recibe PR de las ramas `dev-*`. |
+| `dev-jhonny` · `dev-sahid` · `dev-esteban` · `dev-andy` | Trabajo personal de cada integrante. |
+| `dev-<nombre>-<tarea>` | Una sola tarea, creada desde `revision-pruebas` (ej.: `dev-esteban-front-004`). Recomendada: cada PR contiene solo su issue. |
+
+**Reglas**
+
+1. Nunca hacer push directo a `main` ni a `revision-pruebas`.
+2. Antes de empezar el día: `git pull origin revision-pruebas` en tu rama.
+3. **Nunca reescribir el historial de una rama compartida** (`push --force`, rebase de commits ya subidos): la rama pierde su base común con `revision-pruebas` y sus PR dejan de poder fusionarse.
+4. Título del PR con el código de la tarea: `[BACK-003] Semáforo de riesgo`.
+5. La descripción del PR referencia su issue: `Closes #N`.
+6. Todo PR a `revision-pruebas` necesita **1 aprobación** de otro integrante.
+7. A `main` solo pasa lo que funciona con `docker compose up` y pasó las pruebas.
+
+**Commits** con [Conventional Commits](https://www.conventionalcommits.org/es/): `feat`, `fix`, `docs`, `test`, `chore`, `refactor`, `style`.
+Ejemplo: `feat(riesgo): endpoint semáforo por coordenada`
+
+**CI:** cada PR hacia `revision-pruebas` o `main` y cada push a `dev-*` compila y prueba los servicios implementados (Java, .NET, Python, Node y la PWA). Las carpetas que solo tienen documentación aparecen como omitidas. Comandos locales en [docs/ci.md](docs/ci.md).
+
+### Tablero (GitHub Projects)
+
+| Estado | Significado |
+|:--|:--|
+| **Todo** | Pendiente de iniciar |
+| **Bloqueado** | Detenido por una dependencia (campo *Bloqueado por*) |
+| **En progreso** | Alguien está trabajando en ella |
+| **En revisión** | PR abierto hacia `revision-pruebas` |
+| **Hecho** | Integrado y probado |
+
+Campos: **Assignees**, **Status**, **Fecha objetivo**, **Bloqueado por**.
+
+Prefijos: `ARC` arquitectura · `OPS` infraestructura · `BACK` backend · `DB` base de datos · `DATA` satélite · `IA` · `MON` monitoreo · `ALERT` alertas · `FRONT` frontend/PWA · `QA` pruebas · `REL` entrega.
+
+---
+
+## Estructura del repositorio
+
+```
+EcoHackaton-GestionRiesgos/
+├── frontend/                  PWA: React + Vite + vite-plugin-pwa
+├── services/
+│   ├── gateway-spring/        Spring Cloud Gateway
+│   ├── reportes-spring/       Spring Boot + MongoDB
+│   ├── riesgo-net/            ASP.NET Core + PostGIS (db/ con los scripts SQL)
+│   ├── usuarios-net/          ASP.NET Core + PostgreSQL (db/ con el script SQL)
+│   ├── ia-python/             FastAPI + YOLO (gRPC)
+│   ├── monitoreo-python/      Lluvia + marea hacia RabbitMQ
+│   └── alertas-node/          Express + bot de Telegram
+├── proto/                     Contratos gRPC
+├── infra/rabbitmq/            Exchanges, colas y DLQ
+├── data/
+│   ├── notebooks/             Colab: geemap, HyP3, MintPy, pysheds
+│   └── procesados/            GeoJSON / GeoTIFF listos para PostGIS
+├── docs/                      Arquitectura, API (OpenAPI), eventos y ejemplos
+├── tools/                     Preparar entorno, comprobar infra, validar contratos, CI local
+├── docker-compose.yml
+└── .env.example
+```
+
+---
+
+## Tecnologías
 
 | Capa | Tecnologías |
-|---|---|
-| Frontend PWA | React, Vite, CesiumJS, Resium, Tailwind CSS, vite-plugin-pwa (Workbox), Chart.js |
-| Backend Java | Spring Boot 3, Spring Cloud Gateway, Spring Data MongoDB, Spring AMQP, gRPC |
-| Backend .NET | ASP.NET Core 8, EF Core, NetTopologySuite, Npgsql, MassTransit/RabbitMQ |
-| Backend Python | FastAPI, APScheduler, ultralytics (YOLO), grpcio, pika |
-| Backend Node | Express, Bot API con fetch nativo, amqplib, redis |
-| Datos | PostgreSQL + PostGIS, MongoDB, Redis |
-| Mensajería | RabbitMQ |
-| Infraestructura | Docker, Docker Compose, GitHub Actions |
-| Satélite (offline) | Google Colab, geemap, hyp3-sdk, MintPy, pysheds, geopandas, osmnx |
+|:--|:--|
+| **Frontend PWA** | React 18, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa (Workbox), zod, idb, Vitest, Playwright · CesiumJS y Resium en FRONT-002 |
+| **Backend Java** | Spring Boot 3, Spring Cloud Gateway, Spring Data MongoDB, Spring AMQP, gRPC |
+| **Backend .NET** | ASP.NET Core 8 (Minimal API), Npgsql, NetTopologySuite, RabbitMQ.Client, JWT HS256, PBKDF2, xUnit |
+| **Backend Python** | FastAPI, APScheduler, ultralytics (YOLO), grpcio, pika |
+| **Backend Node** | Express, Bot API de Telegram con fetch nativo, amqplib, redis |
+| **Datos** | PostgreSQL + PostGIS, MongoDB, Redis |
+| **Mensajería** | RabbitMQ |
+| **Infraestructura** | Docker, Docker Compose, GitHub Actions |
+| **Satélite (offline)** | Google Colab, geemap, hyp3-sdk, MintPy, pysheds, geopandas, osmnx |
 
-## 🔑 Cuentas necesarias (gratis)
-- [Google Earth Engine](https://earthengine.google.com/) – inundaciones con Sentinel-1
-- [NASA Earthdata](https://urs.earthdata.nasa.gov/) – InSAR con ASF HyP3
-- [Cesium ion](https://cesium.com/ion/) – mapa 3D y terreno
-- [Telegram BotFather](https://t.me/BotFather) – bot de alertas
+### Cuentas necesarias (gratis)
+
+| Servicio | Para qué |
+|:--|:--|
+| [Google Earth Engine](https://earthengine.google.com/) | Inundaciones con Sentinel-1 |
+| [NASA Earthdata](https://urs.earthdata.nasa.gov/) | InSAR con ASF HyP3 |
+| [Cesium ion](https://cesium.com/ion/) | Mapa 3D y terreno |
+| [Telegram BotFather](https://t.me/BotFather) | Bot de alertas |
 
 ---
 
-## 🔗 Repositorios de referencia para la implementación
+## Referencias
 
-**Mapa 3D y PWA**
-- https://github.com/CesiumGS/cesium – motor 3D de ciudades
-- https://github.com/reearth/resium – CesiumJS para React
-- https://github.com/vite-pwa/vite-plugin-pwa – convertir la app en PWA
-- https://github.com/opengeos/GeoLibre – laboratorio de análisis geoespacial
+<details>
+<summary><b>Repositorios usados como base</b></summary>
 
-**Satélite – inundaciones**
-- https://github.com/opengeos/geemap – Google Earth Engine en Python
+<br/>
 
-**Satélite – socavones (InSAR)**
-- https://github.com/ASFHyP3/hyp3-sdk – pedir InSAR a la NASA
-- https://github.com/insarlab/MintPy – velocidad de hundimiento (mm/año)
+| Área | Repositorio | Uso |
+|:--|:--|:--|
+| Mapa 3D y PWA | [CesiumGS/cesium](https://github.com/CesiumGS/cesium) | Motor 3D de ciudades |
+| | [reearth/resium](https://github.com/reearth/resium) | CesiumJS para React |
+| | [vite-pwa/vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | Convertir la app en PWA |
+| | [opengeos/GeoLibre](https://github.com/opengeos/GeoLibre) | Laboratorio de análisis geoespacial |
+| Inundaciones | [opengeos/geemap](https://github.com/opengeos/geemap) | Google Earth Engine en Python |
+| Socavones (InSAR) | [ASFHyP3/hyp3-sdk](https://github.com/ASFHyP3/hyp3-sdk) | Pedir InSAR a la NASA |
+| | [insarlab/MintPy](https://github.com/insarlab/MintPy) | Velocidad de hundimiento (mm/año) |
+| Terreno y evacuación | [mdbartos/pysheds](https://github.com/mdbartos/pysheds) | Acumulación de flujo y cuencas |
+| | [gboeing/osmnx](https://github.com/gboeing/osmnx) | Calles y rutas de evacuación |
+| | [geopandas/geopandas](https://github.com/geopandas/geopandas) | Capas geográficas |
+| IA de fotos | [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics) | YOLO: grietas, hundimientos, alcantarillas |
+| Backend y mensajería | [fastapi/fastapi](https://github.com/fastapi/fastapi) | Servicios Python |
+| | [spring-cloud/spring-cloud-gateway](https://github.com/spring-cloud/spring-cloud-gateway) | API Gateway |
+| | [NetTopologySuite/NetTopologySuite](https://github.com/NetTopologySuite/NetTopologySuite) | Geometrías en .NET |
+| | [postgis/postgis](https://github.com/postgis/postgis) | Base de datos geográfica |
+| | [rabbitmq/rabbitmq-server](https://github.com/rabbitmq/rabbitmq-server) | Mensajería entre servicios |
+| | [yagop/node-telegram-bot-api](https://github.com/yagop/node-telegram-bot-api) | Bot de alertas en Node |
+| Datos en vivo | [open-meteo/open-meteo](https://github.com/open-meteo/open-meteo) | Pronóstico de lluvia gratis |
 
-**Terreno, agua y evacuación**
-- https://github.com/mdbartos/pysheds – acumulación de flujo y cuencas
-- https://github.com/gboeing/osmnx – calles y rutas de evacuación
-- https://github.com/geopandas/geopandas – capas geográficas
+</details>
 
-**IA de fotos**
-- https://github.com/ultralytics/ultralytics – YOLO (grietas, hundimientos, alcantarillas)
+<details>
+<summary><b>Fuentes de datos</b></summary>
 
-**Backend y mensajería**
-- https://github.com/fastapi/fastapi – servicios Python
-- https://github.com/spring-cloud/spring-cloud-gateway – API Gateway
-- https://github.com/NetTopologySuite/NetTopologySuite – geometrías en .NET
-- https://github.com/postgis/postgis – base de datos geográfica
-- https://github.com/rabbitmq/rabbitmq-server – mensajería entre servicios
-- https://github.com/yagop/node-telegram-bot-api – bot de alertas en Node
+<br/>
 
-**Datos en vivo**
-- https://github.com/open-meteo/open-meteo – pronóstico de lluvia gratis
-
-## 🛰️ Fuentes de datos
-- Copernicus Data Space – https://dataspace.copernicus.eu
-- Global Flood Monitoring (GFM) – https://global-flood.emergency.copernicus.eu
-- ASF Vertex / HyP3 – https://search.asf.alaska.edu
-- NASA Worldview – https://worldview.earthdata.nasa.gov
+- [Copernicus Data Space](https://dataspace.copernicus.eu)
+- [Global Flood Monitoring (GFM)](https://global-flood.emergency.copernicus.eu)
+- [ASF Vertex / HyP3](https://search.asf.alaska.edu)
+- [NASA Worldview](https://worldview.earthdata.nasa.gov)
 - INAMHI (lluvia) · INOCAR (mareas) · Secretaría de Gestión de Riesgos
+
+</details>
+
+---
+
+<div align="center">
+
+**AlertaBarrio EC** · Información cercana, comunidades más preparadas.
+
+</div>
