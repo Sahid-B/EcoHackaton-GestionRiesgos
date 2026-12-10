@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "test": "tsc --noEmit -p tsconfig.test.json && vitest run",
-    "test:e2e": "npm run build && playwright test",
+    "test:e2e": "npm run build -- --mode test && playwright test",
     "icons": "node tools/generar-iconos.mjs"
   },
   "dependencies": {

@@ -176,6 +176,7 @@ export type DatosReporte = {
   ciudad: Ciudad
   punto: Coordenada
   descripcion: string
+  categoria?: CategoriaReporte
 }
 
 export async function enviarReporte(
@@ -188,6 +189,7 @@ export async function enviarReporte(
   const formulario = new FormData()
   formulario.append('foto', datos.foto)
   formulario.append('tipo_riesgo', datos.tipo_riesgo)
+  formulario.append('categoria', datos.categoria ?? 'peligro')
   formulario.append('ciudad', datos.ciudad)
   formulario.append('lat', String(punto.lat))
   formulario.append('lon', String(punto.lon))
@@ -275,11 +277,56 @@ export const capaSchema = z.object({
 })
 export type Capa = z.infer<typeof capaSchema>
 
-export async function obtenerCapa(ciudad: Ciudad, tipo: TipoRiesgo): Promise<Capa> {
+export async function obtenerCapa(ciudad: Ciudad, tipo: TipoRiesgo, signal?: AbortSignal): Promise<Capa> {
   return verificar(
     capaSchema,
     await pedir(`/riesgo/capas/${ciudad}/${tipo}`, {
+      signal,
       headers: { Accept: 'application/geo+json, application/json' },
     }),
   )
+}
+
+
+export const categoriasReporte = { peligro: 'Peligro en la zona', via_bloqueada: 'Vía bloqueada o derrumbe en carretera', ayuda: 'Se necesita ayuda' } as const
+export type CategoriaReporte = keyof typeof categoriasReporte
+export const puntoReporteSchema = z.object({
+  reporte_id: z.string().uuid(), ciudad: ciudadSchema, tipo_riesgo: z.enum(['inundacion','socavon','deslave']),
+  categoria: z.enum(['peligro','via_bloqueada','ayuda']).default('peligro'),
+  lat: z.number().finite().min(-5.2).max(1.5), lon: z.number().finite().min(-81.2).max(-75),
+  estado: z.enum(['pendiente','confirmado']), creado_en: z.string().datetime(),
+})
+export type PuntoReporte = z.infer<typeof puntoReporteSchema>
+export async function obtenerReportesMapa(ciudad: Ciudad, signal?: AbortSignal) {
+  return verificar(z.object({items:z.array(puntoReporteSchema), hay_mas:z.boolean()}),
+    await pedir(`/reportes/mapa?ciudad=${ciudad}`, {signal,headers:{Accept:'application/json'}}))
+}
+export const pronosticoSchema = z.object({
+  ciudad: ciudadSchema, fuente:z.string(), medido_en:z.string().datetime(),
+  valido_hasta:z.string().datetime(), horizonte_hasta:z.string().datetime(),
+  lluvia_mm_24h:z.number().finite().nonnegative(), lluvia_pronostico_mm_24h:z.number().finite().nonnegative(),
+  umbral_mm_24h:z.number().finite().positive(), aviso_preventivo:z.boolean(), alcance:z.string(),
+})
+export type PronosticoCiudad = z.infer<typeof pronosticoSchema>
+export async function obtenerPronostico(ciudad: Ciudad) {
+  const datos = verificar(pronosticoSchema, await pedir(`/monitoreo/pronosticos/${ciudad}`, {headers:{Accept:'application/json'}}))
+  if (Date.parse(datos.valido_hasta) <= Date.now()) throw new Error('El pronóstico ya no está vigente. Intenta actualizarlo más tarde.')
+  return datos
+}
+
+const posicionRuta = z.tuple([z.number().finite().min(-81.2).max(-75), z.number().finite().min(-5.2).max(1.5)])
+export const rutaEvacuacionSchema = z.object({
+  type:z.literal('Feature'),
+  geometry:z.object({type:z.literal('LineString'),coordinates:z.array(posicionRuta).min(2).max(30000)}),
+  properties:z.object({
+    punto_seguro_id:z.string().uuid(), distancia_m:z.number().int().nonnegative(),
+    tiempo_estimado_min:z.number().finite().nonnegative(), tramos_evitados:z.number().int().nonnegative(),
+    advertencia:z.string().min(1), fuente:z.string(), calculado_en:z.string().datetime(),
+    red_descargada_en:z.string().nullable(), accesos_no_verificados_m:z.number().nonnegative(),
+  }),
+})
+export type RutaEvacuacion = z.infer<typeof rutaEvacuacionSchema>
+export async function obtenerRutaEvacuacion(punto: Coordenada, signal?: AbortSignal) {
+  const parametros=new URLSearchParams({lat:String(punto.lat),lon:String(punto.lon)})
+  return verificar(rutaEvacuacionSchema,await pedir(`/riesgo/ruta-evacuacion?${parametros}`,{signal,headers:{Accept:'application/geo+json'}}))
 }

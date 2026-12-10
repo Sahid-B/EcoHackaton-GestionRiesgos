@@ -7,8 +7,8 @@ import { viteStaticCopy } from 'vite-plugin-static-copy'
 // Cesium carga workers, estilos y recursos en tiempo de ejecución desde /cesium/.
 const cesium = 'node_modules/cesium/Build/Cesium'
 
-export default defineConfig({
-  define: { CESIUM_BASE_URL: JSON.stringify('/cesium/') },
+export default defineConfig(({ mode }) => ({
+  define: { CESIUM_BASE_URL: JSON.stringify('/cesium/'), ...(mode === 'test' ? { 'import.meta.env.VITE_CESIUM_ION_TOKEN': JSON.stringify('') } : {}) },
   plugins: [
     react(),
     tailwindcss(),
@@ -21,7 +21,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg', 'icons/*.png', 'font-license.txt'],
+      includeAssets: ['logo-alertabarrio.webp', 'ilustracion-barrio.webp', 'icon.svg', 'icons/*.png', 'font-license.txt'],
       manifest: {
         id: '/',
         name: 'AlertaBarrio EC',
@@ -76,4 +76,4 @@ export default defineConfig({
   },
   server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
   preview: { proxy: { '/api': 'http://127.0.0.1:8080' } },
-})
+}))

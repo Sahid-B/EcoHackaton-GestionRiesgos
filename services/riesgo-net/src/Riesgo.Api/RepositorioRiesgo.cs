@@ -6,7 +6,7 @@ namespace Riesgo.Api;
 public sealed record PuntoSeguro(Guid PuntoSeguroId, string Nombre, string Tipo, double Lat, double Lon, int DistanciaM);
 
 /// <summary>Consultas espaciales sobre el esquema de db/01_esquema.sql (usan sus índices GIST).</summary>
-public sealed class RepositorioRiesgo(NpgsqlDataSource datos)
+public sealed class RepositorioRiesgo(NpgsqlDataSource datos) : IFuenteEvacuacion
 {
     // Distancia máxima para atribuir a un punto la medición InSAR más cercana.
     private const int RadioHundimientoM = 100;
@@ -116,5 +116,25 @@ public sealed class RepositorioRiesgo(NpgsqlDataSource datos)
             r.GetGuid(0), r.GetString(1), r.GetString(2),
             Coordenada.Truncar6(r.GetDouble(3)), Coordenada.Truncar6(r.GetDouble(4)),
             (int)Math.Round(r.GetDouble(5)));
+    }
+
+    public async Task<string> CiudadPuntoSeguroAsync(Guid id, CancellationToken ct)
+    {
+        await using var cmd = datos.CreateCommand("SELECT ciudad FROM puntos_seguros WHERE punto_seguro_id = $1");
+        cmd.Parameters.AddWithValue(id);
+        return (string)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
+    public async Task<string> ZonasRojasAsync(CancellationToken ct)
+    {
+        // El nivel 3 del requerimiento corresponde a 'rojo' en nuestro esquema.
+        // Se incluyen todas las ciudades: un desvío puede salir del límite urbano.
+        await using var cmd = datos.CreateCommand("""
+            SELECT json_build_object('type','FeatureCollection','features',coalesce(json_agg(
+              json_build_object('type','Feature','geometry',ST_AsGeoJSON(geom)::json,
+                                'properties',json_build_object('nivel',nivel))), '[]'::json))::text
+            FROM zonas_riesgo WHERE nivel = 'rojo'
+            """);
+        return (string)(await cmd.ExecuteScalarAsync(ct))!;
     }
 }

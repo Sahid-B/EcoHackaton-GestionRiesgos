@@ -70,6 +70,8 @@ def provisionar() -> None:
         exchange = EXCHANGE if cola in COLAS else DLX
         path = f"/bindings/{VHOST}/e/{quote(exchange, safe='')}/q/{quote(cola, safe='')}"
         api("POST", path, {"routing_key": cola if cola in COLAS else "dlq.#", "arguments": {}})
+    path = f"/bindings/{VHOST}/e/{quote(EXCHANGE, safe='')}/q/{quote('alertas.riesgo_alto', safe='')}"
+    api("POST", path, {"routing_key": "alertas.pronostico_lluvia", "arguments": {}})
     print("RabbitMQ: exchanges, 3 colas de eventos y DLQ preparados.", flush=True)
 
 

@@ -1,0 +1,7 @@
+# scripts/cargar_postgis.py (DATA-003 #14) — Python 3.10+
+geopandas>=1.0,<2
+shapely>=2.0,<3
+pyogrio>=0.7
+SQLAlchemy>=2.0,<3
+GeoAlchemy2>=0.14,<1
+psycopg[binary]>=3.1,<4

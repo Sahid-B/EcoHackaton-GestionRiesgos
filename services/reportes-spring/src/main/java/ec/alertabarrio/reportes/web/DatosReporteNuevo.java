@@ -17,5 +17,11 @@ public record DatosReporteNuevo(
     String descripcion,
     String usuarioId,
     byte[] foto,
-    String nombreOriginalFoto
-) { }
+    String nombreOriginalFoto,
+    String categoria
+) {
+    public DatosReporteNuevo(Ciudad ciudad, TipoRiesgo tipoRiesgo, double lat, double lon,
+        String descripcion, String usuarioId, byte[] foto, String nombreOriginalFoto) {
+        this(ciudad, tipoRiesgo, lat, lon, descripcion, usuarioId, foto, nombreOriginalFoto, "peligro");
+    }
+}

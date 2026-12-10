@@ -62,6 +62,7 @@ export const consultaGuardadaSchema = z.object({
   consulta: coordenadaSchema,
   respuesta: riesgoSchema,
   guardado_en: fecha,
+  evacuacion: z.object({ origen: coordenadaSchema.nullable(), enlace_google: z.string().url() }).optional(),
 })
 export type ConsultaGuardada = z.infer<typeof consultaGuardadaSchema>
 

@@ -44,6 +44,7 @@ class GatewayTest {
         "POST,/api/usuarios/auth/registro,usuarios,/auth/registro",
         "POST,/api/usuarios/auth/login,usuarios,/auth/login",
         "GET,/api/riesgo,riesgo,/riesgo",
+        "GET,/api/riesgo/ruta-evacuacion,riesgo,/riesgo/ruta-evacuacion",
         "GET,/api/riesgo/capas/guayaquil/inundacion,riesgo,/capas/guayaquil/inundacion",
         "POST,/api/riesgo/simulacion,riesgo,/riesgo/simulacion",
         "GET,/api/reportes,reportes,/reportes",

@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from 'idb'
+import { construirUrlGoogle } from './evacuacion'
 import {
   claveConsulta,
   consultaGuardadaSchema,
@@ -37,13 +38,18 @@ export function crearCache(nombre = 'alertabarrio-offline-v1') {
       !mismaUbicacion(resultado.data.consulta, resultado.data.respuesta.punto)
     )
       return
-    return resultado.data
+    const dato = resultado.data
+    // Nunca se abre una URL arbitraria que haya sido alterada en el almacenamiento.
+    if (dato.evacuacion && dato.respuesta.punto_seguro)
+      dato.evacuacion.enlace_google = construirUrlGoogle(dato.respuesta.punto_seguro, dato.evacuacion.origen)
+    return dato
   }
 
   return {
     async guardar(
       consulta: Coordenada,
       respuesta: Riesgo,
+      origen: Coordenada | null = consulta,
     ): Promise<ConsultaGuardada> {
       const normalizada = normalizarCoordenada(consulta)
       const datos = riesgoSchema.parse(respuesta)
@@ -53,6 +59,7 @@ export function crearCache(nombre = 'alertabarrio-offline-v1') {
         consulta: normalizada,
         respuesta: datos,
         guardado_en: new Date().toISOString(),
+        ...(datos.punto_seguro ? { evacuacion: { origen, enlace_google: construirUrlGoogle(datos.punto_seguro, origen) } } : {}),
       }
       const db = await abrir()
       const tx = db.transaction('consultas', 'readwrite')

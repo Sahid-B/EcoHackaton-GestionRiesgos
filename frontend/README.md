@@ -177,3 +177,19 @@ la generación del precache y la recarga offline se verifican en las pruebas.
   consultas, reportes y suscripciones pasan por el Gateway.
 
 Tipografía DM Sans: licencia OFL 1.1 incluida en `public/font-license.txt`.
+
+## Navegación por vistas
+
+El menú cambia entre `#inicio`, `#mapa`, `#reportar`, `#alertas`, `#guardados` y
+`#ayuda`. Solo se muestra la vista seleccionada; los formularios conservan su estado
+al navegar. El mapa se monta al entrar en su vista, ocupa el ancho disponible y
+coloca el simulador debajo. Atrás/Adelante del navegador conserva la navegación.
+
+La consulta permite GPS (ubicación de red con reintento de alta precisión), ciudad o
+coordenadas manuales. Elegir ciudad consulta su centro urbano: no representa la
+ubicación exacta del usuario. El navegador puede denegar o no disponer de ubicación;
+la aplicación muestra la causa y mantiene disponibles las alternativas manuales.
+
+La vista Alertas enlaza a `https://t.me/AlertaBarrioEC_bot` y explica cómo iniciar,
+seleccionar zona y cancelar los avisos. Las credenciales del bot se configuran solo
+en `.env` de la raíz y se pasan al servicio `alertas-node`.

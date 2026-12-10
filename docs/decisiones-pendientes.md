@@ -45,6 +45,50 @@ servicios · 🟡 afecta a un servicio · 🟢 cosmético.
 | D15 | **Las colas tienen DLQ y TTL de 1 h** | Sin DLQ, para ir más rápido | 🟡 | Esteban, Andy, Sahid |
 | D16 | **Idempotencia por `evento_id` guardada en Redis con TTL 24 h** | Confiar en que no haya reentregas | 🟡 | Esteban, Andy |
 
+## D17 — Recorridos orientativos con grafo peatonal OSMnx
+
+Propuesta implementada en FRONT-005, pendiente de revisión del equipo. Afecta a
+Andy, Esteban, Sahid y Jhonny.
+
+Se elige un grafo GraphML por ciudad, descargado previamente con OSMnx, y un
+módulo Python interno con NetworkX, Shapely y PyProj. Riesgo conserva el endpoint
+público y reutiliza `PuntoSeguroMasCercanoAsync` con sus 15 km. PostGIS ya tiene
+zonas y puntos; no tiene pgRouting ni una red topológica cargada. Añadir esa
+extensión requeriría una migración y trabajo de operación. Python evita llevar
+el manejo de GraphML geoespacial a C# y no consulta Overpass en cada petición.
+
+`scripts/descargar_red_vial.py` descarga `network_type=walk`, conserva componentes
+desconectados y guarda WGS84 y fecha en `data/procesados/red_<ciudad>.graphml`.
+Se carga la instantánea local con NetworkX y se convierten explícitamente las
+coordenadas y geometrías WKT. Los grafos pesados quedan fuera de Git. Referencias:
+[descarga y guardado de OSMnx](https://osmnx.readthedocs.io/en/stable/user-reference.html),
+[lector GraphML de NetworkX](https://networkx.org/documentation/stable/reference/readwrite/generated/networkx.readwrite.graphml.read_graphml.html).
+
+Se excluyen aristas que toquen o crucen polígonos `nivel='rojo'` (nivel 3 en el
+requerimiento) o círculos de 30 m alrededor de vías bloqueadas confirmadas de
+los últimos siete días. Las geometrías se proyectan al huso UTM del origen
+antes de medir. Se conservan curvas y aristas paralelas; no se unen saltos con
+rectas inventadas. Dijkstra minimiza metros restantes. `tramos_evitados` cuenta
+aristas excluidas en toda la red, incluidas direcciones duplicadas; no promete
+un número de peligros evitados durante el trayecto.
+
+El origen y el destino se conectan al nodo más cercano solo si está a 100 m o
+menos y el acceso recto no cruza obstáculos. Estos accesos siguen sin verificar,
+se cuantifican en la respuesta y pueden cruzar una barrera no registrada. No se
+valida el estado del albergue, accesibilidad, iluminación, pendientes, escaleras,
+agua en tiempo real ni incidentes no reportados. 4,5 km/h es una estimación.
+
+Si falta el grafo, no hay conexión o los reportes están truncados, se responde
+422. No se ignora una fuente caída. La PWA vuelve a la línea punteada y al enlace
+externo, que no incorpora nuestros obstáculos. Recalcula al abrir y cada minuto;
+no conserva un recorrido calculado como vigente sin conexión. No se descarga
+ningún grafo automáticamente al arrancar Docker. El operador debe descargarlo,
+revisarlo y actualizarlo antes de habilitar cálculos para una ciudad.
+
+Alternativa futura: pgRouting con red importada, índices y fuentes de cierres
+oficiales. La revisión operativa y de datos sigue pendiente; esta implementación
+no equivale a una ruta segura o verificada.
+
 ## Contrato mínimo frente a propuestas opcionales
 
 Esto es lo más importante de este documento: **escribir algo en el contrato no

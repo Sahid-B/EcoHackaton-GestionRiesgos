@@ -194,14 +194,15 @@ export class Repositorio {
       .sort((a, b) => b.creado_en.localeCompare(a.creado_en))
   }
   async destinatarios(datos) {
+    const centro = datos.alcance === 'ciudad' ? {lon: -79.5, lat: -1} : datos.centroide
     const ids = await this.redis.sendCommand([
       'GEOSEARCH',
       this.clave(`ciudad:${datos.ciudad}`),
       'FROMLONLAT',
-      String(datos.centroide.lon),
-      String(datos.centroide.lat),
+      String(centro.lon),
+      String(centro.lat),
       'BYRADIUS',
-      String(MAX_RADIO + 5),
+      String(datos.alcance === 'ciudad' ? 20000000 : MAX_RADIO + 5),
       'm',
     ])
     if (!ids.length) return []
@@ -223,7 +224,7 @@ export class Repositorio {
       s?.activa &&
       s.ciudad === datos.ciudad &&
       niveles[datos.nivel] >= niveles[s.nivel_minimo] &&
-      distanciaMetros(s, datos.centroide) <= s.radio_m
+      (datos.alcance === 'ciudad' || distanciaMetros(s, datos.centroide) <= s.radio_m)
     )
   }
   async estado(chatId) {

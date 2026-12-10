@@ -91,6 +91,7 @@ export class Mensajeria {
           this.config.exchange,
           'alertas.riesgo_alto',
         )
+        await canal.bindQueue(this.config.cola, this.config.exchange, 'alertas.pronostico_lluvia')
         await canal.prefetch(10)
         cerrar = () => {
           vivo = false

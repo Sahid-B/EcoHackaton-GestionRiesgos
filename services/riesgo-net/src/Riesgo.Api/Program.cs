@@ -14,6 +14,8 @@ var fuente = new NpgsqlDataSourceBuilder(cadena);
 fuente.UseNetTopologySuite();
 builder.Services.AddSingleton(fuente.Build());
 builder.Services.AddSingleton<RepositorioRiesgo>();
+builder.Services.AddSingleton<IFuenteEvacuacion>(sp => sp.GetRequiredService<RepositorioRiesgo>());
+builder.Services.AddHttpClient<ServicioEvacuacion>(http => http.Timeout = TimeSpan.FromSeconds(10));
 
 // BACK-005: consumidor de eventos y recálculo. Sin RABBITMQ_URL solo se sirve la API.
 var urlRabbit = Environment.GetEnvironmentVariable("RABBITMQ_URL");
@@ -46,6 +48,7 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
 }));
 
 app.MapGet("/salud", () => new { estado = "ok", servicio = "riesgo-net", version = "1.0.0" });
+app.MapGet("/riesgo/ruta-evacuacion", EndpointsEvacuacion.Consultar);
 
 app.MapGet("/riesgo", async (HttpRequest req, RepositorioRiesgo repo, CancellationToken ct) =>
 {

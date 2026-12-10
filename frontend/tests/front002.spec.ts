@@ -27,9 +27,7 @@ test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async (
 
   await page.goto('/#mapa')
   const seccion = page.locator('#mapa')
-  // Cesium no se descarga hasta abrir el mapa.
-  expect(pedidas).toEqual([])
-  await seccion.getByRole('button', { name: 'Abrir mapa 3D' }).click()
+  // Entrar a la sección abre el mapa; no hace falta un segundo clic.
 
   await expect(seccion.getByRole('region', { name: 'Mapa 3D de Guayaquil' })).toBeVisible()
   await expect(seccion.locator('canvas')).toBeVisible({ timeout: 30_000 })
@@ -74,7 +72,6 @@ test('el simulador de lluvia y marea sube el agua en el mapa', async ({ page, co
   page.on('pageerror', (e) => errores.push(e.message))
   await page.goto('/#mapa')
   const seccion = page.locator('#mapa')
-  await seccion.getByRole('button', { name: 'Abrir mapa 3D' }).click()
   await expect(seccion.locator('canvas')).toBeVisible({ timeout: 30_000 })
 
   const simulador = seccion.getByRole('complementary', { name: '¿Qué pasa si llueve más?' })

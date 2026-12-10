@@ -1,0 +1,7 @@
+fastapi==0.166.0
+uvicorn==0.56.0
+networkx==3.6.1
+shapely==2.1.2
+pyproj==3.7.2
+httpx==0.29.0
+pytest==9.0.2

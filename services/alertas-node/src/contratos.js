@@ -160,3 +160,31 @@ export function formatearAlerta(evento) {
     'Para dejar de recibir alertas, escribe /baja.',
   ].join('\n')
 }
+
+
+export const pronosticoSchema = z.object({
+  evento_id: uuid, tipo: z.literal('pronostico_lluvia'), version: z.number().int().min(1),
+  ocurrido_en: fecha, origen: z.literal('monitoreo-python'),
+  datos: z.object({ ciudad, nivel: z.literal('naranja'), alcance: z.literal('ciudad'),
+    lluvia_pronostico_mm_24h: z.number().finite().nonnegative().max(5000),
+    umbral_mm_24h: z.number().finite().positive(), medido_en: fecha,
+    expira_en: fecha, fuente: z.literal('open-meteo'),
+  }),
+}).refine(e => e.datos.lluvia_pronostico_mm_24h >= e.datos.umbral_mm_24h)
+  .refine(e => Date.parse(e.datos.expira_en) > Date.parse(e.ocurrido_en))
+  .refine(e => Date.parse(e.ocurrido_en) - Date.parse(e.datos.medido_en) >= 0 &&
+    Date.parse(e.ocurrido_en) - Date.parse(e.datos.medido_en) < 10800000)
+
+export const notificacionSchema = z.union([eventoSchema, pronosticoSchema])
+export function formatearPronostico(e) {
+  const d = e.datos
+  const local = v => new Intl.DateTimeFormat('es-EC', {dateStyle:'medium',timeStyle:'short',timeZone:'America/Guayaquil'}).format(new Date(v))
+  return [ 'AlertaBarrio EC · AVISO PREVENTIVO DE LLUVIA', ciudades[d.ciudad], '',
+    `Open-Meteo prevé ${d.lluvia_pronostico_mm_24h} mm para las 24 horas posteriores a ${local(d.medido_en)}.`,
+    `Umbral preventivo configurado: ${d.umbral_mm_24h} mm.`,
+    'Pronóstico del centro urbano para suscriptores de esta ciudad; no confirma una inundación ni el riesgo de tu calle.',
+    'Revisa los avisos oficiales y prepara lo necesario antes de desplazarte.',
+    `Aviso vigente hasta ${local(d.expira_en)} (Ecuador).`,
+    'Fuente: Open-Meteo · https://open-meteo.com/ · Datos meteorológicos modelados.',
+    'Para dejar de recibir avisos, escribe /baja.' ].join('\n')
+}

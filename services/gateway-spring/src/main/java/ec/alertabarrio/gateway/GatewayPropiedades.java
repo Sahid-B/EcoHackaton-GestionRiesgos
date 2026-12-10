@@ -14,6 +14,7 @@ public class GatewayPropiedades {
     private URI riesgo;
     private URI reportes;
     private URI alertas;
+    private URI monitoreo = URI.create("http://monitoreo-python:8001");
 
     public String getJwtSecreto() { return jwtSecreto; }
     public void setJwtSecreto(String v) { jwtSecreto = v; }
@@ -29,6 +30,8 @@ public class GatewayPropiedades {
     public void setRiesgo(URI v) { riesgo = v; }
     public URI getReportes() { return reportes; }
     public void setReportes(URI v) { reportes = v; }
+    public URI getMonitoreo() { return monitoreo; }
+    public void setMonitoreo(URI v) { monitoreo = v; }
     public URI getAlertas() { return alertas; }
     public void setAlertas(URI v) { alertas = v; }
 }

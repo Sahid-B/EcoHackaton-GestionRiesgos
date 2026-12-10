@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cacheRiesgo } from '../lib/cache'
+import { construirUrlGoogle } from '../lib/evacuacion'
 import {
   normalizarCoordenada,
   obtenerRiesgo,
@@ -40,7 +41,7 @@ export function useRiesgo() {
     }
   }, [])
 
-  async function consultar(punto: Coordenada) {
+  async function consultar(punto: Coordenada, usarComoOrigen = true) {
     const id = ++solicitud.current
     controlador.current?.abort()
     const abortar = new AbortController()
@@ -69,9 +70,10 @@ export function useRiesgo() {
         consulta,
         respuesta,
         guardado_en: new Date().toISOString(),
+        ...(respuesta.punto_seguro ? { evacuacion: { origen: usarComoOrigen ? consulta : null, enlace_google: construirUrlGoogle(respuesta.punto_seguro, usarComoOrigen ? consulta : null) } } : {}),
       }
       try {
-        guardada = await cacheRiesgo.guardar(consulta, respuesta)
+        guardada = await cacheRiesgo.guardar(consulta, respuesta, usarComoOrigen ? consulta : null)
         const datos = await cacheRiesgo.listar()
         if (id === solicitud.current) {
           setConsultas(datos)

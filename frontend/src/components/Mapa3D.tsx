@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { CameraFlyTo, Entity, GeoJsonDataSource, Viewer, type CesiumComponentRef } from 'resium'
 import {
   Cartesian3,
+  Cartographic,
+  HeightReference,
+  Cartesian2,
   Color,
   ColorMaterialProperty,
+  PolylineDashMaterialProperty,
   ConstantProperty,
   createOsmBuildingsAsync,
   ImageryLayer,
@@ -18,14 +22,24 @@ import {
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import {
   centrosCiudades,
+  ciudadMasCercana,
   obtenerCapa,
+  obtenerReportesMapa,
+  categoriasReporte,
+  type CategoriaReporte,
+  type PuntoReporte,
   tiposRiesgo,
   type Capa,
   type Ciudad,
   type Nivel,
   type TipoRiesgo,
 } from '../lib/api'
-import { ciudades } from '../lib/riesgo'
+import { Pronostico } from './Pronostico'
+import { OrientacionEvacuacion } from './OrientacionEvacuacion'
+import type { ConsultaGuardada } from '../lib/riesgo'
+import { AVISO_DIRECCION, distanciaHaversine } from '../lib/evacuacion'
+import { useRutaEvacuacion } from '../hooks/useRutaEvacuacion'
+import { ciudades, formatearFecha } from '../lib/riesgo'
 import { calcularAlturaAgua } from '../lib/simulacion'
 import { Simulador, type Escenario } from './Simulador'
 
@@ -93,7 +107,16 @@ function leerZona(entidad: EntidadCesium | undefined): Zona | null {
   }
 }
 
-export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
+export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudadInicial: Ciudad; onReportar: (punto:{lat:number;lon:number})=>void; consulta?: ConsultaGuardada }) {
+  const [reportes, setReportes] = useState<PuntoReporte[]>([])
+  const [errorReportes, setErrorReportes] = useState('')
+  const [cargandoReportes, setCargandoReportes] = useState(false)
+  const [hayMas, setHayMas] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [categorias, setCategorias] = useState<CategoriaReporte[]>(['peligro','via_bloqueada','ayuda'])
+  const [seleccionado, setSeleccionado] = useState<PuntoReporte | null>(null)
+  const [marcando, setMarcando] = useState(false)
+  const [nuevo, setNuevo] = useState<{lat:number;lon:number} | null>(null)
   const visor = useRef<CesiumComponentRef<VisorCesium>>(null)
   const [ciudad, setCiudad] = useState<Ciudad>(ciudadInicial)
   const [activas, setActivas] = useState<TipoRiesgo[]>(['inundacion'])
@@ -102,6 +125,12 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
   const [aviso, setAviso] = useState('')
   const [escenario, setEscenario] = useState<Escenario>({ lluvia: 80, marea: 2.4, verAgua: false })
   const alturaAgua = calcularAlturaAgua(escenario.lluvia, escenario.marea)
+  const consultaCiudad = consulta && ciudadMasCercana(consulta.consulta) === ciudad ? consulta : undefined
+  const destino = consultaCiudad?.respuesta.punto_seguro
+  const origen = consultaCiudad?.evacuacion?.origen
+  const calculo = useRutaEvacuacion(consultaCiudad)
+  const ruta = calculo.ruta
+  const foco = origen && destino ? {lon:(origen.lon+destino.lon)/2,lat:(origen.lat+destino.lat)/2} : destino ?? centrosCiudades[ciudad]
 
   useEffect(() => {
     if (!conIon) return
@@ -131,9 +160,39 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ciudad, activas])
 
+  useEffect(() => {
+    let vivo=true; setCargandoReportes(true); setErrorReportes(''); setSeleccionado(null)
+    obtenerReportesMapa(ciudad).then(d=>{if(vivo){setReportes(d.items);setHayMas(d.hay_mas)}})
+      .catch(e=>{if(vivo){setReportes([]);setErrorReportes(e.message)}})
+      .finally(()=>{if(vivo)setCargandoReportes(false)})
+    return ()=>{vivo=false}
+  }, [ciudad,revision])
+  useEffect(()=>{ const id=setInterval(()=>setRevision(v=>v+1),60000);return()=>clearInterval(id) },[])
+  function elegirPunto(e: {position?: Cartesian2}) {
+    if (!marcando || !e.position) return
+    const v=visor.current?.cesiumElement
+    if (!v) return
+    const ray=v.camera.getPickRay(e.position)
+    const posicion=ray && v.scene.globe.pick(ray,v.scene)
+    if (!posicion) return
+    const c=Cartographic.fromCartesian(posicion)
+    const punto={lat:CesiumMath.toDegrees(c.latitude),lon:CesiumMath.toDegrees(c.longitude)}
+    if(punto.lat < -5.2 || punto.lat > 1.5 || punto.lon < -81.2 || punto.lon > -75) {
+      setAviso('Elige un punto dentro de Ecuador continental.');return
+    }
+    setNuevo(punto);setMarcando(false);setSeleccionado(null);setZona(null)
+  }
+  const visibles=reportes.filter(r=>categorias.includes(r.categoria))
+  const colorReporte=(r:PuntoReporte)=> r.categoria==='ayuda'?'#8054b0':r.categoria==='via_bloqueada'?'#bd3e38':r.tipo_riesgo==='socavon'?'#a86b22':r.tipo_riesgo==='deslave'?'#91543a':'#317f9f'
+  function irAlReporte(r:PuntoReporte) {
+    setSeleccionado(r);setZona(null)
+    void visor.current?.cesiumElement?.camera.flyTo({destination:Cartesian3.fromDegrees(r.lon,r.lat,1800),duration:1.2})
+  }
   function elegirCiudad(c: Ciudad) {
     setCiudad(c)
     setZona(null)
+    setNuevo(null)
+    setMarcando(false)
   }
 
   function alternar(tipo: TipoRiesgo) {
@@ -188,14 +247,25 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
         </ul>
       </div>
 
+      <div className="reportes-controles">
+        <fieldset><legend>Reportes ciudadanos · últimos 7 días</legend>{Object.entries(categoriasReporte).map(([valor,nombre])=><label key={valor}><input type="checkbox" checked={categorias.includes(valor as CategoriaReporte)} onChange={()=>setCategorias(a=>a.includes(valor as CategoriaReporte)?a.filter(v=>v!==valor):[...a,valor as CategoriaReporte])} />{nombre}</label>)}</fieldset>
+        <button className="boton boton-principal" onClick={()=>{setMarcando(v=>!v);setNuevo(null)}}>{marcando?'Cancelar selección':'Marcar un lugar para reportar'}</button>
+        <button className="enlace" disabled={cargandoReportes} onClick={()=>setRevision(v=>v+1)}>Actualizar puntos</button>
+      </div>
+      {marcando && <p className="aviso" role="status">Pulsa sobre el terreno para ubicar el incidente. Después podrás completar y enviar el reporte.</p>}
+      {errorReportes && <p className="error-formulario" role="alert">No se pudieron cargar los puntos. {errorReportes}</p>}
+      {cargandoReportes && <p role="status">Cargando reportes ciudadanos…</p>}
+      {!cargandoReportes && !errorReportes && <p className="mapa-nota">{visibles.length} reportes visibles. {hayMas?'Se muestran como máximo los 100 más recientes. ':''}Un reporte pendiente aún no está verificado. Las solicitudes de ayuda no equivalen a un despacho de emergencias.</p>}
       <div className="mapa-grid">
         <div
           className="mapa-lienzo"
+          data-ruta-evacuacion={ruta?'calculada':'direccion'}
           role="region"
           aria-label={`Mapa 3D de ${ciudades[ciudad]}`}
         >
           <Viewer
             ref={visor}
+            onClick={elegirPunto}
             full
             {...opcionesVisor}
             animation={false}
@@ -208,7 +278,7 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
             fullscreenButton={false}
             infoBox={false}
             selectionIndicator={false}
-            onSelectedEntityChange={(e) => setZona(leerZona(e))}
+            onSelectedEntityChange={(e) => { setZona(leerZona(e)); const r=visibles.find(r=>e?.id===r.reporte_id); setSeleccionado(r??null) }}
           >
             {/* Vista inclinada desde el sur para que se aprecie el relieve. */}
             <CameraFlyTo
@@ -216,9 +286,9 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
               once
               duration={2.5}
               destination={Cartesian3.fromDegrees(
-                centrosCiudades[ciudad].lon,
-                centrosCiudades[ciudad].lat - 0.07,
-                6500,
+                foco.lon,
+                foco.lat - (origen&&destino ? 0.015 : 0.07),
+                origen&&destino ? Math.max(1800,distanciaHaversine(origen,destino)*3) : 6500,
               )}
               orientation={{ heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 }}
             />
@@ -234,6 +304,17 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
                 />
               )
             })}
+            {visibles.map(r=><Entity key={r.reporte_id} id={r.reporte_id} name={`${categoriasReporte[r.categoria]} · ${tiposRiesgo[r.tipo_riesgo]}`}
+              position={Cartesian3.fromDegrees(r.lon,r.lat)}
+              point={{pixelSize: r.categoria==='ayuda'?19:15, color:Color.fromCssColorString(colorReporte(r)),outlineColor:Color.WHITE,outlineWidth:r.estado==='confirmado'?3:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
+              onClick={()=>{if(!marcando){setSeleccionado(r);setZona(null)}}} />)}
+            {nuevo && <Entity name="Lugar seleccionado" position={Cartesian3.fromDegrees(nuevo.lon,nuevo.lat)} point={{pixelSize:20,color:Color.GOLD,outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
+            {destino && <Entity name={`Punto seguro registrado: ${destino.nombre}`} position={Cartesian3.fromDegrees(destino.lon,destino.lat)} point={{pixelSize:19,color:Color.fromCssColorString('#47795f'),outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} label={{text:destino.nombre,font:'14px sans-serif',pixelOffset:new Cartesian2(0,-22),heightReference:HeightReference.CLAMP_TO_GROUND,showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
+            {origen && destino && <>
+              <Entity name="Punto consultado" position={Cartesian3.fromDegrees(origen.lon,origen.lat)} point={{pixelSize:13,color:Color.DODGERBLUE,outlineColor:Color.WHITE,outlineWidth:2,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
+              <Entity name={ruta?'Ruta orientativa calculada':AVISO_DIRECCION} polyline={{positions:Cartesian3.fromDegreesArray(ruta? ruta.geometry.coordinates.flat():[origen.lon,origen.lat,destino.lon,destino.lat]),width:4,clampToGround:true,material:ruta?Color.fromCssColorString('#39805b'):new PolylineDashMaterialProperty({color:Color.fromCssColorString('#bf8d3e'),dashLength:18})}} />
+              <Entity position={Cartesian3.fromDegrees((origen.lon+destino.lon)/2,(origen.lat+destino.lat)/2,30)} label={{text:ruta?`${ruta.properties.distancia_m} m · Ruta orientativa, no verificada`:`${Math.round(distanciaHaversine(origen,destino))} m en línea recta\n${AVISO_DIRECCION}`,font:'12px sans-serif',pixelOffset:new Cartesian2(0,30),showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
+            </>}
             {escenario.verAgua && (
               <Entity
                 name="Agua simulada"
@@ -247,6 +328,8 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
               />
             )}
           </Viewer>
+          {nuevo && <div className="mapa-zona"><strong>Lugar seleccionado</strong><span>{nuevo.lat.toFixed(6)}, {nuevo.lon.toFixed(6)}</span><button className="boton boton-principal" onClick={()=>onReportar(nuevo)}>Crear reporte aquí</button></div>}
+          {seleccionado && <div className="mapa-zona"><strong>{categoriasReporte[seleccionado.categoria]}</strong><span>{tiposRiesgo[seleccionado.tipo_riesgo]} · {seleccionado.estado==='confirmado'?'Confirmado':'Pendiente de revisión'}</span><small>Reportado {formatearFecha(seleccionado.creado_en)}</small><small>{seleccionado.lat.toFixed(6)}, {seleccionado.lon.toFixed(6)}</small><button className="enlace" onClick={()=>setSeleccionado(null)}>Cerrar detalle</button></div>}
           {zona && (
             <div className="mapa-zona" role="status">
               <span className={`nivel riesgo-${zona.nivel}`}>
@@ -258,8 +341,11 @@ export default function Mapa3D({ ciudadInicial }: { ciudadInicial: Ciudad }) {
             </div>
           )}
         </div>
+        {consultaCiudad && destino ? <OrientacionEvacuacion consulta={consultaCiudad} ruta={ruta} cargandoRuta={calculo.cargando}/> : <p className="mapa-nota">Consulta tu ubicación en <a href="#inicio">Mi entorno</a> para ver la orientación al punto seguro registrado más cercano.</p>}
+        <Pronostico ciudadInicial={ciudad} compacto />
         <Simulador ciudad={ciudad} escenario={escenario} onCambio={setEscenario} />
       </div>
+      {visibles.length > 0 && <div className="reportes-lista" aria-label="Lista de incidentes en el mapa">{visibles.map(r=><button key={r.reporte_id} className="incidente-item" onClick={()=>irAlReporte(r)}><i style={{background:colorReporte(r)}} /><span><strong>{r.categoria==='peligro'?tiposRiesgo[r.tipo_riesgo]:categoriasReporte[r.categoria]}</strong><small>{r.estado==='confirmado'?'Confirmado':'Pendiente de revisión'} · {formatearFecha(r.creado_en)}</small></span></button>)}</div>}
       {!conIon && (
         <p className="mapa-nota">
           Vista sin relieve: configura <code>VITE_CESIUM_ION_TOKEN</code> para ver terreno y

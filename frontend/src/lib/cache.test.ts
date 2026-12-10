@@ -3,6 +3,7 @@ import { deleteDB, openDB } from 'idb'
 import ejemplo from '../../../docs/ejemplos/rest/riesgo_respuesta.json'
 import { crearCache, extraerPuntos, MAX_CONSULTAS } from './cache'
 import { claveConsulta, riesgoSchema, type Riesgo } from './riesgo'
+import { construirUrlGoogle } from './evacuacion'
 
 let cache: ReturnType<typeof crearCache>
 let nombre: string
@@ -17,6 +18,14 @@ afterEach(async () => {
 })
 
 describe('caché offline en IndexedDB', () => {
+  it('conserva el enlace peatonal y permite guardar solo destino', async () => {
+    const respuesta = riesgoSchema.parse(ejemplo)
+    await cache.guardar(ejemplo.punto, respuesta)
+    await cache.cerrar()
+    expect((await cache.leer(ejemplo.punto))?.evacuacion?.enlace_google).toBe(construirUrlGoogle(respuesta.punto_seguro!,ejemplo.punto))
+    await cache.guardar(ejemplo.punto,respuesta,null)
+    expect((await cache.leer(ejemplo.punto))?.evacuacion?.enlace_google).not.toContain('origin=')
+  })
   it('conserva la última respuesta y su punto seguro tras cerrar y reabrir', async () => {
     const respuesta = riesgoSchema.parse(ejemplo)
     await cache.guardar(ejemplo.punto, respuesta)

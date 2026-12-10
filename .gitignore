@@ -69,6 +69,9 @@ data/procesados/*.tif
 data/procesados/*.tiff
 data/procesados/*.zip
 data/crudos/
+data/procesados/red_*.graphml
+data/procesados/*.graphml.tmp
+data/procesados/.cache-osm/
 
 # ───────── Sistema operativo y editores ─────────
 .DS_Store
