@@ -20,7 +20,7 @@ final class ServiciosPrueba implements AutoCloseable {
     final AtomicInteger llamadas = new AtomicInteger();
     ServiciosPrueba() {
         try {
-            for (String nombre : new String[] {"usuarios", "riesgo", "reportes", "alertas", "cuantico"}) {
+            for (String nombre : new String[] {"usuarios", "riesgo", "reportes", "alertas", "cuantico", "monitoreo"}) {
                 HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
                 server.setExecutor(pool);
                 server.createContext("/", ex -> {

@@ -13,6 +13,7 @@ from fastapi import FastAPI, Header, HTTPException
 from .dominio import CIUDADES, Medicion, numero_entorno
 from .fuentes import agregar_marea, leer_lluvia
 from .servicio import Publicador, Servicio
+from .tiempo_actual import TiempoActual, leer_tiempo_actual
 
 log = logging.getLogger(__name__)
 
@@ -41,11 +42,24 @@ def crear_app(servicio=None, cliente=None, programar=True):
                 log.error("No se pudo actualizar %s; se conserva la medición anterior", ciudad)
         servicio.vaciar()
 
+    def revisar_tiempo_actual():
+        # Este trabajo solo actualiza el mapa. No publica alertas ni cambia el semáforo.
+        for ciudad in CIUDADES:
+            try:
+                ahora = datetime.now(timezone.utc)
+                estado = leer_tiempo_actual(cliente, os.getenv("OPEN_METEO_URL",
+                    "https://api.open-meteo.com/v1/forecast"), ciudad, ahora)
+                servicio.redis.set("monitoreo:tiempo-actual:" + ciudad, estado.model_dump_json(), ex=1800)
+            except Exception:
+                log.warning("Tiempo actual no disponible para %s; no se inventa lluvia", ciudad)
+
     @asynccontextmanager
     async def vida(app):
         if programar:
             scheduler.add_job(revisar, "interval",
                               minutes=numero_entorno("MONITOREO_CRON_MINUTOS", 60),
+                              max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
+            scheduler.add_job(revisar_tiempo_actual, "interval", minutes=10,
                               max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
             scheduler.add_job(servicio.vaciar, "interval", seconds=30, max_instances=1, coalesce=True)
             scheduler.start()
@@ -96,6 +110,24 @@ def crear_app(servicio=None, cliente=None, programar=True):
             lluvia_pronostico_mm_24h=m.lluvia_pronostico_mm_24h,
             umbral_mm_24h=umbral, aviso_preventivo=m.lluvia_pronostico_mm_24h >= umbral,
             alcance="Centro urbano; no equivale al riesgo de una calle")
+
+    @app.get("/tiempo-actual/{ciudad}")
+    def tiempo_actual(ciudad: str):
+        if ciudad not in CIUDADES:
+            raise HTTPException(422, "Ciudad fuera de cobertura")
+        try:
+            texto = servicio.redis.get("monitoreo:tiempo-actual:" + ciudad)
+        except redis.RedisError:
+            raise HTTPException(503, "El almacenamiento meteorológico no está disponible")
+        if texto is None:
+            raise HTTPException(503, "Todavía no hay un estado meteorológico reciente para esta ciudad")
+        try:
+            estado = TiempoActual.model_validate_json(texto)
+        except ValueError:
+            raise HTTPException(503, "El estado meteorológico guardado está incompleto")
+        if estado.ciudad != ciudad or not estado.vigente(datetime.now(timezone.utc)):
+            raise HTTPException(503, "El estado meteorológico guardado ya no está vigente")
+        return estado.publico()
 
     @app.post("/simular", status_code=202)
     def simular(medicion: Medicion, x_token_simulacion: str = Header(default="")):

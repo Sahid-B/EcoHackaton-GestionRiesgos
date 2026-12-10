@@ -61,7 +61,7 @@ class ContratoYErroresTest {
                 operaciones++;
             }
         }
-        assertThat(operaciones).isEqualTo(17);
+        assertThat(operaciones).isEqualTo(19);
     }
     @Test void dependenciaCaidaDa503SinFiltrarLaExcepcion() {
         var ex = MockServerWebExchange.from(MockServerHttpRequest.get("/api/riesgo").build());

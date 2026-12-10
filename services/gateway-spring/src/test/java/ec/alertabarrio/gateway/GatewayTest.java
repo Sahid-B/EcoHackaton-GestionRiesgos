@@ -28,7 +28,7 @@ class GatewayTest {
     WebTestClient http;
     @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
         r.add("gateway.jwt-secreto", () -> TokensPrueba.SECRETO);
-        for (String name : List.of("usuarios", "riesgo", "reportes", "alertas", "cuantico")) {
+        for (String name : List.of("usuarios", "riesgo", "reportes", "alertas", "cuantico", "monitoreo")) {
             r.add("gateway." + name, () -> BACKENDS.url(name));
         }
         r.add("spring.cloud.gateway.server.webflux.httpclient.response-timeout", () -> "2s");
@@ -61,6 +61,8 @@ class GatewayTest {
         "POST,/api/usuarios/auth/login,usuarios,/auth/login",
         "GET,/api/riesgo,riesgo,/riesgo",
         "GET,/api/riesgo/ruta-evacuacion,riesgo,/riesgo/ruta-evacuacion",
+        "GET,/api/riesgo/hundimientos/santo-domingo,riesgo,/riesgo/hundimientos/santo-domingo",
+        "GET,/api/monitoreo/tiempo-actual/santo-domingo,monitoreo,/tiempo-actual/santo-domingo",
         "GET,/api/riesgo/capas/guayaquil/inundacion,riesgo,/capas/guayaquil/inundacion",
         "POST,/api/riesgo/simulacion,riesgo,/riesgo/simulacion",
         "GET,/api/reportes,reportes,/reportes",

@@ -8,6 +8,7 @@ import {
   Color,
   ColorMaterialProperty,
   PolylineDashMaterialProperty,
+  VerticalOrigin,
   ConstantProperty,
   createOsmBuildingsAsync,
   HeadingPitchRange,
@@ -28,6 +29,9 @@ import {
   ciudadMasCercana,
   obtenerCapa,
   obtenerReportesMapa,
+  obtenerHundimientos,
+  type Hundimientos,
+  type PuntoHundimiento,
   categoriasReporte,
   type CategoriaReporte,
   type PuntoReporte,
@@ -38,6 +42,11 @@ import {
   type TipoRiesgo,
 } from '../lib/api'
 import { Pronostico } from './Pronostico'
+import { TiempoEnMapa } from './TiempoEnMapa'
+import { NubeMeteorologica } from './NubeMeteorologica'
+import { CapaTerreno } from './CapaTerreno'
+import { useTiempoActual } from '../hooks/useTiempoActual'
+import { alcanceCapa, estadoCielo, ALTURA_SIMBOLO_METEO_M } from '../lib/mapa-actual'
 import { OrientacionEvacuacion } from './OrientacionEvacuacion'
 import type { ConsultaGuardada } from '../lib/riesgo'
 import { AVISO_DIRECCION, distanciaHaversine } from '../lib/evacuacion'
@@ -94,7 +103,7 @@ function planoAgua(c: { lat: number; lon: number }) {
 }
 
 type EstadoCapa = { capa: Capa } | { error: string } | 'cargando'
-type Zona = { nombre: string; nivel: Nivel; tipo: TipoRiesgo; fuente?: string }
+type Zona = { nombre: string; nivel: Nivel; tipo: TipoRiesgo; fuente?: string; actualizado_en?: string }
 
 /** Colorea por nivel; con cota, las zonas que alcanza el agua se pintan inundadas. Devuelve cuántas. */
 function pintar(fuente: FuenteGeoJson, cota: number | null) {
@@ -118,6 +127,7 @@ function leerZona(entidad: EntidadCesium | undefined): Zona | null {
     nivel: p.nivel.getValue(),
     tipo: p.tipo_riesgo.getValue(),
     fuente: p.fuente?.getValue() ?? undefined,
+    actualizado_en: p.actualizado_en?.getValue() ?? undefined,
   }
 }
 
@@ -135,7 +145,13 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   const [edificios, setEdificios] = useState<Cesium3DTileset | null>(null)
   const [verEdificios, setVerEdificios] = useState(true)
   const [ciudad, setCiudad] = useState<Ciudad>(ciudadInicial)
-  const [activas, setActivas] = useState<TipoRiesgo[]>(['inundacion'])
+  const [activas, setActivas] = useState<TipoRiesgo[]>(['inundacion', 'deslave', 'socavon'])
+  const tiempo = useTiempoActual(ciudad)
+  const cielo = estadoCielo(tiempo.datos, tiempo.ahora)
+  const [verTiempo, setVerTiempo] = useState(true)
+  const [hundimientos, setHundimientos] = useState<Hundimientos | null>(null)
+  const [errorHundimientos, setErrorHundimientos] = useState('')
+  const [indicador, setIndicador] = useState<PuntoHundimiento | null>(null)
   const [capas, setCapas] = useState<Record<string, EstadoCapa>>({})
   const [zona, setZona] = useState<Zona | null>(null)
   const [aviso, setAviso] = useState('')
@@ -165,13 +181,14 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
 
   // Repinta al mover el simulador o al llegar una capa nueva.
   useEffect(() => {
-    let total = 0
     for (const tipo of activas) {
       const fuente = fuentes.current.get(`${ciudad}/${tipo}`)
-      if (fuente) total += pintar(fuente, tipo === 'inundacion' ? cota : null)
+      if (fuente) pintar(fuente, tipo === 'inundacion' ? cota : null)
     }
-    setInundadas(total)
-  }, [ciudad, activas, cota, cargadas])
+    const estado = capas[ciudad + '/inundacion']
+    const datos = activas.includes('inundacion') && typeof estado === 'object' && 'capa' in estado ? estado.capa.features : []
+    setInundadas(cota === null ? 0 : datos.filter((f) => cota >= cotaInundacion[f.properties.nivel]).length)
+  }, [ciudad, activas, cota, cargadas, capas])
 
   // Recorrido orbital alrededor del foco, para presentar la ciudad.
   useEffect(() => {
@@ -198,7 +215,8 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
     }
     return conteo
   }, [capas, ciudad, activas])
-  const hayZonasInundacion = activas.includes('inundacion') && fuentes.current.has(`${ciudad}/inundacion`)
+  const capaInundacion = capas[ciudad + '/inundacion']
+  const hayZonasInundacion = activas.includes('inundacion') && typeof capaInundacion === 'object' && 'capa' in capaInundacion && capaInundacion.capa.features.length > 0
 
   function recentrar() {
     setGirando(false)
@@ -252,9 +270,18 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   }, [ciudad,revision])
   useEffect(()=>{ const id=setInterval(()=>setRevision(v=>v+1),60000);return()=>clearInterval(id) },[])
   function elegirPunto(e: {position?: Cartesian2}) {
-    if (!marcando || !e.position) return
+    if (!e.position) return
     const v=visor.current?.cesiumElement
     if (!v) return
+    if (!marcando) {
+      const elegido = v.scene.pick(e.position)?.id
+      if (elegido?.capaTerreno && elegido.properties) {
+        const p = elegido.properties
+        setZona({nombre:p.nombre, nivel:p.nivel, tipo:p.tipo_riesgo, fuente:p.fuente, actualizado_en:p.actualizado_en})
+        setSeleccionado(null); setIndicador(null)
+      }
+      return
+    }
     const ray=v.camera.getPickRay(e.position)
     const posicion=ray && v.scene.globe.pick(ray,v.scene)
     if (!posicion) return
@@ -265,16 +292,25 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
     }
     setNuevo(punto);setMarcando(false);setSeleccionado(null);setZona(null)
   }
+  useEffect(() => {
+    const controlador = new AbortController()
+    setHundimientos(null); setErrorHundimientos(''); setIndicador(null)
+    void obtenerHundimientos(ciudad, controlador.signal).then((d) => { if (!controlador.signal.aborted) setHundimientos(d) })
+      .catch((e: Error) => { if (!controlador.signal.aborted) setErrorHundimientos(e.message) })
+    return () => controlador.abort()
+  }, [ciudad, revision])
+  const indicadoresVisibles = activas.includes('socavon') ? hundimientos?.features ?? [] : []
   const visibles=reportes.filter(r=>categorias.includes(r.categoria))
   const colorReporte=(r:PuntoReporte)=> r.categoria==='ayuda'?'#8054b0':r.categoria==='via_bloqueada'?'#bd3e38':r.tipo_riesgo==='socavon'?'#a86b22':r.tipo_riesgo==='deslave'?'#91543a':'#317f9f'
   function irAlReporte(r:PuntoReporte) {
-    setSeleccionado(r);setZona(null)
+    setSeleccionado(r);setZona(null);setIndicador(null)
     void visor.current?.cesiumElement?.camera.flyTo({destination:Cartesian3.fromDegrees(r.lon,r.lat,1800),duration:1.2})
   }
   function elegirCiudad(c: Ciudad) {
     setCiudad(c)
     setGirando(false)
     setZona(null)
+    setIndicador(null)
     setNuevo(null)
     setMarcando(false)
   }
@@ -298,6 +334,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
           </span>
         )}
       </div>
+      <TiempoEnMapa {...tiempo} />
       <div className="mapa-controles">
         <fieldset className="mapa-ciudades">
           <legend>Ciudad</legend>
@@ -323,7 +360,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               detalle = estado.error
             else if (activa && typeof estado === 'object' && 'capa' in estado) {
               const n = estado.capa.features.length
-              detalle = n === 1 ? '1 zona' : `${n} zonas`
+              detalle = n === 0 ? 'Sin zonas cargadas' : n === 1 ? '1 zona' : n.toLocaleString('es-EC') + ' zonas'
             }
             return (
               <label key={tipo}>
@@ -333,6 +370,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               </label>
             )
           })}
+          <label><input type="checkbox" checked={verTiempo} onChange={(e) => setVerTiempo(e.target.checked)} /><span>Nubes y lluvia modelada</span></label>
           {conIon && (
             <label>
               <input type="checkbox" checked={verEdificios} onChange={() => setVerEdificios((v) => !v)} />
@@ -351,6 +389,23 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
         </ul>
       </div>
 
+      <div className="mapa-fuentes" aria-label="Disponibilidad y fuentes de las capas">
+        {activas.map((tipo) => {
+          const estado = capas[ciudad + '/' + tipo]
+          if (typeof estado !== 'object' || !('capa' in estado)) return null
+          const datos = estado.capa.features
+          const fuentesDatos = [...new Set(datos.map((f) => f.properties.fuente || 'Fuente no documentada'))]
+          const fecha = datos.reduce((max, f) => f.properties.actualizado_en > max ? f.properties.actualizado_en : max, '')
+          return <article key={tipo}><strong>{tiposRiesgo[tipo]}</strong>
+            {datos.length ? <><span>{datos.length.toLocaleString('es-EC')} zonas analizadas</span>{fuentesDatos.map((fuente) => <small key={fuente}>{fuente}. {alcanceCapa(fuente)}</small>)}<small>Última carga de capa: {formatearFecha(fecha)}. No es la hora de un incidente.</small></>
+              : <small>Sin zonas cargadas en esta ciudad. No significa que no exista riesgo.</small>}
+          </article>
+        })}
+        {activas.includes('socavon') && <article><strong>Deformación InSAR</strong><span>{hundimientos ? hundimientos.total.toLocaleString('es-EC') + ' indicadores disponibles' : errorHundimientos ? 'Servicio no disponible' : 'Consultando indicadores…'}</span>
+          <small>{errorHundimientos || (hundimientos?.total === 0 ? 'Todavía no hay productos InSAR cargados para esta ciudad. El procesamiento satelital está pendiente; no se dibujan socavones inventados.' : 'Una deformación satelital no confirma un socavón. La lista de puntos tiene su propia fuente y fecha.')}</small>
+          {hundimientos?.truncado && <small>Se muestran los 2.000 indicadores con mayor hundimiento estimado de {hundimientos.total.toLocaleString('es-EC')}.</small>}
+        </article>}
+      </div>
       <div className="reportes-controles">
         <fieldset><legend>Reportes ciudadanos · últimos 7 días</legend>{Object.entries(categoriasReporte).map(([valor,nombre])=><label key={valor}><input type="checkbox" checked={categorias.includes(valor as CategoriaReporte)} onChange={()=>setCategorias(a=>a.includes(valor as CategoriaReporte)?a.filter(v=>v!==valor):[...a,valor as CategoriaReporte])} />{nombre}</label>)}</fieldset>
         <button className="boton boton-principal" onClick={()=>{setMarcando(v=>!v);setNuevo(null)}}>{marcando?'Cancelar selección':'Marcar un lugar para reportar'}</button>
@@ -365,6 +420,8 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
           ref={lienzo}
           className="mapa-lienzo"
           data-ruta-evacuacion={ruta?'calculada':'direccion'}
+          data-cielo={verTiempo ? cielo : 'oculto'}
+          data-indicadores-insar={indicadoresVisibles.length}
           role="region"
           aria-label={`Mapa 3D de ${ciudades[ciudad]}`}
         >
@@ -383,12 +440,25 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
             fullscreenButton={false}
             infoBox={false}
             selectionIndicator={false}
-            onSelectedEntityChange={(e) => { setZona(leerZona(e)); const r=visibles.find(r=>e?.id===r.reporte_id); setSeleccionado(r??null) }}
+            onSelectedEntityChange={(e) => { setZona(leerZona(e)); const r=visibles.find(r=>e?.id===r.reporte_id); setSeleccionado(r??null); setIndicador(indicadoresVisibles.find((f) => e?.id === 'insar-' + f.properties.hundimiento_id) ?? null) }}
           >
             <CameraFlyTo key={ciudad} once duration={2.5} {...vistaInicial} />
+            {verTiempo && tiempo.datos && (cielo === 'lluvia' || cielo === 'nublado') && <>
+              <NubeMeteorologica datos={tiempo.datos} llueve={cielo === 'lluvia'} />
+              <Entity name="Símbolo meteorológico del centro urbano" position={Cartesian3.fromDegrees(tiempo.datos.lon, tiempo.datos.lat, ALTURA_SIMBOLO_METEO_M + 500)}
+                label={{text: cielo === 'lluvia' ? 'Lluvia modelada · centro urbano' : 'Nubosidad modelada · centro urbano', font:'13px sans-serif', showBackground:true, disableDepthTestDistance: Number.POSITIVE_INFINITY}} />
+              {cielo === 'lluvia' && <Entity name="Lluvia estimada, símbolo ilustrativo" position={Cartesian3.fromDegrees(tiempo.datos.lon, tiempo.datos.lat, ALTURA_SIMBOLO_METEO_M - 300)}
+                billboard={{image:'/marcadores/lluvia.svg', width:46, height:55, disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
+            </>}
+            {indicadoresVisibles.map((f) => <Entity key={f.properties.hundimiento_id} id={'insar-' + f.properties.hundimiento_id} name="Deformación InSAR · no confirma un socavón"
+              position={Cartesian3.fromDegrees(f.geometry.coordinates[0], f.geometry.coordinates[1])}
+              point={{pixelSize:7, color:Color.fromCssColorString('#ab6a2d'), outlineColor:Color.WHITE,outlineWidth:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
+              onClick={() => { if (!marcando) { setIndicador(f); setSeleccionado(null); setZona(null) } }} />)}
+
             {activas.map((tipo) => {
               const estado = capas[`${ciudad}/${tipo}`]
               if (!estado || typeof estado !== 'object' || !('capa' in estado)) return null
+              if (estado.capa.features.length > 1000) return <CapaTerreno key={ciudad + '/' + tipo} capa={estado.capa} cota={tipo === 'inundacion' ? cota : null} />
               return (
                 <GeoJsonDataSource
                   key={`${ciudad}/${tipo}`}
@@ -403,8 +473,9 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
             })}
             {visibles.map(r=><Entity key={r.reporte_id} id={r.reporte_id} name={`${categoriasReporte[r.categoria]} · ${tiposRiesgo[r.tipo_riesgo]}`}
               position={Cartesian3.fromDegrees(r.lon,r.lat)}
+              billboard={{image:'/marcadores/' + (r.categoria === 'peligro' ? r.tipo_riesgo : r.categoria) + '.svg',width:35,height:42,verticalOrigin:VerticalOrigin.BOTTOM,pixelOffset:new Cartesian2(0,-8),heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
               point={{pixelSize: r.categoria==='ayuda'?19:15, color:Color.fromCssColorString(colorReporte(r)),outlineColor:Color.WHITE,outlineWidth:r.estado==='confirmado'?3:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
-              onClick={()=>{if(!marcando){setSeleccionado(r);setZona(null)}}} />)}
+              onClick={()=>{if(!marcando){setSeleccionado(r);setZona(null);setIndicador(null)}}} />)}
             {nuevo && <Entity name="Lugar seleccionado" position={Cartesian3.fromDegrees(nuevo.lon,nuevo.lat)} point={{pixelSize:20,color:Color.GOLD,outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
             {destino && <Entity name={`Punto seguro registrado: ${destino.nombre}`} position={Cartesian3.fromDegrees(destino.lon,destino.lat)} point={{pixelSize:19,color:Color.fromCssColorString('#47795f'),outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} label={{text:destino.nombre,font:'14px sans-serif',pixelOffset:new Cartesian2(0,-22),heightReference:HeightReference.CLAMP_TO_GROUND,showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
             {origen && destino && <>
@@ -435,6 +506,10 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
           </div>
           {nuevo && <div className="mapa-zona"><strong>Lugar seleccionado</strong><span>{nuevo.lat.toFixed(6)}, {nuevo.lon.toFixed(6)}</span><button className="boton boton-principal" onClick={()=>onReportar(nuevo)}>Crear reporte aquí</button></div>}
           {seleccionado && <div className="mapa-zona"><strong>{categoriasReporte[seleccionado.categoria]}</strong><span>{tiposRiesgo[seleccionado.tipo_riesgo]} · {seleccionado.estado==='confirmado'?'Confirmado':'Pendiente de revisión'}</span><small>Reportado {formatearFecha(seleccionado.creado_en)}</small><small>{seleccionado.lat.toFixed(6)}, {seleccionado.lon.toFixed(6)}</small><button className="enlace" onClick={()=>setSeleccionado(null)}>Cerrar detalle</button></div>}
+          {indicador && <div className="mapa-zona" role="status"><strong>Indicador de deformación InSAR</strong>
+            <span>{indicador.properties.velocidad_mm_ano.toLocaleString('es-EC')} mm/año · No confirma un socavón</span>
+            <small>Fuente: {indicador.properties.fuente || 'No documentada'}</small><small>Fecha declarada del producto: {formatearFecha(indicador.properties.medido_en)}</small>
+            <button className="enlace" onClick={() => setIndicador(null)}>Cerrar indicador</button></div>}
           {zona && (
             <div className="mapa-zona" role="status">
               <span className={`nivel riesgo-${zona.nivel}`}>
@@ -443,6 +518,8 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               </span>
               <strong>{zona.nombre}</strong>
               {zona.fuente && <small>Fuente: {zona.fuente}</small>}
+              <small>{alcanceCapa(zona.fuente)}</small>
+              {zona.actualizado_en && <small>Carga de capa: {formatearFecha(zona.actualizado_en)}</small>}
             </div>
           )}
         </div>
@@ -450,6 +527,11 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
         <Pronostico ciudadInicial={ciudad} compacto />
         <Simulador ciudad={ciudad} escenario={escenario} onCambio={setEscenario} />
       </div>
+      {indicadoresVisibles.length > 0 && <details className="insar-lista"><summary>Consultar indicadores InSAR ({indicadoresVisibles.length.toLocaleString('es-EC')})</summary><p>Los puntos muestran deformación estimada por radar; no son incidentes confirmados.</p>
+        {indicadoresVisibles.slice(0, 20).map((f) => <button className="incidente-item" key={f.properties.hundimiento_id} onClick={() => { setIndicador(f); setSeleccionado(null); setZona(null); void visor.current?.cesiumElement?.camera.flyTo({destination:Cartesian3.fromDegrees(f.geometry.coordinates[0], f.geometry.coordinates[1],1800),duration:1.2}) }}>
+          <span><strong>{f.properties.velocidad_mm_ano.toLocaleString('es-EC')} mm/año</strong><small>{f.properties.fuente || 'Fuente no documentada'} · {formatearFecha(f.properties.medido_en)}</small></span></button>)}
+        {indicadoresVisibles.length > 20 && <small>Lista resumida a los 20 primeros; los demás puntos visibles se consultan en el mapa.</small>}
+      </details>}
       {visibles.length > 0 && <div className="reportes-lista" aria-label="Lista de incidentes en el mapa">{visibles.map(r=><button key={r.reporte_id} className="incidente-item" onClick={()=>irAlReporte(r)}><i style={{background:colorReporte(r)}} /><span><strong>{r.categoria==='peligro'?tiposRiesgo[r.tipo_riesgo]:categoriasReporte[r.categoria]}</strong><small>{r.estado==='confirmado'?'Confirmado':'Pendiente de revisión'} · {formatearFecha(r.creado_en)}</small></span></button>)}</div>}
       {!conIon && (
         <p className="mapa-nota">

@@ -119,3 +119,24 @@ Qué esperar:
   `acumulacion` responden `422 valor_no_aceptable`. La acumulación se publica como `inundacion`.
 - Una capa sin zonas responde `200` con `features: []`.
 - En la PWA (`http://localhost:5173/#mapa`) las capas se ven en el mapa 3D al marcar la ciudad y el tipo.
+## InSAR: preparar, enviar y revisar sin duplicar trabajos
+
+Instala `hyp3-sdk`, `asf_search`, `python-dotenv` y `shapely` en tu entorno de datos. Configura `EARTHDATA_USUARIO` y `EARTHDATA_PASSWORD` localmente en `.env`. La cuenta debe autorizar la aplicación ASF en Earthdata; no incluyas credenciales en el notebook o en Git.
+
+```bash
+python scripts/preparar_insar.py          # búsqueda y plan; no envía
+python scripts/preparar_insar.py --enviar # envía el plan, hasta ocho pares, sin compras
+python scripts/preparar_insar.py --estado # consulta sin volver a enviar
+```
+
+El plan se guarda en `data/crudos/insar/plan_santo_domingo.json` (ignorado). Usa nombres derivados de los dos gránulos y consulta trabajos existentes antes del envío. Un corte con respuesta incierta detiene los reenvíos automáticos. La selección usa la misma órbita y marco, cobertura de toda el área y fechas conectadas recientes; no distribuye ocho pares aislados entre dieciocho meses. Esta selección prioriza una prueba procesable, sin afirmar una tendencia anual validada. HyP3 Basic es la cuota gratuita; el script consulta saldo y nunca compra créditos. [Cuota y coste de productos](https://hyp3-docs.asf.alaska.edu/using/credits/).
+
+Después de descargar y procesar **productos reales** con el notebook:
+
+```bash
+python scripts/cargar_hundimientos.py data/procesados/hundimiento_santo_domingo.geojson --probar
+# DATABASE_URL se configura en el entorno; no escribirla en el código.
+python scripts/cargar_hundimientos.py data/procesados/hundimiento_santo_domingo.geojson --reemplazar
+```
+
+El importador exige coordenadas válidas de Ecuador, coherencia >= 0,7, velocidad negativa significativa, fuente y fecha con zona horaria. La recarga reemplaza únicamente ciudad y fuente del producto dentro de una transacción; una colección vacía no borra datos. El mapa lee estos puntos desde `/api/riesgo/hundimientos/{ciudad}`, separados de los incidentes confirmados. El notebook rechaza unidades o georreferencia desconocidas y requiere incidencia real: no inventa un CRS o un ángulo para obtener coordenadas.

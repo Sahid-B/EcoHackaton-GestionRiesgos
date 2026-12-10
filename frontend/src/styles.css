@@ -1947,3 +1947,18 @@ dialog > .boton {
   .contenido { padding-bottom: 104px; }
 }
 .ruta-guardada .boton-icono { min-width: 44px; min-height: 44px; }
+.tiempo-en-mapa { display:flex; align-items:center; gap:18px; padding:20px; margin:14px 0; border:1px solid #d6e0d2; border-radius:16px; background:linear-gradient(120deg,#eef3e7,#fdfcf7); }
+.tiempo-lluvia { background:linear-gradient(120deg,#e3edf0,#f5f7ef); border-color:#c3d9df; }
+.tiempo-en-mapa-icono { font-size:44px; width:64px; flex-shrink:0; text-align:center; }
+.tiempo-en-mapa-datos { flex:1; min-width:0; }
+.tiempo-en-mapa h3 { font-size:17px; margin:5px 0 8px; line-height:1.45; }
+.tiempo-en-mapa p { font-size:12px; line-height:1.7; }
+.tiempo-en-mapa small { display:block; font-size:11px; color:#526e69; margin-top:6px; line-height:1.6; }
+.tiempo-en-mapa a { text-decoration:underline; text-underline-offset:3px; }
+.mapa-fuentes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:10px; margin:14px 0 20px; }
+.mapa-fuentes article { display:flex; flex-direction:column; gap:7px; padding:16px; border:1px solid #dce2d5; border-radius:12px; background:#fbfcf6; }
+.mapa-fuentes strong { font-size:13px; }.mapa-fuentes span { font-size:12px; }.mapa-fuentes small { font-size:11px; color:#667967; line-height:1.6; }
+.insar-lista { margin:20px 0; padding:18px; border:1px solid #d6ddce; border-radius:12px; }
+.insar-lista summary { font-size:14px; font-weight:600; min-height:44px; cursor:pointer; }
+.insar-lista p,.insar-lista small { font-size:12px; line-height:1.7; }
+@media(max-width:650px) { .tiempo-en-mapa { flex-wrap:wrap; padding:16px; gap:10px; }.tiempo-en-mapa-icono { width:40px; font-size:34px; }.tiempo-en-mapa .boton { width:100%; } }

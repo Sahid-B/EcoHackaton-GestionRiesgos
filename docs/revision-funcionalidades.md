@@ -61,3 +61,14 @@ sin presentar esos trabajos pendientes como terminados.
   mensajería conectada y alertas habilitadas.
 - Flujo de seleccionar el terreno y trasladar sus coordenadas al formulario
   comprobado en el navegador. Los tests del bot usan envíos simulados.
+## Mapa con datos disponibles y tiempo reciente (revisión local)
+
+El mapa activa inundación, deslave y socavón/hundimiento. Cada capa indica cantidad, fuente, alcance y fecha de carga. Se cargaron localmente 69.431 polígonos existentes de DATA-001/DATA-003: inundación en las cinco ciudades y laderas en Guayaquil y Esmeraldas. Las capas grandes se dibujan en lotes GPU, conservando anillos interiores y selección de zona, para evitar una Entity por píxel del DEM. No se agregaron incidentes ciudadanos ficticios.
+
+Las nubes representan el estado reciente **modelado** del centro urbano. Se dibujan cuando hay precipitación positiva o nubosidad de al menos 50%; el agua del simulador sigue siendo un escenario independiente. Altura y tamaño de nube son ilustrativos. La tarjeta muestra intervalo de acumulación, fuente y hora; al caducar o fallar el dato no mantiene la nube como lluvia actual. Una nube no delimita una tormenta por calles.
+
+Los reportes conservan su estado confirmado o pendiente y tienen marcadores de inundación, deslave, socavón, vía bloqueada y ayuda. Los puntos InSAR usan una capa separada y su detalle explica que no confirman socavones. Si faltan productos, se muestra la ausencia de datos, sin inventar ubicaciones.
+
+Para DATA-002 se preparó y envió a HyP3 Basic un lote de siete pares GAMMA 10x2 entre cinco fechas conectadas (22 de octubre a 9 de diciembre de 2026), con coste previsto de 105 créditos de la cuota gratuita. Los IDs se conservan localmente en `data/crudos/insar/plan_santo_domingo.json`, excluido de Git. El envío no completa DATA-002: faltan descarga, MintPy, evaluación de coherencia, validación de unidades/georreferencia y contraste en campo. La ventana de búsqueda de 18 meses no es la duración de esta serie preliminar.
+
+Las credenciales permanecen en `.env` o variables de entorno. No se publican trabajos, resultados ni cambios en GitHub hasta la revisión y autorización del equipo.

@@ -330,3 +330,33 @@ export async function obtenerRutaEvacuacion(punto: Coordenada, signal?: AbortSig
   const parametros=new URLSearchParams({lat:String(punto.lat),lon:String(punto.lon)})
   return verificar(rutaEvacuacionSchema,await pedir(`/riesgo/ruta-evacuacion?${parametros}`,{signal,headers:{Accept:'application/geo+json'}}))
 }
+
+// Tiempo reciente modelado: separado del acumulado y del pronóstico de 24 h.
+export const tiempoActualSchema = z.object({
+  ciudad: ciudadSchema, fuente: z.literal('Open-Meteo'), datos_modelados: z.literal(true),
+  lat: z.number().finite().min(-5.2).max(1.5), lon: z.number().finite().min(-81.2).max(-75),
+  medido_en: z.string().datetime(), consultado_en: z.string().datetime(), valido_hasta: z.string().datetime(),
+  intervalo_s: z.number().int().min(60).max(3600), precipitacion_mm: z.number().finite().nonnegative(),
+  nubosidad_porcentaje: z.number().finite().min(0).max(100), codigo_tiempo: z.number().int().min(0).max(99), alcance: z.string(),
+})
+export type TiempoActual = z.infer<typeof tiempoActualSchema>
+export async function obtenerTiempoActual(ciudad: Ciudad, signal?: AbortSignal) {
+  const datos = verificar(tiempoActualSchema, await pedir('/monitoreo/tiempo-actual/' + ciudad, { signal, headers: { Accept: 'application/json' } }))
+  if (datos.ciudad !== ciudad) throw new Error('El estado meteorológico corresponde a otra ciudad.')
+  return datos
+}
+export const hundimientosSchema = z.object({
+  type: z.literal('FeatureCollection'), total: z.number().int().nonnegative(), limite: z.number().int().positive(), truncado: z.boolean(),
+  advertencia: z.string(), features: z.array(z.object({
+    type: z.literal('Feature'), geometry: z.object({ type: z.literal('Point'), coordinates: posicionRuta }),
+    properties: z.object({ hundimiento_id: z.string().uuid(), ciudad: ciudadSchema, velocidad_mm_ano: z.number().finite(),
+      fuente: z.string().nullable(), medido_en: z.string().datetime() }),
+  })).max(2000),
+})
+export type Hundimientos = z.infer<typeof hundimientosSchema>
+export type PuntoHundimiento = Hundimientos['features'][number]
+export async function obtenerHundimientos(ciudad: Ciudad, signal?: AbortSignal) {
+  const datos = verificar(hundimientosSchema, await pedir('/riesgo/hundimientos/' + ciudad, { signal, headers: { Accept: 'application/geo+json' } }))
+  if (datos.features.some((f) => f.properties.ciudad !== ciudad)) throw new Error('Los indicadores recibidos corresponden a otra ciudad.')
+  return datos
+}
