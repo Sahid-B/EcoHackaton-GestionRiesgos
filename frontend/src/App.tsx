@@ -574,7 +574,7 @@ export function App() {
               </div>
             </div>
             <div className="tarjeta tarjeta-mapa">
-              {mapa && seccion === '#mapa' ? (
+              {mapa && seccion === '#mapa' && pwa.conectado ? (
                 <LimiteMapa>
                   <Suspense fallback={<p className="mapa-nota">Cargando el mapa 3D…</p>}>
                     <Mapa3D

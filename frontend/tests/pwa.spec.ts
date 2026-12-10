@@ -144,9 +144,11 @@ test('guarda semáforo y punto seguro y recarga completamente sin red', async ({
   await expect(
     page.getByTestId('consulta').getByText('Peligro inminente'),
   ).toBeVisible()
+  await page.getByRole('link', { name: 'Guardados', exact: true }).first().click()
   await expect(
     page.getByText('1 consulta guardada en este dispositivo', { exact: false }),
   ).toBeVisible()
+  await page.getByRole('link', { name: 'Mi entorno', exact: true }).first().click()
   await context.setOffline(true)
   await page.reload()
   await expect(
@@ -188,6 +190,7 @@ test('offline sin consulta previa conserva una pantalla útil', async ({
   await expect(
     page.getByText('Estás sin conexión.', { exact: false }),
   ).toBeVisible()
+  await page.getByRole('link', { name: 'Guardados', exact: true }).first().click()
   await expect(page.getByText('Tus referencias aparecerán aquí.')).toBeVisible()
 })
 
@@ -252,13 +255,16 @@ test('respuesta sin punto seguro no inventa lugares y se pueden eliminar los dat
   await expect(
     page.getByText('Sin punto seguro registrado para esta consulta'),
   ).toBeVisible()
+  await page.getByRole('link', { name: 'Guardados', exact: true }).first().click()
   await expect(page.getByText('Tus referencias aparecerán aquí.')).toBeVisible()
   await page.getByRole('button', { name: 'Eliminar datos guardados' }).click()
   await page
     .getByRole('button', { name: 'Eliminar datos', exact: true })
     .click()
+  await page.getByRole('link', { name: 'Mi entorno', exact: true }).first().click()
   await page.reload()
   await expect(page.getByText('Sin consulta disponible')).toBeVisible()
+  await page.getByRole('link', { name: 'Guardados', exact: true }).first().click()
   await expect(
     page.getByText('0 consultas guardadas', { exact: false }),
   ).toBeVisible()
@@ -312,6 +318,7 @@ test('sin almacenamiento disponible mantiene la consulta online y avisa', async 
       exact: false,
     }),
   ).toBeVisible()
+  await page.getByRole('link', { name: 'Guardados', exact: true }).first().click()
   await expect(
     page.getByText('0 consultas guardadas', { exact: false }),
   ).toBeVisible()
