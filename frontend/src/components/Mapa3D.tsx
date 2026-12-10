@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CameraFlyTo, Entity, GeoJsonDataSource, Viewer, type CesiumComponentRef } from 'resium'
 import {
   Cartesian3,
@@ -10,11 +10,14 @@ import {
   PolylineDashMaterialProperty,
   ConstantProperty,
   createOsmBuildingsAsync,
+  HeadingPitchRange,
   ImageryLayer,
+  Matrix4,
   Ion,
   Math as CesiumMath,
   OpenStreetMapImageryProvider,
   Terrain,
+  type Cesium3DTileset,
   type Entity as EntidadCesium,
   type GeoJsonDataSource as FuenteGeoJson,
   type Viewer as VisorCesium,
@@ -71,6 +74,14 @@ const nombresNivel: Record<Nivel, string> = {
 }
 
 const aguaMaterial = new ColorMaterialProperty(Color.fromCssColorString('#3f9db8').withAlpha(0.45))
+// Un material por nivel, compartido: Babahoyo trae miles de polígonos.
+const materialNivel = Object.fromEntries(
+  Object.entries(coloresNivel).map(([n, c]) => [n, new ColorMaterialProperty(Color.fromCssColorString(c).withAlpha(0.55))]),
+) as Record<Nivel, ColorMaterialProperty>
+const materialInundada = new ColorMaterialProperty(Color.fromCssColorString('#1f78b4').withAlpha(0.75))
+const sinBorde = new ConstantProperty(false)
+// shortcut: cota ilustrativa a la que se inunda cada nivel, no hidráulica; cambiar por la cota real del terreno cuando exista.
+export const cotaInundacion: Record<Nivel, number> = { rojo: 1, naranja: 2, amarillo: 3, verde: Infinity }
 
 /** Plano de agua ilustrativo de ~10 × 8 km sobre el centro de la ciudad. */
 function planoAgua(c: { lat: number; lon: number }) {
@@ -85,15 +96,18 @@ function planoAgua(c: { lat: number; lon: number }) {
 type EstadoCapa = { capa: Capa } | { error: string } | 'cargando'
 type Zona = { nombre: string; nivel: Nivel; tipo: TipoRiesgo; fuente?: string }
 
-function pintar(fuente: FuenteGeoJson) {
+/** Colorea por nivel; con cota, las zonas que alcanza el agua se pintan inundadas. Devuelve cuántas. */
+function pintar(fuente: FuenteGeoJson, cota: number | null) {
+  let inundadas = 0
   for (const entidad of fuente.entities.values) {
     const nivel = entidad.properties?.nivel?.getValue() as Nivel | undefined
     if (!entidad.polygon || !nivel) continue
-    entidad.polygon.material = new ColorMaterialProperty(
-      Color.fromCssColorString(coloresNivel[nivel]).withAlpha(0.55),
-    )
-    entidad.polygon.outline = new ConstantProperty(false)
+    const bajoAgua = cota !== null && cota >= cotaInundacion[nivel]
+    if (bajoAgua) inundadas++
+    entidad.polygon.material = bajoAgua ? materialInundada : materialNivel[nivel]
+    entidad.polygon.outline = sinBorde
   }
+  return inundadas
 }
 
 function leerZona(entidad: EntidadCesium | undefined): Zona | null {
@@ -118,6 +132,8 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   const [marcando, setMarcando] = useState(false)
   const [nuevo, setNuevo] = useState<{lat:number;lon:number} | null>(null)
   const visor = useRef<CesiumComponentRef<VisorCesium>>(null)
+  const [edificios, setEdificios] = useState<Cesium3DTileset | null>(null)
+  const [verEdificios, setVerEdificios] = useState(true)
   const [ciudad, setCiudad] = useState<Ciudad>(ciudadInicial)
   const [activas, setActivas] = useState<TipoRiesgo[]>(['inundacion'])
   const [capas, setCapas] = useState<Record<string, EstadoCapa>>({})
@@ -131,20 +147,87 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   const calculo = useRutaEvacuacion(consultaCiudad)
   const ruta = calculo.ruta
   const foco = origen && destino ? {lon:(origen.lon+destino.lon)/2,lat:(origen.lat+destino.lat)/2} : destino ?? centrosCiudades[ciudad]
+  // Vista inclinada desde el sur para que se aprecie el relieve.
+  const vistaInicial = {
+    destination: Cartesian3.fromDegrees(
+      foco.lon,
+      foco.lat - (origen && destino ? 0.015 : 0.07),
+      origen && destino ? Math.max(1800, distanciaHaversine(origen, destino) * 3) : 6500,
+    ),
+    orientation: { heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 },
+  }
+  const lienzo = useRef<HTMLDivElement>(null)
+  const fuentes = useRef(new Map<string, FuenteGeoJson>())
+  const [cargadas, setCargadas] = useState(0)
+  const [inundadas, setInundadas] = useState(0)
+  const [girando, setGirando] = useState(false)
+  const cota = escenario.verAgua ? alturaAgua : null
+
+  // Repinta al mover el simulador o al llegar una capa nueva.
+  useEffect(() => {
+    let total = 0
+    for (const tipo of activas) {
+      const fuente = fuentes.current.get(`${ciudad}/${tipo}`)
+      if (fuente) total += pintar(fuente, tipo === 'inundacion' ? cota : null)
+    }
+    setInundadas(total)
+  }, [ciudad, activas, cota, cargadas])
+
+  // Recorrido orbital alrededor del foco, para presentar la ciudad.
+  useEffect(() => {
+    const v = visor.current?.cesiumElement
+    if (!girando || !v) return
+    const centro = Cartesian3.fromDegrees(foco.lon, foco.lat)
+    let rumbo = v.camera.heading
+    const quitar = v.scene.preRender.addEventListener(() => {
+      rumbo += 0.002
+      v.camera.lookAt(centro, new HeadingPitchRange(rumbo, CesiumMath.toRadians(-35), 7000))
+    })
+    return () => {
+      quitar()
+      if (!v.isDestroyed()) v.camera.lookAtTransform(Matrix4.IDENTITY)
+    }
+  }, [girando, foco.lon, foco.lat])
+
+  const conteoNiveles = useMemo(() => {
+    const conteo: Partial<Record<Nivel, number>> = {}
+    for (const tipo of activas) {
+      const estado = capas[`${ciudad}/${tipo}`]
+      if (typeof estado !== 'object' || !('capa' in estado)) continue
+      for (const f of estado.capa.features) conteo[f.properties.nivel] = (conteo[f.properties.nivel] ?? 0) + 1
+    }
+    return conteo
+  }, [capas, ciudad, activas])
+  const hayZonasInundacion = activas.includes('inundacion') && fuentes.current.has(`${ciudad}/inundacion`)
+
+  function recentrar() {
+    setGirando(false)
+    void visor.current?.cesiumElement?.camera.flyTo({ ...vistaInicial, duration: 1.5 })
+  }
+  function pantallaCompleta() {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void lienzo.current?.requestFullscreen?.()
+  }
 
   useEffect(() => {
     if (!conIon) return
     let vivo = true
     createOsmBuildingsAsync()
-      .then((edificios) => {
+      .then((tileset) => {
         const v = visor.current?.cesiumElement
-        if (vivo && v && !v.isDestroyed()) v.scene.primitives.add(edificios)
+        if (!vivo || !v || v.isDestroyed()) return
+        setEdificios(v.scene.primitives.add(tileset))
       })
       .catch(() => vivo && setAviso('No se pudieron cargar los edificios 3D.'))
     return () => {
       vivo = false
     }
   }, [])
+
+  // Los edificios tapan las zonas de riesgo en vista inclinada; se pueden ocultar.
+  useEffect(() => {
+    if (edificios) edificios.show = verEdificios
+  }, [edificios, verEdificios])
 
   useEffect(() => {
     for (const tipo of activas) {
@@ -190,6 +273,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   }
   function elegirCiudad(c: Ciudad) {
     setCiudad(c)
+    setGirando(false)
     setZona(null)
     setNuevo(null)
     setMarcando(false)
@@ -201,6 +285,19 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
 
   return (
     <div className="mapa3d">
+      <div className="mapa-barra">
+        <strong>{ciudades[ciudad]}</strong>
+        <span className="mapa-estado">
+          <i aria-hidden="true" />
+          {conIon ? 'Terreno y edificios 3D' : 'Vista plana · sin token de Cesium'}
+        </span>
+        {cota !== null && hayZonasInundacion && (
+          <span className="mapa-estado mapa-estado-agua" aria-live="polite">
+            <i aria-hidden="true" />
+            Cota {cota.toFixed(1)} m · {inundadas === 1 ? '1 zona bajo el agua' : `${inundadas} zonas bajo el agua`}
+          </span>
+        )}
+      </div>
       <div className="mapa-controles">
         <fieldset className="mapa-ciudades">
           <legend>Ciudad</legend>
@@ -236,12 +333,19 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               </label>
             )
           })}
+          {conIon && (
+            <label>
+              <input type="checkbox" checked={verEdificios} onChange={() => setVerEdificios((v) => !v)} />
+              <span>Edificios 3D</span>
+            </label>
+          )}
         </fieldset>
         <ul className="mapa-leyenda" aria-label="Leyenda de niveles">
           {(Object.keys(coloresNivel) as Nivel[]).map((n) => (
             <li key={n}>
               <span style={{ background: coloresNivel[n] }} aria-hidden="true" />
               {nombresNivel[n]}
+              {conteoNiveles[n] ? <b>{conteoNiveles[n]}</b> : null}
             </li>
           ))}
         </ul>
@@ -258,6 +362,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
       {!cargandoReportes && !errorReportes && <p className="mapa-nota">{visibles.length} reportes visibles. {hayMas?'Se muestran como máximo los 100 más recientes. ':''}Un reporte pendiente aún no está verificado. Las solicitudes de ayuda no equivalen a un despacho de emergencias.</p>}
       <div className="mapa-grid">
         <div
+          ref={lienzo}
           className="mapa-lienzo"
           data-ruta-evacuacion={ruta?'calculada':'direccion'}
           role="region"
@@ -280,18 +385,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
             selectionIndicator={false}
             onSelectedEntityChange={(e) => { setZona(leerZona(e)); const r=visibles.find(r=>e?.id===r.reporte_id); setSeleccionado(r??null) }}
           >
-            {/* Vista inclinada desde el sur para que se aprecie el relieve. */}
-            <CameraFlyTo
-              key={ciudad}
-              once
-              duration={2.5}
-              destination={Cartesian3.fromDegrees(
-                foco.lon,
-                foco.lat - (origen&&destino ? 0.015 : 0.07),
-                origen&&destino ? Math.max(1800,distanciaHaversine(origen,destino)*3) : 6500,
-              )}
-              orientation={{ heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 }}
-            />
+            <CameraFlyTo key={ciudad} once duration={2.5} {...vistaInicial} />
             {activas.map((tipo) => {
               const estado = capas[`${ciudad}/${tipo}`]
               if (!estado || typeof estado !== 'object' || !('capa' in estado)) return null
@@ -300,7 +394,10 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
                   key={`${ciudad}/${tipo}`}
                   data={estado.capa}
                   clampToGround
-                  onLoad={pintar}
+                  onLoad={(fuente) => {
+                    fuentes.current.set(`${ciudad}/${tipo}`, fuente)
+                    setCargadas((n) => n + 1)
+                  }}
                 />
               )
             })}
@@ -315,7 +412,8 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               <Entity name={ruta?'Ruta orientativa calculada':AVISO_DIRECCION} polyline={{positions:Cartesian3.fromDegreesArray(ruta? ruta.geometry.coordinates.flat():[origen.lon,origen.lat,destino.lon,destino.lat]),width:4,clampToGround:true,material:ruta?Color.fromCssColorString('#39805b'):new PolylineDashMaterialProperty({color:Color.fromCssColorString('#bf8d3e'),dashLength:18})}} />
               <Entity position={Cartesian3.fromDegrees((origen.lon+destino.lon)/2,(origen.lat+destino.lat)/2,30)} label={{text:ruta?`${ruta.properties.distancia_m} m · Ruta orientativa, no verificada`:`${Math.round(distanciaHaversine(origen,destino))} m en línea recta\n${AVISO_DIRECCION}`,font:'12px sans-serif',pixelOffset:new Cartesian2(0,30),showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
             </>}
-            {escenario.verAgua && (
+            {/* Sin capa de inundación cargada, el plano ilustrativo sigue mostrando el escenario. */}
+            {escenario.verAgua && !hayZonasInundacion && (
               <Entity
                 name="Agua simulada"
                 polygon={{
@@ -328,6 +426,13 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               />
             )}
           </Viewer>
+          <div className="mapa-herramientas">
+            <button type="button" onClick={recentrar} title="Volver a la vista de la ciudad">⌖ Recentrar</button>
+            <button type="button" aria-pressed={girando} onClick={() => setGirando((g) => !g)} title="Girar alrededor de la ciudad">
+              ⟳ {girando ? 'Detener giro' : 'Girar'}
+            </button>
+            <button type="button" onClick={pantallaCompleta} title="Ver el mapa en pantalla completa">⛶ Pantalla completa</button>
+          </div>
           {nuevo && <div className="mapa-zona"><strong>Lugar seleccionado</strong><span>{nuevo.lat.toFixed(6)}, {nuevo.lon.toFixed(6)}</span><button className="boton boton-principal" onClick={()=>onReportar(nuevo)}>Crear reporte aquí</button></div>}
           {seleccionado && <div className="mapa-zona"><strong>{categoriasReporte[seleccionado.categoria]}</strong><span>{tiposRiesgo[seleccionado.tipo_riesgo]} · {seleccionado.estado==='confirmado'?'Confirmado':'Pendiente de revisión'}</span><small>Reportado {formatearFecha(seleccionado.creado_en)}</small><small>{seleccionado.lat.toFixed(6)}, {seleccionado.lon.toFixed(6)}</small><button className="enlace" onClick={()=>setSeleccionado(null)}>Cerrar detalle</button></div>}
           {zona && (
