@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => ({
         // El mapa 3D solo funciona con conexión: Cesium no entra en el precache offline.
         globIgnores: ['cesium/**', 'assets/Mapa3D-*'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/salud(?:\/|$)/],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/laboratorio-api(?:\/|$)/, /^\/salud(?:\/|$)/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         // Solo se precachea la aplicación. Los datos públicos validados van a IndexedDB.
@@ -74,6 +74,6 @@ export default defineConfig(({ mode }) => ({
     // Cesium (~4,6 MB) va dentro del chunk diferido de Mapa3D: solo se descarga al abrir el mapa.
     chunkSizeWarningLimit: 5000,
   },
-  server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
-  preview: { proxy: { '/api': 'http://127.0.0.1:8080' } },
+  server: { proxy: { '/api': 'http://127.0.0.1:8080', '/laboratorio-api': 'http://127.0.0.1:8080' } },
+  preview: { proxy: { '/api': 'http://127.0.0.1:8080', '/laboratorio-api': 'http://127.0.0.1:8080' } },
 }))

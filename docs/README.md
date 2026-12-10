@@ -2,6 +2,7 @@
 
 | Documento | Qué contiene | Issue |
 |---|---|---|
+| [`laboratorio-cuantico.md`](laboratorio-cuantico.md) | Experimento Qiskit/IBM, alcance verificable y guion de presentación | IA-002 |
 | [`infraestructura.md`](infraestructura.md) | Arranque de los motores, conexiones por integrante, RabbitMQ y comprobaciones reales | OPS-001 [#3](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/issues/3) |
 | [`arquitectura.md`](arquitectura.md) | Diagramas Mermaid (vista general y 3 flujos), responsables por componente y decisiones de arquitectura | ARC-001 [#1](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/issues/1) |
 | [`convenciones.md`](convenciones.md) | **Leer primero.** Coordenadas, unidades, fechas, identificadores, enumeraciones y campos obligatorios | ARC-002 [#2](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/issues/2) |

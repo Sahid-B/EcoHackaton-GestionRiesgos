@@ -19,6 +19,9 @@ public class RutasConfig {
     @Bean
     RouteLocator rutas(RouteLocatorBuilder builder, GatewayPropiedades p) {
         return builder.routes()
+            .route("laboratorio-cuantico", r -> r.path("/laboratorio-api/**")
+                .filters(f -> f.setResponseHeader("Cache-Control", "no-store"))
+                .uri(destino(p.getCuantico())))
             .route("usuarios", r -> r.path("/api/usuarios/**")
                 .filters(f -> f.stripPrefix(2)).uri(destino(p.getUsuarios())))
             .route("riesgo-capas", r -> r.order(-10).path("/api/riesgo/capas/**")

@@ -19,6 +19,26 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 class ContratoYErroresTest {
+    @Test void contratoExperimentalTieneSoloLasCuatroOperacionesDelegadas() throws Exception {
+        Path root = Path.of("").toAbsolutePath();
+        while (root != null && !Files.isRegularFile(root.resolve("docs/laboratorio-cuantico-openapi.json"))) root = root.getParent();
+        assertThat(root).isNotNull();
+        var spec = new ObjectMapper().readTree(Files.readString(root.resolve("docs/laboratorio-cuantico-openapi.json")));
+        var politica = new PoliticaRutas();
+        int operaciones = 0;
+        var rutas = spec.get("paths").fields();
+        while (rutas.hasNext()) {
+            var ruta = rutas.next();
+            var metodos = ruta.getValue().fieldNames();
+            while (metodos.hasNext()) {
+                String metodo = metodos.next();
+                var request = MockServerHttpRequest.method(HttpMethod.valueOf(metodo.toUpperCase()), ruta.getKey().replace("{id}", "id")).build();
+                assertThat(politica.acceso(MockServerWebExchange.from(request))).isEqualTo(PoliticaRutas.Acceso.PUBLICO);
+                operaciones++;
+            }
+        }
+        assertThat(operaciones).isEqualTo(4);
+    }
     @Test void todasLasOperacionesOpenApiTienenLaPoliticaCorrecta() throws Exception {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !Files.isRegularFile(root.resolve("docs/openapi.yaml"))) root = root.getParent();

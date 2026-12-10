@@ -19,6 +19,11 @@ public class PoliticaRutas {
     }
     private final List<Regla> reglas = List.of(
         regla(HttpMethod.GET, "/salud", Acceso.PUBLICO),
+        // Contrato experimental separado; el envío exige clave de operador en el servicio.
+        regla(HttpMethod.GET, "/laboratorio-api/salud", Acceso.PUBLICO),
+        regla(HttpMethod.POST, "/laboratorio-api/simulaciones", Acceso.PUBLICO),
+        regla(HttpMethod.POST, "/laboratorio-api/trabajos", Acceso.PUBLICO),
+        regla(HttpMethod.GET, "/laboratorio-api/trabajos/{id}", Acceso.PUBLICO),
         regla(HttpMethod.POST, "/api/usuarios/auth/registro", Acceso.PUBLICO),
         regla(HttpMethod.POST, "/api/usuarios/auth/login", Acceso.PUBLICO),
         regla(HttpMethod.GET, "/api/usuarios/auth/yo", Acceso.USUARIO),

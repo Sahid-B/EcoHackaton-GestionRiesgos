@@ -1,0 +1,19 @@
+.laboratorio { display: grid; gap: 22px; max-width: 1120px; margin: 0 auto; }
+.laboratorio > .etiqueta, .laboratorio > h1, .laboratorio > p { margin: 0; }
+.laboratorio-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.laboratorio .tarjeta { padding: 24px; }
+.laboratorio .formulario { margin-top: 18px; }
+.laboratorio-aviso { border-left: 4px solid #587c73; padding: 16px 20px; background: #edf3ee; border-radius: 8px; }
+.laboratorio-aviso code { overflow-wrap: anywhere; }
+.laboratorio-tabla { overflow-x: auto; }
+.laboratorio table { width: 100%; border-collapse: collapse; margin: 18px 0; text-align: left; }
+.laboratorio th, .laboratorio td { padding: 10px 8px; border-bottom: 1px solid #dce2dc; }
+.laboratorio caption { text-align: left; font-size: .9rem; }
+.laboratorio .laboratorio-confirmacion { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
+.laboratorio .laboratorio-confirmacion input { width: 18px; min-height: 18px; margin-top: 4px; flex-shrink: 0; }
+.laboratorio-solucion ul { list-style: none; padding: 0; }
+.laboratorio-solucion li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid #dce2dc; }
+.laboratorio-solucion small { font-size: .85rem; font-weight: 400; }
+.laboratorio pre { overflow-x: auto; padding: 16px; background: #edf3ee; }
+.laboratorio summary { cursor: pointer; }
+@media (max-width: 760px) { .laboratorio-rejilla { grid-template-columns: 1fr; } .laboratorio .tarjeta { padding: 18px; } }
