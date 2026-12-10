@@ -4,7 +4,7 @@ import {
   Cartesian3,
   Cartographic,
   HeightReference,
-  type Cartesian2,
+  Cartesian2,
   Color,
   ColorMaterialProperty,
   PolylineDashMaterialProperty,
@@ -38,6 +38,7 @@ import { Pronostico } from './Pronostico'
 import { OrientacionEvacuacion } from './OrientacionEvacuacion'
 import type { ConsultaGuardada } from '../lib/riesgo'
 import { AVISO_DIRECCION, distanciaHaversine } from '../lib/evacuacion'
+import { useRutaEvacuacion } from '../hooks/useRutaEvacuacion'
 import { ciudades, formatearFecha } from '../lib/riesgo'
 import { calcularAlturaAgua } from '../lib/simulacion'
 import { Simulador, type Escenario } from './Simulador'
@@ -127,7 +128,9 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   const consultaCiudad = consulta && ciudadMasCercana(consulta.consulta) === ciudad ? consulta : undefined
   const destino = consultaCiudad?.respuesta.punto_seguro
   const origen = consultaCiudad?.evacuacion?.origen
-  const foco = origen ?? destino ?? centrosCiudades[ciudad]
+  const calculo = useRutaEvacuacion(consultaCiudad)
+  const ruta = calculo.ruta
+  const foco = origen && destino ? {lon:(origen.lon+destino.lon)/2,lat:(origen.lat+destino.lat)/2} : destino ?? centrosCiudades[ciudad]
 
   useEffect(() => {
     if (!conIon) return
@@ -256,6 +259,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
       <div className="mapa-grid">
         <div
           className="mapa-lienzo"
+          data-ruta-evacuacion={ruta?'calculada':'direccion'}
           role="region"
           aria-label={`Mapa 3D de ${ciudades[ciudad]}`}
         >
@@ -283,8 +287,8 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               duration={2.5}
               destination={Cartesian3.fromDegrees(
                 foco.lon,
-                foco.lat - 0.07,
-                6500,
+                foco.lat - (origen&&destino ? 0.015 : 0.07),
+                origen&&destino ? Math.max(1800,distanciaHaversine(origen,destino)*3) : 6500,
               )}
               orientation={{ heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 }}
             />
@@ -305,11 +309,11 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               point={{pixelSize: r.categoria==='ayuda'?19:15, color:Color.fromCssColorString(colorReporte(r)),outlineColor:Color.WHITE,outlineWidth:r.estado==='confirmado'?3:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
               onClick={()=>{if(!marcando){setSeleccionado(r);setZona(null)}}} />)}
             {nuevo && <Entity name="Lugar seleccionado" position={Cartesian3.fromDegrees(nuevo.lon,nuevo.lat)} point={{pixelSize:20,color:Color.GOLD,outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
-            {destino && <Entity name={`Punto seguro registrado: ${destino.nombre}`} position={Cartesian3.fromDegrees(destino.lon,destino.lat)} point={{pixelSize:19,color:Color.fromCssColorString('#47795f'),outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} label={{text:destino.nombre,font:'14px sans-serif',showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
+            {destino && <Entity name={`Punto seguro registrado: ${destino.nombre}`} position={Cartesian3.fromDegrees(destino.lon,destino.lat)} point={{pixelSize:19,color:Color.fromCssColorString('#47795f'),outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} label={{text:destino.nombre,font:'14px sans-serif',pixelOffset:new Cartesian2(0,-22),heightReference:HeightReference.CLAMP_TO_GROUND,showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
             {origen && destino && <>
               <Entity name="Punto consultado" position={Cartesian3.fromDegrees(origen.lon,origen.lat)} point={{pixelSize:13,color:Color.DODGERBLUE,outlineColor:Color.WHITE,outlineWidth:2,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
-              <Entity name={AVISO_DIRECCION} polyline={{positions:Cartesian3.fromDegreesArray([origen.lon,origen.lat,destino.lon,destino.lat]),width:4,clampToGround:true,material:new PolylineDashMaterialProperty({color:Color.fromCssColorString('#bf8d3e'),dashLength:18})}} />
-              <Entity position={Cartesian3.fromDegrees((origen.lon+destino.lon)/2,(origen.lat+destino.lat)/2,30)} label={{text:`${Math.round(distanciaHaversine(origen,destino))} m en línea recta\n${AVISO_DIRECCION}`,font:'12px sans-serif',showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
+              <Entity name={ruta?'Ruta orientativa calculada':AVISO_DIRECCION} polyline={{positions:Cartesian3.fromDegreesArray(ruta? ruta.geometry.coordinates.flat():[origen.lon,origen.lat,destino.lon,destino.lat]),width:4,clampToGround:true,material:ruta?Color.fromCssColorString('#39805b'):new PolylineDashMaterialProperty({color:Color.fromCssColorString('#bf8d3e'),dashLength:18})}} />
+              <Entity position={Cartesian3.fromDegrees((origen.lon+destino.lon)/2,(origen.lat+destino.lat)/2,30)} label={{text:ruta?`${ruta.properties.distancia_m} m · Ruta orientativa, no verificada`:`${Math.round(distanciaHaversine(origen,destino))} m en línea recta\n${AVISO_DIRECCION}`,font:'12px sans-serif',pixelOffset:new Cartesian2(0,30),showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />
             </>}
             {escenario.verAgua && (
               <Entity
@@ -337,7 +341,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
             </div>
           )}
         </div>
-        {consultaCiudad && destino ? <OrientacionEvacuacion consulta={consultaCiudad}/> : <p className="mapa-nota">Consulta tu ubicación en <a href="#inicio">Mi entorno</a> para ver la orientación al punto seguro registrado más cercano.</p>}
+        {consultaCiudad && destino ? <OrientacionEvacuacion consulta={consultaCiudad} ruta={ruta} cargandoRuta={calculo.cargando}/> : <p className="mapa-nota">Consulta tu ubicación en <a href="#inicio">Mi entorno</a> para ver la orientación al punto seguro registrado más cercano.</p>}
         <Pronostico ciudadInicial={ciudad} compacto />
         <Simulador ciudad={ciudad} escenario={escenario} onCambio={setEscenario} />
       </div>

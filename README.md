@@ -55,6 +55,8 @@ Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tie
 
 - **Semáforo "¿Tu calle está en riesgo?"**: nivel, tipo de riesgo, mensaje y punto seguro más cercano, por GPS o coordenadas.
 - **Funciona sin conexión**: últimas consultas y puntos seguros guardados en el dispositivo (IndexedDB).
+- **Orientación al punto seguro** (FRONT-005): enlace a pie en Google Maps, línea punteada y aviso de obstáculos cercanos. El enlace también queda guardado sin conexión.
+- **Recorrido por calles opcional**: utiliza una red peatonal OSMnx descargada previamente y excluye obstáculos conocidos. Siempre orientativo; si falta la red o alguna fuente, conserva la dirección del nivel 1. Preparación y límites en [D17](docs/decisiones-pendientes.md#d17--recorridos-orientativos-con-grafo-peatonal-osmnx).
 - **Reporte ciudadano** con foto de la cámara, ubicación GPS, tipo de peligro y descripción.
 - **Alertas por Telegram** para el punto consultado.
 - **Cuenta de ciudadano** (entrar / crear cuenta), necesaria para reportar y suscribirse.

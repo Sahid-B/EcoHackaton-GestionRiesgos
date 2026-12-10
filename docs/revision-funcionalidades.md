@@ -12,7 +12,7 @@ datos suficientes en una ciudad.
 | [geemap](https://github.com/opengeos/geemap) | Notebook de inundaciones presente; el enlace público no se pudo recuperar durante esta revisión. La carpeta de datos procesados no contiene GeoJSON reales en esta copia. No se generaron inundaciones ficticias. |
 | [HyP3](https://github.com/ASFHyP3/hyp3-sdk), [MintPy](https://github.com/insarlab/MintPy) | Notebook InSAR presente. Requiere ejecutar el procesamiento con acceso a datos y verificar los resultados antes de publicarlos. |
 | [pysheds](https://github.com/pysheds/pysheds), [GeoPandas](https://github.com/geopandas/geopandas) | Notebook de terreno y script de carga presentes. Falta generar, revisar y cargar productos reales. Se conservó el trabajo local existente. |
-| [OSMnx](https://github.com/gboeing/osmnx) | Referencia para red vial y rutas; no hay un servicio de rutas seguras validado. Los nuevos puntos indican reportes de vías bloqueadas, no calculan desvíos ni garantizan transitabilidad. |
+| [OSMnx](https://github.com/gboeing/osmnx) | FRONT-005 añade descarga de grafos peatonales y cálculo orientativo opcional que excluye zonas rojas y bloqueos confirmados. Requiere descargar y revisar la red de cada ciudad; no garantiza transitabilidad. Sin grafo o fuentes completas, la PWA conserva dirección punteada y enlace a Google Maps. Ver D17 y API. |
 | [Ultralytics](https://github.com/ultralytics/ultralytics) | Transporte de clasificación integrado. Faltan pesos especializados y evaluación. Sin modelo los reportes permanecen pendientes. Ayuda y vías bloqueadas siempre requieren revisión aunque una foto resulte clasificable. |
 | [FastAPI](https://github.com/fastapi/fastapi), [Gateway](https://github.com/spring-cloud/spring-cloud-gateway) | Integrados. Se añadió la ruta pública de pronóstico con cobertura, vigencia y errores explícitos. El endpoint privado de simulación no se expone por el Gateway. |
 | [NetTopologySuite](https://github.com/NetTopologySuite/NetTopologySuite), [PostGIS](https://github.com/postgis/postgis) | Integrados para consultas y capas de riesgo. No se sustituyó el cálculo geoespacial por el pronóstico de una ciudad. |
@@ -45,7 +45,7 @@ inundación ni cambian el semáforo de riesgo. Ver [contrato de eventos](eventos
 
 ## Trabajo externo pendiente
 
-La IA entrenada, los productos satelitales reales y el cálculo de rutas seguras
+La IA entrenada, los productos satelitales reales y la validación de recorridos de evacuación
 no se completan instalando una biblioteca: requieren datos, ejecución y
 validación. Esta entrega añade los flujos de pronóstico y reportes ciudadanos
 sin presentar esos trabajos pendientes como terminados.

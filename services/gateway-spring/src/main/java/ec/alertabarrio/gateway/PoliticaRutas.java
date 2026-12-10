@@ -23,6 +23,7 @@ public class PoliticaRutas {
         regla(HttpMethod.POST, "/api/usuarios/auth/login", Acceso.PUBLICO),
         regla(HttpMethod.GET, "/api/usuarios/auth/yo", Acceso.USUARIO),
         regla(HttpMethod.GET, "/api/riesgo", Acceso.PUBLICO),
+        regla(HttpMethod.GET, "/api/riesgo/ruta-evacuacion", Acceso.PUBLICO),
         regla(HttpMethod.GET, "/api/riesgo/capas/{ciudad}/{tipo}", Acceso.PUBLICO),
         regla(HttpMethod.POST, "/api/riesgo/simulacion", Acceso.PUBLICO),
         regla(HttpMethod.GET, "/api/monitoreo/pronosticos/{ciudad}", Acceso.PUBLICO),

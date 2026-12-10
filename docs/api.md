@@ -497,8 +497,6 @@ Los pasos 1, 2 y 5 son los que de verdad detectan un contrato roto. Los pasos
 3 y 4 solo necesitan Python, para quien no quiera instalar dependencias.
 
 
-## Pronosticos y puntos ciudadanos
-
 ## Orientación de evacuación (FRONT-005, nivel 1)
 
 La consulta existente de riesgo conserva su contrato y el radio de 15 km del
@@ -517,8 +515,40 @@ a 300 m del segmento, incluidos extremos. Se revisan las tres capas aunque
 estén ocultas, y se informa si falla una fuente o se trunca la lista de reportes.
 La ausencia de advertencia no confirma que se pueda pasar.
 
-Las capturas en `docs/capturas/front005/` usan datos de prueba del contrato y
-un bloqueo simulado; no representan un incidente real.
+Las capturas en `docs/capturas/front005/` usan datos de prueba del contrato,
+un bloqueo simulado y cartografía esquemática de prueba; no representan un incidente real.
+
+## Ruta calculada opcional (FRONT-005, nivel 2)
+
+GET `/api/riesgo/ruta-evacuacion?lat=&lon=` se traduce a Riesgo
+`/riesgo/ruta-evacuacion`, público, solo GET. Devuelve `application/geo+json`:
+Feature con LineString `[lon,lat]`, distancia en metros, tiempo a 4,5 km/h,
+aristas excluidas, fecha de la red, metros de acceso no verificados, identificador
+del punto seguro y advertencia orientativa. La consulta de riesgo original no cambia.
+404 `sin_punto_seguro` significa que no existe destino en 15 km. 422
+`ruta_no_disponible` significa que falta grafo, recorrido o información suficiente;
+400 indica coordenadas inválidas. Todos los errores son problem+json.
+
+Riesgo obtiene las zonas rojas de PostGIS y las vías bloqueadas confirmadas de
+la proyección pública de Reportes. Si hay más de 100 registros, rechaza el cálculo
+en vez de ignorar bloqueos. No se abre al público el POST interno de `rutas-python`.
+La regla general existente del Gateway traduce la ruta y su lista de acceso
+autoriza explícitamente el nuevo GET.
+
+Preparación local (consulta [D17](decisiones-pendientes.md#d17--recorridos-orientativos-con-grafo-peatonal-osmnx)):
+
+```bash
+python -m pip install -r scripts/requirements-red-vial.txt
+python scripts/descargar_red_vial.py --ciudad san-vicente
+# Repetir por ciudad, o --ciudad todas. Revisar y renovar la instantánea.
+docker compose up -d --build rutas-python riesgo-net gateway-spring frontend
+```
+
+Los grafos se montan en solo lectura. La cobertura por defecto es de 16 km
+alrededor del centro; no implica cobertura completa de todo el cantón. Ver
+`services/rutas-python/README.md` para pruebas, límites y actualización.
+
+## Pronosticos y puntos ciudadanos
 
 - GET `/api/monitoreo/pronosticos/{ciudad}` -> Monitoreo `/pronosticos/{ciudad}`.
   Solo lectura publica; no expone `/simular`. Redis conserva los datos del monitor.

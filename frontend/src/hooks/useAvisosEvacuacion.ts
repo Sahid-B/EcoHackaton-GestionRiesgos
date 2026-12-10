@@ -8,9 +8,15 @@ export function useAvisosEvacuacion(origen: Coordenada | null, destino: Coordena
   useEffect(()=>{
     if(!origen) {setEstado({cerca:false,incompleto:true,comprobando:false});return}
     let vigente=true
+    let controlador:AbortController
     const ciudad=ciudadMasCercana(origen)
     async function revisar() {
-      const resultados=await Promise.allSettled([obtenerReportesMapa(ciudad), ...(['inundacion','socavon','deslave'] as const).map(tipo=>obtenerCapa(ciudad,tipo))])
+      controlador?.abort()
+      controlador=new AbortController()
+      const actual=controlador
+      const reloj=setTimeout(()=>actual.abort(),10000)
+      const resultados=await Promise.allSettled([obtenerReportesMapa(ciudad,actual.signal), ...(['inundacion','socavon','deslave'] as const).map(tipo=>obtenerCapa(ciudad,tipo,actual.signal))])
+      clearTimeout(reloj)
       if(!vigente) return
       const r=resultados[0]
       const reportes=r.status==='fulfilled' && 'items' in r.value ? r.value : null
@@ -20,7 +26,7 @@ export function useAvisosEvacuacion(origen: Coordenada | null, destino: Coordena
     setEstado({cerca:false,incompleto:true,comprobando:true})
     void revisar()
     const intervalo=setInterval(()=>void revisar(),60000)
-    return ()=>{vigente=false;clearInterval(intervalo)}
+    return ()=>{vigente=false;controlador?.abort();clearInterval(intervalo)}
   },[origen?.lat,origen?.lon,destino.lat,destino.lon])
   return estado
 }

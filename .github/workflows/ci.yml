@@ -63,7 +63,7 @@ jobs:
       - name: Validar el código del ejecutor de CI
         run: python -m ruff check tools/ejecutar_ci.py tools/tests --select E9,F63,F7,F82
       - name: Instalar, compilar y probar servicios Python
-        run: python tools/ejecutar_ci.py python services/ia-python services/monitoreo-python
+        run: python tools/ejecutar_ci.py python services/ia-python services/monitoreo-python services/rutas-python
 
   node:
     name: Node (Alertas) y Frontend PWA
