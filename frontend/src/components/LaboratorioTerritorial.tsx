@@ -10,6 +10,8 @@ import {
   rutasMasCercanas,
 } from '../lib/territorio-cuantico'
 import pruebasJSON from '../../../docs/evidencias/cuantico-territorio-simulador.json'
+import { AVISO_RUTA_GUARDADA, claveRuta, type NuevaRutaGuardada, type RutaGuardada } from '../lib/rutas-guardadas'
+import { Icono } from './Icono'
 import './laboratorio-territorial.css'
 
 const MapaReal = lazy(() => import('./cuantico/MapaCuanticoReal'))
@@ -45,7 +47,13 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   return d as T
 }
 
-export default function LaboratorioTerritorial() {
+export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta, rutasGuardadas = [] }: {
+  conectado?: boolean
+  alGuardarRuta?: (ruta: NuevaRutaGuardada) => Promise<void>
+  rutasGuardadas?: RutaGuardada[]
+}) {
+  const [guardandoRuta, setGuardandoRuta] = useState(false)
+  const [mensajeRuta, setMensajeRuta] = useState('')
   const [ciudadId, setCiudadId] = useState<Ciudad>('esmeraldas')
   const ciudad = catalogoTerritorial.ciudades[ciudadId]
   const [modo, setModo] = useState<'cercano' | 'cuantico'>('cercano')
@@ -93,6 +101,25 @@ export default function LaboratorioTerritorial() {
     !!resultado && resultado.origen === 'ibm_hardware' && geografico
   const completa = rutas.length === ciudad.barrios.length
   const excedidos = ocupacion.some((n, j) => n > capacidades[j])
+  const rutaElegida = rutas.find((r) => r.barrio === seleccionado)
+  const referencia: NuevaRutaGuardada | null = rutaElegida ? {
+    ciudad: ciudadId, ciudad_nombre: ciudad.nombre, version_catalogo: catalogoTerritorial.version,
+    origen: ciudad.barrios[rutaElegida.barrio], destino: ciudad.refugios[rutaElegida.refugio],
+    metodo: modo, distancia_m: rutaElegida.distancia_m, duracion_s: rutaElegida.duracion_s,
+    geometry: { type: 'LineString', coordinates: rutaElegida.geometry.coordinates.map(([lon, lat]) => [lon, lat]) },
+    fuente: rutaElegida.fuente, descargado_en: rutaElegida.descargado_en,
+  } : null
+  const yaGuardada = referencia && rutasGuardadas.some((r) => r.id === claveRuta(referencia))
+  const claveElegida = referencia ? claveRuta(referencia) : ''
+  useEffect(() => { setMensajeRuta('') }, [claveElegida, modo])
+  async function guardarReferencia() {
+    if (!referencia || !alGuardarRuta || guardandoRuta) return
+    setGuardandoRuta(true)
+    setMensajeRuta('')
+    try { await alGuardarRuta(referencia); setMensajeRuta('Ruta guardada en este dispositivo.') }
+    catch (fallo) { setMensajeRuta(fallo instanceof Error ? fallo.message : 'No pudimos guardar la ruta. Inténtalo de nuevo.') }
+    finally { setGuardandoRuta(false) }
+  }
   const lista =
     seleccionado === null
       ? rutas
@@ -279,14 +306,15 @@ export default function LaboratorioTerritorial() {
             ← AlertaBarrio
           </a>
           <p className="qt-kicker">
-            LABORATORIO / TERRITORIO + COMPUTACIÓN CUÁNTICA
+            RUTAS DE EMERGENCIA / REFERENCIAS ORIENTATIVAS
           </p>
           <h1 id="territorio-titulo">
             Tu ciudad.
             <br />
             <em>Otra perspectiva.</em>
           </h1>
-          <p>Barrios con nombre. Lugares reales. Recorridos que puedes ver.</p>
+          <p>Elige tu ciudad y un barrio. Explora el recorrido y guárdalo para tenerlo a mano.</p>
+          <p className="qt-aviso-intro">{AVISO_RUTA_GUARDADA}</p>
         </div>
         <button className="qt-proyectar" onClick={() => setPresentacion(true)}>
           Ver en grande <span>↗</span>
@@ -373,7 +401,7 @@ export default function LaboratorioTerritorial() {
                 </div>
               }
             >
-              <MapaReal
+              {conectado ? <MapaReal
                 ciudad={ciudad}
                 rutas={rutas}
                 seleccionado={seleccionado}
@@ -381,7 +409,7 @@ export default function LaboratorioTerritorial() {
                 movimiento={!reducir && animacion}
                 encuadre={encuadre}
                 alElegirBarrio={setSeleccionado}
-              />
+              /> : <div className="qt-cargando-mapa" role="status">El mapa 3D necesita conexión. Puedes elegir un barrio en la lista y guardar su recorrido de referencia.</div>}
             </Suspense>
             <div className="qt-localidad">
               <span>ECUADOR / {ciudad.provincia}</span>
@@ -506,6 +534,17 @@ export default function LaboratorioTerritorial() {
                   </button>
                 )
               })}
+            </div>
+            <div className="qt-guardar-referencia">
+              <span className="qt-kicker">TU RECORRIDO, A MANO</span>
+              <p>{referencia ? <><strong>{referencia.origen.nombre}</strong> → {referencia.destino.nombre}</> : 'Selecciona un barrio en la lista o en el mapa para guardar su recorrido.'}</p>
+              <button className="qt-guardar-ruta" disabled={!referencia || !alGuardarRuta || guardandoRuta || !!yaGuardada} onClick={() => void guardarReferencia()}>
+                <Icono nombre={yaGuardada ? 'check' : 'guardado'} size={18} />
+                {guardandoRuta ? 'Guardando…' : yaGuardada ? 'Ruta ya guardada' : 'Guardar ruta de referencia'}
+              </button>
+              <div role="status" className="qt-guardar-estado">{mensajeRuta}</div>
+              <a href="#guardados">Ver rutas en Guardados →</a>
+              <small>Solo en este dispositivo. El trazado guardado puede quedar desactualizado.</small>
             </div>
             <div className="qt-ocupacion" aria-label="Plazas del ensayo">
               <span>PLAZAS SUPUESTAS · NO ES DISPONIBILIDAD REAL</span>

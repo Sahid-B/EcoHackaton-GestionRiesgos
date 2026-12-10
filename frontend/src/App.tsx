@@ -14,6 +14,8 @@ import { Reporte } from './components/Reporte'
 import { Suscripcion } from './components/Suscripcion'
 import { usePwa } from './hooks/usePwa'
 import { useRiesgo } from './hooks/useRiesgo'
+import { useRutasGuardadas } from './hooks/useRutasGuardadas'
+import { RutaGuardada } from './components/RutaGuardada'
 import {
   cerrarSesion,
   centrosCiudades,
@@ -31,7 +33,7 @@ import { ciudades, formatearFecha } from './lib/riesgo'
 
 // Cesium pesa varios MB: se descarga solo al abrir el mapa y queda fuera del precache offline.
 const Mapa3D = lazy(() => import('./components/Mapa3D'))
-const LaboratorioCuantico = lazy(() => import('./components/LaboratorioTerritorial'))
+const RutasEmergencia = lazy(() => import('./components/LaboratorioTerritorial'))
 
 class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }
@@ -51,7 +53,8 @@ class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> 
 }
 
 const vistas: Record<string, string> = {
-  '#laboratorio': 'Laboratorio cuántico',
+  '#laboratorio': 'Rutas de emergencia',
+  '#rutas': 'Rutas de emergencia',
   '#inicio': 'Mi entorno',
   '#mapa': 'Mapa 3D',
   '#reportar': 'Reportar un peligro',
@@ -71,6 +74,7 @@ const niveles = {
 export function App() {
   const pwa = usePwa()
   const riesgo = useRiesgo()
+  const rutasGuardadas = useRutasGuardadas()
   const instalarDialogo = useRef<HTMLDialogElement>(null)
   const borrarDialogo = useRef<HTMLDialogElement>(null)
   const alertasDialogo = useRef<HTMLDialogElement>(null)
@@ -166,6 +170,9 @@ export function App() {
       >
         <Icono nombre="mapa" />
         <span>Mapa 3D</span>
+      </a>
+      <a href="#rutas" aria-current={seccion === '#rutas' || seccion === '#laboratorio' ? 'location' : undefined}>
+        <Icono nombre="ruta" /><span>Rutas de emergencia</span>
       </a>
       <a
         href="#reportar"
@@ -668,11 +675,11 @@ export function App() {
               <div>
                 <p className="etiqueta">PARA TENER A MANO</p>
                 <h1 id="guardados-titulo" className="titulo-vista">
-                  Puntos seguros guardados
-                  <span className="contador">{puntos.length}</span>
+                  Tus referencias guardadas
+                  <span className="contador">{puntos.length + rutasGuardadas.rutas.length}</span>
                 </h1>
               </div>
-              {riesgo.consultas.length > 0 && (
+              {(riesgo.consultas.length > 0 || rutasGuardadas.rutas.length > 0) && (
                 <button
                   className="enlace borrar"
                   onClick={() => borrarDialogo.current?.showModal()}
@@ -682,6 +689,16 @@ export function App() {
                 </button>
               )}
             </div>
+            <h2>Rutas de emergencia de referencia <span className="contador">{rutasGuardadas.rutas.length}</span></h2>
+            <p className="subtle descripcion-guardados">Recorridos orientativos guardados en este dispositivo. Puedes consultar el trazado sin conexión; no confirma riesgos, cierres ni disponibilidad del destino.</p>
+            {rutasGuardadas.error && <p className="error-mensaje" role="alert">{rutasGuardadas.error}</p>}
+            {rutasGuardadas.cargando ? <p role="status">Leyendo rutas guardadas…</p> : rutasGuardadas.rutas.length ? <div className="puntos-grid rutas-guardadas-grid">
+              {rutasGuardadas.rutas.map((ruta) => <RutaGuardada key={ruta.id} ruta={ruta} alEliminar={() => { void rutasGuardadas.eliminar(ruta.id).catch(() => {}) }} />)}
+            </div> : <div className="tarjeta guardados-vacio"><span className="icono-cuadro"><Icono nombre="ruta" /></span><div>
+              <h3>Ten tus recorridos de referencia a mano.</h3><p>En Rutas de emergencia, elige una ciudad y un barrio y pulsa «Guardar ruta de referencia».</p>
+              <a className="enlace" href="#rutas">Explorar rutas de emergencia →</a>
+            </div></div>}
+            <h2 className="guardados-subtitulo">Puntos seguros guardados <span className="contador">{puntos.length}</span></h2>
             {puntos.length ? (
               <>
                 <p className="subtle descripcion-guardados">
@@ -791,12 +808,12 @@ export function App() {
               </article>
             </div>
           </section>
-          {seccion === '#laboratorio' && <Suspense fallback={<p role="status">Abriendo laboratorio…</p>}><LaboratorioCuantico /></Suspense>}
+          {(seccion === '#rutas' || seccion === '#laboratorio') && <Suspense fallback={<p role="status">Abriendo rutas de emergencia…</p>}><RutasEmergencia conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
           <footer className="pie">
             <span>
               AlertaBarrio <strong>EC</strong>
             </span>
-            <a href="#laboratorio">Laboratorio cuántico · Experimental</a>
+            <a href="#rutas">Rutas de emergencia · Orientativas</a>
             <span>Información cercana. Comunidades más preparadas.</span>
           </footer>
         </main>
@@ -870,7 +887,7 @@ export function App() {
         <p className="etiqueta">TUS DATOS EN ESTE DISPOSITIVO</p>
         <h2 id="borrar-titulo">¿Eliminar lo guardado?</h2>
         <p>
-          Se eliminarán las consultas y los puntos seguros guardados aquí.
+          Se eliminarán las consultas, los puntos seguros y las rutas de referencia guardados aquí.
           Necesitarás conexión para volver a consultarlos.
         </p>
         <div className="dialogo-acciones">
@@ -883,7 +900,7 @@ export function App() {
           <button
             className="boton boton-principal"
             onClick={() =>
-              void riesgo.borrar().then(() => borrarDialogo.current?.close())
+              void rutasGuardadas.borrar().then(() => riesgo.borrar()).then(() => borrarDialogo.current?.close()).catch(() => borrarDialogo.current?.close())
             }
           >
             Eliminar datos

@@ -1929,3 +1929,21 @@ dialog > .boton {
   .barrio-nivel { transition: none; }
   .barrio-nubes { transition: opacity 150ms var(--ease-out); }
 }
+/* Recorridos de referencia disponibles también sin conexión. */
+.guardados-subtitulo { margin-top: 36px; }
+.rutas-guardadas-grid { margin: 22px 0 32px; }
+.ruta-guardada { padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ruta-guardada-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ruta-guardada h3 { font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.ruta-guardada-trazado { width: 100%; height: 180px; background: #eef2e8; color: #2e6651; border-radius: 12px; }
+.ruta-guardada small, .ruta-guardada details { font-size: 12px; color: #5c7165; line-height: 1.6; }
+.ruta-guardada-aviso { padding: 12px; border: 1px solid #e2c999; border-radius: 9px; background: #fbf4e7; font-size: 12px; line-height: 1.65; }
+.ruta-guardada-medidas { font-size: 12px; }
+.ruta-guardada-medidas strong { font-size: 21px; margin-right: 6px; }
+.ruta-guardada .boton { margin-top: auto; }
+@media (max-width: 900px) {
+  .navegacion-movil { justify-content: flex-start; overflow-x: auto; gap: 4px; }
+  .navegacion-movil a { flex: 0 0 auto; min-width: 62px; padding-inline: 7px; }
+  .contenido { padding-bottom: 104px; }
+}
+.ruta-guardada .boton-icono { min-width: 44px; min-height: 44px; }

@@ -972,3 +972,11 @@
     transition: none !important;
   }
 }
+.qt-intro .qt-aviso-intro { max-width: 640px; font-size: 12px; line-height: 1.7; color: #687d69; margin-top: 12px; }
+.qt-guardar-referencia { padding: 16px; margin-top: 14px; border: 1px solid #739b7166; border-radius: 12px; background: #183e3b; display: grid; gap: 10px; }
+.qt-guardar-referencia p { color: #e4efdf; font-size: 12px; line-height: 1.6; }
+.qt-guardar-ruta { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #b4dd97; border-radius: 8px; background: #c7edae; color: #183b33; font-size: 12px; padding: 10px; }
+.qt-guardar-ruta:disabled { opacity: .65; cursor: default; }
+.qt-guardar-referencia a { color: #c7edae; font-size: 12px; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
+.qt-guardar-referencia small, .qt-guardar-estado { color: #bacdc1; font-size: 11px; line-height: 1.6; }
+.qt-guardar-estado:empty { display: none; }
