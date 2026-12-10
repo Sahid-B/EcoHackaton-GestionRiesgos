@@ -5,6 +5,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
 COPY frontend/src src
 COPY frontend/public public
+# Evidencias publicas importadas por los componentes del laboratorio.
+COPY docs/evidencias/cuantico-ibm.json docs/evidencias/cuantico-territorio-simulador.json /build/docs/evidencias/
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=${VITE_API_URL}
 # Token público de Cesium ion (queda en el bundle): vacío = mapa sin terreno ni edificios.

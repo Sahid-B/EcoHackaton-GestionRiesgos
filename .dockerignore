@@ -24,8 +24,14 @@
 # Datos pesados y notebooks
 data
 
-# Documentacion
+# Documentacion: incluir solo las evidencias que importa la PWA.
 docs
+!docs/
+docs/**
+!docs/evidencias/
+docs/evidencias/**
+!docs/evidencias/cuantico-ibm.json
+!docs/evidencias/cuantico-territorio-simulador.json
 *.md
 
 # Stubs se generan con las dependencias del contenedor
