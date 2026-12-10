@@ -566,3 +566,15 @@ La interfaz permite marcar el terreno y trasladar las coordenadas al formulario.
 El punto solo se publica tras enviar el formulario y guardarse en MongoDB. La lista
 se actualiza por ciudad y cada minuto mientras el mapa esta abierto. Una solicitud
 de ayuda no confirma un despacho de equipos.
+# Laboratorio cuántico experimental (IA-002)
+
+La extensión opcional usa `/laboratorio-api` en el mismo gateway, separado de
+`/api`. Su contrato está en
+[`laboratorio-cuantico-openapi.json`](laboratorio-cuantico-openapi.json), generado
+desde FastAPI y verificado en las pruebas. Solo se exponen salud, simulación,
+envío y consulta de trabajos. Las rutas del producto mantienen su contrato y JWT.
+
+El envío requiere `X-Cuantico-Operador` (clave privada del laboratorio) y
+`X-Solicitud-Id` (UUID de idempotencia), conservados por el gateway. La API key de
+IBM permanece en el servidor. Simulación y consulta no consumen QPU.
+Arranque y límites: [`laboratorio-cuantico.md`](laboratorio-cuantico.md).

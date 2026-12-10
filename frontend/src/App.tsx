@@ -31,6 +31,7 @@ import { ciudades, formatearFecha } from './lib/riesgo'
 
 // Cesium pesa varios MB: se descarga solo al abrir el mapa y queda fuera del precache offline.
 const Mapa3D = lazy(() => import('./components/Mapa3D'))
+const LaboratorioCuantico = lazy(() => import('./components/LaboratorioTerritorial'))
 
 class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }
@@ -50,6 +51,7 @@ class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> 
 }
 
 const vistas: Record<string, string> = {
+  '#laboratorio': 'Laboratorio cuántico',
   '#inicio': 'Mi entorno',
   '#mapa': 'Mapa 3D',
   '#reportar': 'Reportar un peligro',
@@ -789,10 +791,12 @@ export function App() {
               </article>
             </div>
           </section>
+          {seccion === '#laboratorio' && <Suspense fallback={<p role="status">Abriendo laboratorio…</p>}><LaboratorioCuantico /></Suspense>}
           <footer className="pie">
             <span>
               AlertaBarrio <strong>EC</strong>
             </span>
+            <a href="#laboratorio">Laboratorio cuántico · Experimental</a>
             <span>Información cercana. Comunidades más preparadas.</span>
           </footer>
         </main>

@@ -59,11 +59,11 @@ jobs:
       - name: Probar el ejecutor de CI y la propagación de fallos
         run: python -m unittest discover -s tools/tests -v
       - name: Instalar herramientas de validación
-        run: python -m pip install ruff pytest
+        run: python -m pip install ruff pytest httpx
       - name: Validar el código del ejecutor de CI
         run: python -m ruff check tools/ejecutar_ci.py tools/tests --select E9,F63,F7,F82
       - name: Instalar, compilar y probar servicios Python
-        run: python tools/ejecutar_ci.py python services/ia-python services/monitoreo-python services/rutas-python
+        run: python tools/ejecutar_ci.py python services/ia-python services/monitoreo-python services/rutas-python services/cuantico-python
 
   node:
     name: Node (Alertas) y Frontend PWA

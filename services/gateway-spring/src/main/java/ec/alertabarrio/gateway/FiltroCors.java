@@ -32,7 +32,7 @@ public class FiltroCors implements WebFilter, Ordered {
         }
         config.setAllowedOrigins(propiedades.getCorsOrigenes());
         config.setAllowedMethods(List.of("GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Correlacion-Id"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Correlacion-Id", "X-Solicitud-Id", "X-Cuantico-Operador"));
         config.setExposedHeaders(List.of("Location", "X-Correlacion-Id"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);

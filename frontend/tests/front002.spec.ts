@@ -38,7 +38,7 @@ test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async (
 
   // Una capa que falla lo dice sin romper el mapa.
   await seccion.getByRole('checkbox', { name: 'Socavón o hundimiento' }).check()
-  await expect(seccion.getByText('El servicio solicitado no está disponible.')).toBeVisible()
+  await expect(seccion.getByText('El servicio solicitado no está disponible.', { exact: true })).toBeVisible()
 
   await seccion.getByRole('button', { name: 'Esmeraldas' }).click()
   await expect(seccion.getByRole('button', { name: 'Esmeraldas' })).toHaveAttribute(

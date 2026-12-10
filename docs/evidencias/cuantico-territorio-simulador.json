@@ -1,0 +1,677 @@
+{
+  "guayaquil": {
+    "escenario": {
+      "capacidad_a": 60,
+      "capacidad_b": 60,
+      "ciudad": "guayaquil"
+    },
+    "datos": {
+      "barrios": [
+        "El Cisne II · sector del centro de salud",
+        "Fertisa",
+        "Isla Trinitaria"
+      ],
+      "refugios": [
+        "Cisne II · parque recreacional",
+        "CAMI Fertisa"
+      ],
+      "personas": [
+        40,
+        35,
+        25
+      ],
+      "distancias_m": [
+        [
+          380,
+          5370
+        ],
+        [
+          5861,
+          591
+        ],
+        [
+          5146,
+          3644
+        ]
+      ],
+      "ciudad": "guayaquil",
+      "version_catalogo": "territorio-v1",
+      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
+      "rutas_de_referencia": true
+    },
+    "qubits": 3,
+    "repeticiones_qaoa": 1,
+    "clasica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 126985,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "El Cisne II · sector del centro de salud",
+          "personas": 40,
+          "refugio": "Cisne II · parque recreacional",
+          "distancia_m": 380
+        },
+        {
+          "barrio": "Fertisa",
+          "personas": 35,
+          "refugio": "CAMI Fertisa",
+          "distancia_m": 591
+        },
+        {
+          "barrio": "Isla Trinitaria",
+          "personas": 25,
+          "refugio": "CAMI Fertisa",
+          "distancia_m": 3644
+        }
+      ]
+    },
+    "tiempo_clasico_s": 0.00024510000002919696,
+    "tiempo_preparacion_s": 1.203426899999613,
+    "parametros": [
+      1.2438479454017604,
+      1.5844614150733634
+    ],
+    "orden_parametros": [
+      "β[0]",
+      "γ[0]"
+    ],
+    "sintetico": true,
+    "geografia_real": true,
+    "personas_y_capacidades_son_supuestos": true,
+    "ventaja_cuantica_demostrada": false,
+    "conteos": {
+      "001": 208,
+      "101": 195,
+      "011": 88,
+      "010": 178,
+      "110": 249,
+      "100": 103,
+      "111": 3
+    },
+    "mediciones": 1024,
+    "fraccion_factible": 0.4462890625,
+    "cuantica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 126985,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "El Cisne II · sector del centro de salud",
+          "personas": 40,
+          "refugio": "Cisne II · parque recreacional",
+          "distancia_m": 380
+        },
+        {
+          "barrio": "Fertisa",
+          "personas": 35,
+          "refugio": "CAMI Fertisa",
+          "distancia_m": 591
+        },
+        {
+          "barrio": "Isla Trinitaria",
+          "personas": 25,
+          "refugio": "CAMI Fertisa",
+          "distancia_m": 3644
+        }
+      ],
+      "mediciones": 249
+    },
+    "brecha_porcentaje": 0.0,
+    "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
+    "origen": "simulador_local",
+    "backend": "StatevectorSampler",
+    "tiempo_muestreo_s": 0.06104600000071514
+  },
+  "santo-domingo": {
+    "escenario": {
+      "capacidad_a": 60,
+      "capacidad_b": 60,
+      "ciudad": "santo-domingo"
+    },
+    "datos": {
+      "barrios": [
+        "Zaracay",
+        "Cooperativa Banco de Fomento",
+        "Chigüilpe"
+      ],
+      "refugios": [
+        "Coliseo Tsáchila",
+        "Unidad Educativa Kasama"
+      ],
+      "personas": [
+        40,
+        35,
+        25
+      ],
+      "distancias_m": [
+        [
+          1963,
+          2546
+        ],
+        [
+          293,
+          887
+        ],
+        [
+          3168,
+          3221
+        ]
+      ],
+      "ciudad": "santo-domingo",
+      "version_catalogo": "territorio-v1",
+      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
+      "rutas_de_referencia": true
+    },
+    "qubits": 3,
+    "repeticiones_qaoa": 1,
+    "clasica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 190090,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "Zaracay",
+          "personas": 40,
+          "refugio": "Coliseo Tsáchila",
+          "distancia_m": 1963
+        },
+        {
+          "barrio": "Cooperativa Banco de Fomento",
+          "personas": 35,
+          "refugio": "Unidad Educativa Kasama",
+          "distancia_m": 887
+        },
+        {
+          "barrio": "Chigüilpe",
+          "personas": 25,
+          "refugio": "Unidad Educativa Kasama",
+          "distancia_m": 3221
+        }
+      ]
+    },
+    "tiempo_clasico_s": 0.0004968000012013363,
+    "tiempo_preparacion_s": 1.3326099999994767,
+    "parametros": [
+      1.243798694758009,
+      1.600201854945995
+    ],
+    "orden_parametros": [
+      "β[0]",
+      "γ[0]"
+    ],
+    "sintetico": true,
+    "geografia_real": true,
+    "personas_y_capacidades_son_supuestos": true,
+    "ventaja_cuantica_demostrada": false,
+    "conteos": {
+      "001": 205,
+      "101": 195,
+      "011": 88,
+      "010": 180,
+      "110": 250,
+      "100": 103,
+      "111": 3
+    },
+    "mediciones": 1024,
+    "fraccion_factible": 0.4443359375,
+    "cuantica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 190090,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "Zaracay",
+          "personas": 40,
+          "refugio": "Coliseo Tsáchila",
+          "distancia_m": 1963
+        },
+        {
+          "barrio": "Cooperativa Banco de Fomento",
+          "personas": 35,
+          "refugio": "Unidad Educativa Kasama",
+          "distancia_m": 887
+        },
+        {
+          "barrio": "Chigüilpe",
+          "personas": 25,
+          "refugio": "Unidad Educativa Kasama",
+          "distancia_m": 3221
+        }
+      ],
+      "mediciones": 250
+    },
+    "brecha_porcentaje": 0.0,
+    "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
+    "origen": "simulador_local",
+    "backend": "StatevectorSampler",
+    "tiempo_muestreo_s": 0.01679610000064713
+  },
+  "esmeraldas": {
+    "escenario": {
+      "capacidad_a": 60,
+      "capacidad_b": 60,
+      "ciudad": "esmeraldas"
+    },
+    "datos": {
+      "barrios": [
+        "Las Palmas",
+        "5 de Junio",
+        "Propicia 3"
+      ],
+      "refugios": [
+        "Unidad Educativa Margarita Cortés",
+        "Ex Escuela Guillermina Díaz de Plaza"
+      ],
+      "personas": [
+        40,
+        35,
+        25
+      ],
+      "distancias_m": [
+        [
+          3306,
+          4141
+        ],
+        [
+          1553,
+          2503
+        ],
+        [
+          5357,
+          5717
+        ]
+      ],
+      "ciudad": "esmeraldas",
+      "version_catalogo": "territorio-v1",
+      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
+      "rutas_de_referencia": true
+    },
+    "qubits": 3,
+    "repeticiones_qaoa": 1,
+    "clasica": {
+      "bits": "001",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 353920,
+      "ocupacion": [
+        60,
+        40
+      ],
+      "asignacion": [
+        {
+          "barrio": "Las Palmas",
+          "personas": 40,
+          "refugio": "Ex Escuela Guillermina Díaz de Plaza",
+          "distancia_m": 4141
+        },
+        {
+          "barrio": "5 de Junio",
+          "personas": 35,
+          "refugio": "Unidad Educativa Margarita Cortés",
+          "distancia_m": 1553
+        },
+        {
+          "barrio": "Propicia 3",
+          "personas": 25,
+          "refugio": "Unidad Educativa Margarita Cortés",
+          "distancia_m": 5357
+        }
+      ]
+    },
+    "tiempo_clasico_s": 0.0003355000008014031,
+    "tiempo_preparacion_s": 1.03378739999971,
+    "parametros": [
+      1.2453162808181133,
+      1.621495626997648
+    ],
+    "orden_parametros": [
+      "β[0]",
+      "γ[0]"
+    ],
+    "sintetico": true,
+    "geografia_real": true,
+    "personas_y_capacidades_son_supuestos": true,
+    "ventaja_cuantica_demostrada": false,
+    "conteos": {
+      "001": 206,
+      "101": 198,
+      "011": 88,
+      "010": 179,
+      "110": 249,
+      "100": 100,
+      "111": 4
+    },
+    "mediciones": 1024,
+    "fraccion_factible": 0.4443359375,
+    "cuantica": {
+      "bits": "001",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 353920,
+      "ocupacion": [
+        60,
+        40
+      ],
+      "asignacion": [
+        {
+          "barrio": "Las Palmas",
+          "personas": 40,
+          "refugio": "Ex Escuela Guillermina Díaz de Plaza",
+          "distancia_m": 4141
+        },
+        {
+          "barrio": "5 de Junio",
+          "personas": 35,
+          "refugio": "Unidad Educativa Margarita Cortés",
+          "distancia_m": 1553
+        },
+        {
+          "barrio": "Propicia 3",
+          "personas": 25,
+          "refugio": "Unidad Educativa Margarita Cortés",
+          "distancia_m": 5357
+        }
+      ],
+      "mediciones": 206
+    },
+    "brecha_porcentaje": 0.0,
+    "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
+    "origen": "simulador_local",
+    "backend": "StatevectorSampler",
+    "tiempo_muestreo_s": 0.01425089999975171
+  },
+  "san-vicente": {
+    "escenario": {
+      "capacidad_a": 60,
+      "capacidad_b": 60,
+      "ciudad": "san-vicente"
+    },
+    "datos": {
+      "barrios": [
+        "Barrio Santa Martha",
+        "Los Perales · sector del aeropuerto",
+        "San Vicente · centro"
+      ],
+      "refugios": [
+        "Estadio Liga Cantonal de San Vicente",
+        "Mercado de San Vicente · punto OSM"
+      ],
+      "personas": [
+        40,
+        35,
+        25
+      ],
+      "distancias_m": [
+        [
+          2038,
+          581
+        ],
+        [
+          2640,
+          1184
+        ],
+        [
+          1425,
+          700
+        ]
+      ],
+      "ciudad": "san-vicente",
+      "version_catalogo": "territorio-v1",
+      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
+      "rutas_de_referencia": true
+    },
+    "qubits": 3,
+    "repeticiones_qaoa": 1,
+    "clasica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 140460,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "Barrio Santa Martha",
+          "personas": 40,
+          "refugio": "Estadio Liga Cantonal de San Vicente",
+          "distancia_m": 2038
+        },
+        {
+          "barrio": "Los Perales · sector del aeropuerto",
+          "personas": 35,
+          "refugio": "Mercado de San Vicente · punto OSM",
+          "distancia_m": 1184
+        },
+        {
+          "barrio": "San Vicente · centro",
+          "personas": 25,
+          "refugio": "Mercado de San Vicente · punto OSM",
+          "distancia_m": 700
+        }
+      ]
+    },
+    "tiempo_clasico_s": 0.0001993000005313661,
+    "tiempo_preparacion_s": 1.1044550000005984,
+    "parametros": [
+      1.2437052053026352,
+      1.5964227891543556
+    ],
+    "orden_parametros": [
+      "β[0]",
+      "γ[0]"
+    ],
+    "sintetico": true,
+    "geografia_real": true,
+    "personas_y_capacidades_son_supuestos": true,
+    "ventaja_cuantica_demostrada": false,
+    "conteos": {
+      "001": 208,
+      "101": 193,
+      "011": 87,
+      "010": 179,
+      "110": 249,
+      "100": 105,
+      "111": 3
+    },
+    "mediciones": 1024,
+    "fraccion_factible": 0.4462890625,
+    "cuantica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 140460,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "Barrio Santa Martha",
+          "personas": 40,
+          "refugio": "Estadio Liga Cantonal de San Vicente",
+          "distancia_m": 2038
+        },
+        {
+          "barrio": "Los Perales · sector del aeropuerto",
+          "personas": 35,
+          "refugio": "Mercado de San Vicente · punto OSM",
+          "distancia_m": 1184
+        },
+        {
+          "barrio": "San Vicente · centro",
+          "personas": 25,
+          "refugio": "Mercado de San Vicente · punto OSM",
+          "distancia_m": 700
+        }
+      ],
+      "mediciones": 249
+    },
+    "brecha_porcentaje": 0.0,
+    "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
+    "origen": "simulador_local",
+    "backend": "StatevectorSampler",
+    "tiempo_muestreo_s": 0.013677099999767961
+  },
+  "babahoyo": {
+    "escenario": {
+      "capacidad_a": 60,
+      "capacidad_b": 60,
+      "ciudad": "babahoyo"
+    },
+    "datos": {
+      "barrios": [
+        "Barreiro",
+        "El Salto",
+        "El Mamey"
+      ],
+      "refugios": [
+        "Coliseo Jaime Roldós Aguilera",
+        "Unidad Educativa P. Marcos Benetazzo"
+      ],
+      "personas": [
+        40,
+        35,
+        25
+      ],
+      "distancias_m": [
+        [
+          865,
+          2021
+        ],
+        [
+          1844,
+          2853
+        ],
+        [
+          1173,
+          895
+        ]
+      ],
+      "ciudad": "babahoyo",
+      "version_catalogo": "territorio-v1",
+      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
+      "rutas_de_referencia": true
+    },
+    "qubits": 3,
+    "repeticiones_qaoa": 1,
+    "clasica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 156830,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "Barreiro",
+          "personas": 40,
+          "refugio": "Coliseo Jaime Roldós Aguilera",
+          "distancia_m": 865
+        },
+        {
+          "barrio": "El Salto",
+          "personas": 35,
+          "refugio": "Unidad Educativa P. Marcos Benetazzo",
+          "distancia_m": 2853
+        },
+        {
+          "barrio": "El Mamey",
+          "personas": 25,
+          "refugio": "Unidad Educativa P. Marcos Benetazzo",
+          "distancia_m": 895
+        }
+      ]
+    },
+    "tiempo_clasico_s": 0.00030329999935929663,
+    "tiempo_preparacion_s": 1.1490785999994841,
+    "parametros": [
+      1.241451761454804,
+      1.595225527331487
+    ],
+    "orden_parametros": [
+      "β[0]",
+      "γ[0]"
+    ],
+    "sintetico": true,
+    "geografia_real": true,
+    "personas_y_capacidades_son_supuestos": true,
+    "ventaja_cuantica_demostrada": false,
+    "conteos": {
+      "001": 206,
+      "101": 196,
+      "011": 89,
+      "010": 179,
+      "110": 250,
+      "100": 101,
+      "111": 3
+    },
+    "mediciones": 1024,
+    "fraccion_factible": 0.4453125,
+    "cuantica": {
+      "bits": "110",
+      "valida": true,
+      "exceso_personas": 0,
+      "costo_persona_m": 156830,
+      "ocupacion": [
+        40,
+        60
+      ],
+      "asignacion": [
+        {
+          "barrio": "Barreiro",
+          "personas": 40,
+          "refugio": "Coliseo Jaime Roldós Aguilera",
+          "distancia_m": 865
+        },
+        {
+          "barrio": "El Salto",
+          "personas": 35,
+          "refugio": "Unidad Educativa P. Marcos Benetazzo",
+          "distancia_m": 2853
+        },
+        {
+          "barrio": "El Mamey",
+          "personas": 25,
+          "refugio": "Unidad Educativa P. Marcos Benetazzo",
+          "distancia_m": 895
+        }
+      ],
+      "mediciones": 250
+    },
+    "brecha_porcentaje": 0.0,
+    "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
+    "origen": "simulador_local",
+    "backend": "StatevectorSampler",
+    "tiempo_muestreo_s": 0.015504999999393476
+  }
+}
