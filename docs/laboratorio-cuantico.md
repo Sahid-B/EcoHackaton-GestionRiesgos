@@ -1,51 +1,56 @@
 # Computación cuántica en AlertaBarrio: alcance y presentación
 
-El laboratorio investiga una asignación pequeña de barrios a refugios con
-capacidades limitadas. Usa datos sintéticos y funciona por separado de las
-consultas de riesgo y de las alertas. Acceso: enlace **Laboratorio cuántico** en
-el pie de la PWA, o `/#laboratorio`.
+El laboratorio compara un reparto pequeño de grupos a lugares de acogida. El
+panel principal ahora usa geografía real de las cinco ciudades y recorridos
+peatonales sobre calles. Las personas (40, 35 y 25) y las plazas siguen siendo
+supuestos académicos. Funciona separado de las consultas de riesgo y las alertas.
+Acceso: enlace **Laboratorio cuántico** en el pie de la PWA o `/#laboratorio`.
 
-## Demostración sugerida
+## Demostración sugerida con el mapa satelital
 
-El panel público presenta una ciudad ilustrada con recorridos animados. **Ver la
-demostración** cuenta el reto, muestra ocho posibles repartos y termina en la
-mejor muestra válida de la ejecución real guardada. **Mostrar la prueba de IBM**
-lleva directamente al resultado. Ninguno de esos botones envía circuitos ni
-consume cupo. Funciona con la evidencia incluida aunque el servicio esté apagado.
-**Ver en grande** abre un modo presentación con la escena ampliada, útil para
-proyectar; se sale con **Cerrar** o con la tecla **Escape**.
+1. Abrir **Ver en grande**. La vista inicial es Esmeraldas: Las Palmas, 5 de
+   Junio y Propicia 3, con polígonos barriales de la SNGR.
+2. En **Más cercano**, los tres grupos eligen el sitio con menor distancia de
+   red entre los dos catalogados. En este ensayo, todos llegan a la Unidad
+   Educativa Margarita Cortés: 100 participantes para 60 plazas supuestas.
+3. Pulsar **Reparto cuántico**. La simulación QAOA guardada asigna Las Palmas
+   a la Ex Escuela Guillermina Díaz de Plaza; los otros dos grupos permanecen
+   en Margarita Cortés. El mapa cambia el recorrido por calles y las barras
+   reflejan 40/60 y 60/60. No se envía un trabajo nuevo a IBM.
+4. Pulsar un barrio para acercarse a su recorrido. Alternar **Satélite / Calles**,
+   pausar el marcador animado o cambiar entre las cinco ciudades. Los nombres,
+   destinos, geometrías y distancias cambian con la ciudad.
+5. Explicar: «Usamos territorio y calles reales para ensayar cómo repartir grupos
+   cuando las plazas son limitadas. Comparamos un circuito cuántico simulado con
+   el cálculo clásico. El mapa permite ver qué cambia; no es un plan de evacuación
+   verificado ni demuestra que la computación cuántica sea superior».
+6. Salir con **Cerrar** o **Escape**. En **Los lugares y sus fuentes** están los
+   registros y sus fechas. **Comprobante del cálculo** identifica el simulador,
+   la matriz de distancias, la huella del catálogo y la comparación clásica.
+7. Los controles permiten simular otras capacidades o enviar el escenario
+   geográfico a IBM con la clave del operador y confirmación. No hay envío
+   automático al abrir, cambiar de ciudad o reproducir el mapa.
 
-Las rutas dibujadas explican la asignación; no son recorridos geográficos ni una
-visualización del interior de la QPU. Con movimiento reducido, se muestra el
-resultado sin reproducir las animaciones. La comparación clásica y los límites
-del experimento siguen visibles; los conteos, identificadores y tiempos quedan
-en **Ver el comprobante del experimento**. Los formularios, las claves y los
-envíos nuevos están en **Controles para el presentador**.
+La imagen satelital de Esri World Imagery no es una captura en vivo. Los tramos
+continuos proceden de OSRM/FOSSGIS, perfil peatonal, con datos OpenStreetMap;
+los accesos al grafo son discontinuos y aproximados. No se verifican obstáculos,
+cierres actuales ni apertura de los destinos. **Más cercano** significa entre
+los dos sitios incluidos, por distancia de red; no entre todos los refugios de
+la ciudad. Personas y capacidades no representan datos operativos.
 
-1. Abrir el laboratorio y pulsar **Ver en grande**. Se inicia una historia de
-   tres pasos con la prueba guardada de capacidades 60/60.
-2. Explicar el reto visible: concentrar a las 100 personas en un refugio de 60
-   plazas no cumple la restricción. Ese reparto inicial es ilustrativo.
-3. Seguir la animación de posibilidades hasta la propuesta de la ejecución IBM:
-   A va al refugio A; B y C van al B. Las barras indican que ambos tienen espacio.
-4. Mostrar que el cálculo clásico también encuentra ese mismo mejor reparto.
-   Si preguntan por la evidencia, salir del modo presentación y abrir el
-   comprobante: backend, job ID, conteos y descarga JSON.
-5. Opcionalmente, en controles del presentador, seleccionar **Espacio amplio**
-   y comparar en simulador. Con 100/100, A y B van a A; C va a B. Así se ve cómo
-   una restricción cambia la asignación, sin solicitar otro circuito real.
-6. Una nueva ejecución IBM se envía únicamente desde los controles autorizados;
-   conservar su ID y mostrar el estado real mientras espera, sin confundirlo con
-   la reproducción guardada o con una simulación.
+Las geometrías y los resultados de simulación están incluidos para que no haya
+peticiones repetidas a los servicios de rutas durante la presentación. El
+satélite necesita conexión. Si falla el proveedor, se puede reintentar, cambiar
+a calles y consultar los lugares en la lista. Se respeta movimiento reducido.
 
-## Guion antes de disponer de hardware confirmado
+Fuentes, cobertura y límites por ciudad en
+[fuentes-laboratorio-territorial.md](fuentes-laboratorio-territorial.md).
+La [evidencia geográfica](evidencias/cuantico-territorio-simulador.json) es de
+`simulador_local`. No reutiliza los conteos del trabajo IBM original sobre nuevas
+distancias. Ese trabajo se conserva en **Prueba anterior en hardware IBM**,
+claramente identificado como ejemplo sintético, separado del mapa principal.
 
-«AlertaBarrio incluye un laboratorio académico de optimización con Qiskit.
-Comparamos un circuito QAOA simulado con el óptimo clásico de una asignación de
-barrios a refugios. La integración está preparada para enviar ese circuito a
-IBM Quantum Open Plan; todavía no presentamos una ejecución real confirmada».
-
-## Ejecución real registrada
+## Ejecución real registrada: ejemplo sintético anterior
 
 El 10 de diciembre de 2026 se completó una ejecución con las capacidades 60/60:
 

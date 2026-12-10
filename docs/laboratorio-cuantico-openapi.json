@@ -177,6 +177,24 @@
             "minimum": 0.0,
             "title": "Capacidad B",
             "default": 100
+          },
+          "ciudad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "guayaquil",
+                  "santo-domingo",
+                  "esmeraldas",
+                  "san-vicente",
+                  "babahoyo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciudad"
           }
         },
         "additionalProperties": false,

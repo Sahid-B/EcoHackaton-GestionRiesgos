@@ -1,10 +1,13 @@
 # Laboratorio cuántico · IA-002
 
-Experimento académico con tres barrios sintéticos (40, 35 y 25 personas) y dos
-refugios. Cada barrio se asigna completo a un refugio: tres variables binarias,
-tres qubits y ocho combinaciones. Se minimiza la suma de personas × distancia
-respetando las capacidades. Las distancias son inventadas para la demostración;
-no se consultan ni cambian las capas de riesgo, las rutas ni las alertas reales.
+Experimento académico con tres grupos (40, 35 y 25 participantes supuestos) y
+dos sitios. Acepta el ejemplo sintético original o una de las cinco ciudades:
+`guayaquil`, `santo-domingo`, `esmeraldas`, `san-vicente`, `babahoyo`.
+En un escenario geográfico, `catalogo_geografico.json` aporta nombres y distancias
+de recorridos peatonales OSRM/OSM. No se inventan distancias ni se aplican los
+conteos antiguos de IBM a esos recorridos. Personas y capacidades siempre son
+supuestos; no se comprueba apertura ni disponibilidad de los alojamientos.
+No cambia las capas de riesgo, las rutas ciudadanas ni las alertas.
 
 ## Qué calcula
 
@@ -38,9 +41,10 @@ configuración JWT habitual. En otra terminal: `cd frontend`, `npm ci`, `npm run
 El simulador funciona sin una cuenta IBM. Si el servicio opcional no está
 encendido, el panel informa de su indisponibilidad.
 
-La demostración visual pública incorpora una copia de la evidencia real de
-`docs/evidencias/cuantico-ibm.json`: permite reproducir la historia y ver la
-asignación guardada sin consultar este servicio ni gastar cupo IBM. Los controles
+La demostración pública usa mapas satelitales y cinco resultados geográficos de
+simulador incluidos en `docs/evidencias/cuantico-territorio-simulador.json`.
+La evidencia hardware anterior de `cuantico-ibm.json` se conserva por separado
+como ejemplo sintético. Explorar los mapas no consulta IBM ni consume cupo. Los controles
 de simulación, recuperación y nuevos envíos sí requieren el servicio encendido.
 
 ## IBM Quantum real
@@ -103,12 +107,12 @@ envío. Las operaciones ciudadanas existentes conservan su autenticación JWT.
 | Método | Ruta | Función |
 |---|---|---|
 | GET | `/laboratorio-api/salud` | Configuración disponible, sin revelar claves ni consultar IBM |
-| POST | `/laboratorio-api/simulaciones` | Capacidades A/B enteras entre 0 y 300; respuesta local |
+| POST | `/laboratorio-api/simulaciones` | Capacidades A/B enteras entre 0 y 300 y `ciudad` opcional; respuesta local |
 | POST | `/laboratorio-api/trabajos` | Igual cuerpo; `X-Cuantico-Operador: <clave operador>` y `X-Solicitud-Id: <UUID>`; devuelve 202 e ID local |
 | GET | `/laboratorio-api/trabajos/{id}` | Estado y resultado; no crea trabajos; limita consultas remotas a una cada cinco segundos |
 
 Proteger el servicio detrás de la infraestructura apropiada antes de exponerlo
-fuera del entorno de demostración local. Los datos del experimento son sintéticos.
+fuera del entorno de demostración local. Las personas y capacidades son supuestos; la procedencia geográfica se declara en cada resultado.
 El contrato experimental está en
 [`docs/laboratorio-cuantico-openapi.json`](../../docs/laboratorio-cuantico-openapi.json).
 
@@ -128,3 +132,23 @@ Open Plan configurada y queda identificada por job ID y backend.
 Referencias oficiales: [QAOA](https://quantum.cloud.ibm.com/docs/en/tutorials/quantum-approximate-optimization-algorithm),
 [planes](https://quantum.cloud.ibm.com/docs/en/ibm-quantum-platform/plans-overview),
 [selección de instancia](https://quantum.cloud.ibm.com/docs/en/api/qiskit-ibm-runtime/qiskit-runtime-service).
+
+## Escenarios geográficos y reproducibilidad
+
+Ejemplo de cuerpo: `{"ciudad":"esmeraldas","capacidad_a":60,"capacidad_b":60}`.
+Omitir `ciudad` conserva el ejemplo sintético original. El resultado incluye los
+nombres, matriz de distancias, versión y SHA-256 del catálogo. El análisis de un
+trabajo terminado usa la matriz capturada al preparar el circuito; no relee el
+catálogo actual para reinterpretar mediciones anteriores.
+
+El catálogo curado y sus fuentes se versionan dentro del paquete. Para completar
+recorridos que falten, ejecutar `python scripts/preparar_demo_territorial.py`
+desde la raíz. Respeta una consulta por segundo y reutiliza los datos existentes.
+El servicio y la PWA no consultan OSRM en cada apertura. Los accesos al grafo se
+limitan a 300 m desde el punto de sector y 150 m al sitio; se dibujan aparte.
+Tras actualizar coordenadas o recorridos, revisar las fuentes, regenerar las
+simulaciones geográficas, comprobar las huellas y reiniciar el servicio.
+
+La evidencia pública geográfica es de simulador. La QPU IBM solo se consulta al
+enviar y recuperar un trabajo autorizado. La prueba hardware original conserva
+sus distancias sintéticas y no se presenta como un resultado de estas ciudades.

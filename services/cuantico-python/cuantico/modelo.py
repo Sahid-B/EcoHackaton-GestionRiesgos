@@ -1,7 +1,11 @@
-"""Escenario sintético acotado a tres qubits; no representa una evacuación real."""
+"""Ensayo de tres grupos y dos sitios: distancias sintéticas o de calles reales.
+
+Personas y capacidades son supuestos; no representa una evacuación operativa.
+"""
 from __future__ import annotations
 
 from time import perf_counter
+from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,14 +23,26 @@ class Escenario(BaseModel):
     model_config = ConfigDict(extra="forbid")
     capacidad_a: int = Field(default=100, ge=0, le=300, strict=True)
     capacidad_b: int = Field(default=100, ge=0, le=300, strict=True)
+    ciudad: Literal['guayaquil', 'santo-domingo', 'esmeraldas', 'san-vicente', 'babahoyo'] | None = None
 
 
-def evaluar(estado: int, escenario: Escenario) -> dict:
+def datos_escenario(escenario: Escenario) -> dict:
+    if escenario.ciudad:
+        from .geografia import datos_ciudad
+        return datos_ciudad(escenario.ciudad)
+    return {'barrios': list(NOMBRES), 'personas': list(PERSONAS),
+            'distancias_m': list(DISTANCIAS), 'refugios': ['A', 'B']}
+
+
+def evaluar(estado: int, escenario: Escenario, datos: dict | None = None) -> dict:
+    datos = datos if datos is not None else datos_escenario(escenario)
+    personas, distancias, nombres = datos['personas'], datos['distancias_m'], datos['barrios']
+    refugios = datos.get('refugios', ['A', 'B'])
     # El qubit i corresponde al barrio i; 0 = refugio A, 1 = refugio B.
     destinos = [(estado >> i) & 1 for i in range(3)]
-    ocupacion = [sum(p for p, d in zip(PERSONAS, destinos) if d == r) for r in (0, 1)]
+    ocupacion = [sum(p for p, d in zip(personas, destinos) if d == r) for r in (0, 1)]
     exceso = max(0, ocupacion[0] - escenario.capacidad_a) + max(0, ocupacion[1] - escenario.capacidad_b)
-    costo = sum(p * ds[d] for p, ds, d in zip(PERSONAS, DISTANCIAS, destinos))
+    costo = sum(p * ds[d] for p, ds, d in zip(personas, distancias, destinos))
     return {
         "bits": format(estado, "03b"),
         "valida": exceso == 0,
@@ -34,15 +50,16 @@ def evaluar(estado: int, escenario: Escenario) -> dict:
         "costo_persona_m": costo,
         "ocupacion": ocupacion,
         "asignacion": [
-            {"barrio": n, "personas": p, "refugio": "AB"[d], "distancia_m": ds[d]}
-            for n, p, ds, d in zip(NOMBRES, PERSONAS, DISTANCIAS, destinos)
+            {"barrio": n, "personas": p, "refugio": refugios[d], "distancia_m": ds[d]}
+            for n, p, ds, d in zip(nombres, personas, distancias, destinos)
         ],
     }
 
 
 def preparar(escenario: Escenario):
     inicio = perf_counter()
-    candidatos = [evaluar(i, escenario) for i in range(8)]
+    datos = datos_escenario(escenario)
+    candidatos = [evaluar(i, escenario, datos) for i in range(8)]
     factibles = [c for c in candidatos if c["valida"]]
     if not factibles:
         raise ValueError("No existe una asignación válida para estas capacidades.")
@@ -51,7 +68,7 @@ def preparar(escenario: Escenario):
     # Penalización superior al costo de cualquier asignación: las inviables
     # nunca superan al óptimo factible. Es un Hamiltoniano diagonal general,
     # no un QUBO escalable: se enumeran explícitamente ocho posibilidades.
-    penalizacion = sum(p * max(ds) for p, ds in zip(PERSONAS, DISTANCIAS)) + 1
+    penalizacion = sum(p * max(ds) for p, ds in zip(datos['personas'], datos['distancias_m'])) + 1
     costos = np.array([c["costo_persona_m"] + penalizacion * c["exceso_personas"] for c in candidatos], dtype=float)
     normalizados = costos / max(costos)
     operador = SparsePauliOp.from_operator(Operator(np.diag(normalizados)))
@@ -70,7 +87,7 @@ def preparar(escenario: Escenario):
     circuito.measure_all()
     detalle = {
         "escenario": escenario.model_dump(),
-        "datos": {"barrios": list(NOMBRES), "personas": list(PERSONAS), "distancias_m": list(DISTANCIAS)},
+        "datos": datos,
         "qubits": 3,
         "repeticiones_qaoa": 1,
         "clasica": clasica,
@@ -79,6 +96,8 @@ def preparar(escenario: Escenario):
         "parametros": [float(x) for x in mejor.x],
         "orden_parametros": [str(p) for p in ansatz.parameters],
         "sintetico": True,
+        "geografia_real": escenario.ciudad is not None,
+        "personas_y_capacidades_son_supuestos": True,
         "ventaja_cuantica_demostrada": False,
     }
     return circuito, detalle
@@ -89,7 +108,8 @@ def analizar(conteos: dict[str, int], detalle: dict) -> dict:
     total = sum(conteos.values())
     if total <= 0 or any(len(b) != 3 or set(b) - {"0", "1"} or n < 0 for b, n in conteos.items()):
         raise ValueError("IBM devolvió mediciones que no corresponden a tres qubits.")
-    muestras = [{**evaluar(int(b, 2), escenario), "mediciones": int(n)} for b, n in conteos.items() if n > 0]
+    # Analizar con los datos exactos enviados, incluso si cambia el catálogo después.
+    muestras = [{**evaluar(int(b, 2), escenario, detalle.get('datos')), "mediciones": int(n)} for b, n in conteos.items() if n > 0]
     validas = [m for m in muestras if m["valida"]]
     seleccionada = min(validas, key=lambda m: (m["costo_persona_m"], -m["mediciones"], m["bits"])) if validas else None
     return {

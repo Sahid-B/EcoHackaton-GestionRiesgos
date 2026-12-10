@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // El mapa 3D solo funciona con conexión: Cesium no entra en el precache offline.
-        globIgnores: ['cesium/**', 'assets/Mapa3D-*'],
+        globIgnores: ['cesium/**', 'assets/Mapa3D-*', 'assets/MapaCuanticoReal-*', 'assets/mapa-motor-*'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/laboratorio-api(?:\/|$)/, /^\/salud(?:\/|$)/],
         cleanupOutdatedCaches: true,
@@ -73,6 +73,12 @@ export default defineConfig(({ mode }) => ({
   build: {
     // Cesium (~4,6 MB) va dentro del chunk diferido de Mapa3D: solo se descarga al abrir el mapa.
     chunkSizeWarningLimit: 5000,
+    rollupOptions: { output: { manualChunks(id) {
+      // React y el motor comparten el adaptador CommonJS. Mantenerlo pequeño y
+      // precacheable evita que el arranque offline dependa del motor cartográfico.
+      if (id.includes('commonjsHelpers') || id.includes('vite/preload-helper')) return 'runtime-comun'
+      if (id.includes('/node_modules/cesium/') || id.includes('/node_modules/@cesium/')) return 'mapa-motor'
+    } } },
   },
   server: { proxy: { '/api': 'http://127.0.0.1:8080', '/laboratorio-api': 'http://127.0.0.1:8080' } },
   preview: { proxy: { '/api': 'http://127.0.0.1:8080', '/laboratorio-api': 'http://127.0.0.1:8080' } },

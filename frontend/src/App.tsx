@@ -31,7 +31,7 @@ import { ciudades, formatearFecha } from './lib/riesgo'
 
 // Cesium pesa varios MB: se descarga solo al abrir el mapa y queda fuera del precache offline.
 const Mapa3D = lazy(() => import('./components/Mapa3D'))
-const LaboratorioCuantico = lazy(() => import('./components/LaboratorioCuantico'))
+const LaboratorioCuantico = lazy(() => import('./components/LaboratorioTerritorial'))
 
 class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }

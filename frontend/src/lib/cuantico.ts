@@ -10,7 +10,19 @@ export type SolucionCuantica = {
   asignacion: AsignacionCuantica[]
 }
 export type ResultadoCuantico = {
-  escenario: { capacidad_a: number; capacidad_b: number }
+  escenario: {
+    capacidad_a: number
+    capacidad_b: number
+    ciudad?: string | null
+  }
+  datos?: {
+    barrios: string[]
+    personas: number[]
+    distancias_m: number[][]
+    refugios?: string[]
+    version_catalogo?: string
+    sha256_catalogo?: string
+  }
   origen: 'simulador_local' | 'ibm_hardware'
   backend: string
   job_id?: string
