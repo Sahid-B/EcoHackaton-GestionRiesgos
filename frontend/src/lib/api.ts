@@ -176,6 +176,7 @@ export type DatosReporte = {
   ciudad: Ciudad
   punto: Coordenada
   descripcion: string
+  categoria?: CategoriaReporte
 }
 
 export async function enviarReporte(
@@ -188,6 +189,7 @@ export async function enviarReporte(
   const formulario = new FormData()
   formulario.append('foto', datos.foto)
   formulario.append('tipo_riesgo', datos.tipo_riesgo)
+  formulario.append('categoria', datos.categoria ?? 'peligro')
   formulario.append('ciudad', datos.ciudad)
   formulario.append('lat', String(punto.lat))
   formulario.append('lon', String(punto.lon))
@@ -282,4 +284,31 @@ export async function obtenerCapa(ciudad: Ciudad, tipo: TipoRiesgo): Promise<Cap
       headers: { Accept: 'application/geo+json, application/json' },
     }),
   )
+}
+
+
+export const categoriasReporte = { peligro: 'Peligro en la zona', via_bloqueada: 'Vía bloqueada o derrumbe en carretera', ayuda: 'Se necesita ayuda' } as const
+export type CategoriaReporte = keyof typeof categoriasReporte
+export const puntoReporteSchema = z.object({
+  reporte_id: z.string().uuid(), ciudad: ciudadSchema, tipo_riesgo: z.enum(['inundacion','socavon','deslave']),
+  categoria: z.enum(['peligro','via_bloqueada','ayuda']).default('peligro'),
+  lat: z.number().finite().min(-5.2).max(1.5), lon: z.number().finite().min(-81.2).max(-75),
+  estado: z.enum(['pendiente','confirmado']), creado_en: z.string().datetime(),
+})
+export type PuntoReporte = z.infer<typeof puntoReporteSchema>
+export async function obtenerReportesMapa(ciudad: Ciudad) {
+  return verificar(z.object({items:z.array(puntoReporteSchema), hay_mas:z.boolean()}),
+    await pedir(`/reportes/mapa?ciudad=${ciudad}`, {headers:{Accept:'application/json'}}))
+}
+export const pronosticoSchema = z.object({
+  ciudad: ciudadSchema, fuente:z.string(), medido_en:z.string().datetime(),
+  valido_hasta:z.string().datetime(), horizonte_hasta:z.string().datetime(),
+  lluvia_mm_24h:z.number().finite().nonnegative(), lluvia_pronostico_mm_24h:z.number().finite().nonnegative(),
+  umbral_mm_24h:z.number().finite().positive(), aviso_preventivo:z.boolean(), alcance:z.string(),
+})
+export type PronosticoCiudad = z.infer<typeof pronosticoSchema>
+export async function obtenerPronostico(ciudad: Ciudad) {
+  const datos = verificar(pronosticoSchema, await pedir(`/monitoreo/pronosticos/${ciudad}`, {headers:{Accept:'application/json'}}))
+  if (Date.parse(datos.valido_hasta) <= Date.now()) throw new Error('El pronóstico ya no está vigente. Intenta actualizarlo más tarde.')
+  return datos
 }

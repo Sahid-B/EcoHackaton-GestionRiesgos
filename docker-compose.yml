@@ -220,6 +220,7 @@ services:
       URL_RIESGO: ${URL_RIESGO:-http://riesgo-net:5001}
       URL_REPORTES: ${URL_REPORTES:-http://reportes-spring:8081}
       URL_ALERTAS: ${URL_ALERTAS:-http://alertas-node:3000}
+      URL_MONITOREO: ${URL_MONITOREO:-http://monitoreo-python:8001}
       CORS_ORIGENES_PERMITIDOS: ${CORS_ORIGENES_PERMITIDOS:-http://localhost:5173,http://127.0.0.1:5173}
       GATEWAY_CONEXION_TIMEOUT_MS: ${GATEWAY_CONEXION_TIMEOUT_MS:-2000}
       GATEWAY_RESPUESTA_TIMEOUT_MS: ${GATEWAY_RESPUESTA_TIMEOUT_MS:-15000}
@@ -367,6 +368,7 @@ services:
       RABBITMQ_URL: ${RABBITMQ_URL:?Ejecuta python tools/preparar_entorno.py}
       RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-alertabarrio.eventos}
       OPEN_METEO_URL: ${OPEN_METEO_URL:-https://api.open-meteo.com/v1/forecast}
+      UMBRAL_PRONOSTICO_MM_24H: ${UMBRAL_PRONOSTICO_MM_24H:-80}
       MONITOREO_CRON_MINUTOS: ${MONITOREO_CRON_MINUTOS:-60}
       MONITOREO_TOKEN_SIMULACION: ${MONITOREO_TOKEN_SIMULACION:-}
       MONITOREO_MAREAS_RUTA: /app/data/mareas.csv

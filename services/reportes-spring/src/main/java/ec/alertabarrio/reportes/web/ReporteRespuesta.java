@@ -27,7 +27,8 @@ public record ReporteRespuesta(
     String estado,
     String foto_url,
     ClasificacionRespuesta clasificacion,
-    String creado_en
+    String creado_en,
+    String categoria
 ) {
 
     @JsonPropertyOrder({"clase", "confianza", "modelo", "clasificado_en"})
@@ -54,6 +55,6 @@ public record ReporteRespuesta(
             doc.getEstado().slug(),
             SobreEvento.fotoUrl(doc, prefijoPublico),
             clasificacion,
-            Fechas.iso(doc.getCreadoEn()));
+            Fechas.iso(doc.getCreadoEn()), doc.getCategoria());
     }
 }

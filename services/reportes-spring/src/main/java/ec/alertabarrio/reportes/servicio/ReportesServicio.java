@@ -74,6 +74,7 @@ public class ReportesServicio {
         reporte.setCiudad(datos.ciudad());
         reporte.setTipoRiesgo(datos.tipoRiesgo());
         reporte.setDescripcion(datos.descripcion());
+        reporte.setCategoria(datos.categoria());
         reporte.setLat(datos.lat());
         reporte.setLon(datos.lon());
         reporte.setEstado(EstadoReporte.PENDIENTE);
@@ -95,7 +96,7 @@ public class ReportesServicio {
         DecisionConfirmacion.Decision decision = DecisionConfirmacion.evaluar(
             resultado, propiedades.getIa().getConfianzaMinima(), Fechas.ahora());
 
-        if (!decision.confirmar()) {
+        if (!decision.confirmar() || !"peligro".equals(reporte.getCategoria())) {
             reporte.setMotivoNoConfirmado(decision.motivo());
             reporte.setActualizadoEn(Fechas.ahora());
             repositorio.save(reporte);

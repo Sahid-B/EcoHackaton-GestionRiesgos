@@ -404,6 +404,11 @@ paths:
               type: object
               required: [foto, tipo_riesgo, lat, lon, ciudad]
               properties:
+                categoria:
+                  type: string
+                  enum: [peligro, via_bloqueada, ayuda]
+                  default: peligro
+                  description: Ayuda y vias bloqueadas quedan pendientes; una foto de IA no confirma su situacion.
                 foto:
                   type: string
                   format: binary
@@ -707,6 +712,51 @@ paths:
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '403': { $ref: '#/components/responses/Prohibido' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /monitoreo/pronosticos/{ciudad}:
+    get:
+      x-alcance: minimo
+      operationId: obtenerPronosticoCiudad
+      summary: Pronostico modelado de lluvia para las proximas 24 horas
+      x-ruta-interna: GET /pronosticos/{ciudad} -> monitoreo-python:8001
+      security: []
+      parameters:
+        - { name: ciudad, in: path, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+      responses:
+        '200':
+          description: Datos del centro urbano vigentes menos de tres horas. No representan el riesgo de una calle.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PronosticoCiudad' }
+        '404': { description: No hay datos guardados }
+        '422': { description: Ciudad fuera de cobertura }
+        '503': { description: Datos incompletos, vencidos o almacenamiento no disponible }
+  /reportes/mapa:
+    get:
+      x-alcance: minimo
+      operationId: listarPuntosReportados
+      summary: Hasta 100 reportes recientes para dibujar puntos en el mapa
+      x-ruta-interna: GET /reportes/mapa -> reportes-spring:8081
+      security: []
+      parameters:
+        - { name: ciudad, in: query, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+      responses:
+        '200':
+          description: Ultimos 7 dias, excluye descartados. Sin identidad del autor, texto libre ni foto.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, limite, ventana_dias, hay_mas]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PuntoReporte' }
+                  limite: { type: integer, enum: [100] }
+                  ventana_dias: { type: integer, enum: [7] }
+                  hay_mas: { type: boolean }
+        '400': { description: Falta la ciudad }
+        '422': { description: Ciudad no valida }
 
 components:
   securitySchemes:
@@ -1057,6 +1107,7 @@ components:
       type: object
       required: [reporte_id, ciudad, tipo_riesgo, lat, lon, estado, foto_url, clasificacion, creado_en]
       properties:
+        categoria: { type: string, enum: [peligro, via_bloqueada, ayuda], default: peligro }
         reporte_id: { type: string, format: uuid }
         usuario_id: { type: string, format: uuid, nullable: true }
         ciudad: { $ref: '#/components/schemas/Ciudad' }
@@ -1225,3 +1276,30 @@ components:
             properties:
               campo: { type: string, example: lat }
               mensaje: { type: string, example: Es obligatorio. }
+
+    PuntoReporte:
+      type: object
+      required: [reporte_id, ciudad, tipo_riesgo, categoria, lat, lon, estado, creado_en]
+      properties:
+        reporte_id: { type: string, format: uuid }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        tipo_riesgo: { $ref: '#/components/schemas/TipoRiesgo' }
+        categoria: { type: string, enum: [peligro, via_bloqueada, ayuda] }
+        lat: { type: number, minimum: -5.2, maximum: 1.5 }
+        lon: { type: number, minimum: -81.2, maximum: -75 }
+        estado: { type: string, enum: [pendiente, confirmado] }
+        creado_en: { type: string, format: date-time }
+    PronosticoCiudad:
+      type: object
+      required: [ciudad, fuente, medido_en, valido_hasta, horizonte_hasta, lluvia_mm_24h, lluvia_pronostico_mm_24h, umbral_mm_24h, aviso_preventivo, alcance]
+      properties:
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        fuente: { type: string, enum: [Open-Meteo] }
+        medido_en: { type: string, format: date-time }
+        valido_hasta: { type: string, format: date-time }
+        horizonte_hasta: { type: string, format: date-time }
+        lluvia_mm_24h: { type: number, minimum: 0, description: Estimacion modelada de lluvia reciente en mm }
+        lluvia_pronostico_mm_24h: { type: number, minimum: 0, description: Acumulacion prevista en las 24 horas siguientes al corte }
+        umbral_mm_24h: { type: number, minimum: 0, exclusiveMinimum: true }
+        aviso_preventivo: { type: boolean }
+        alcance: { type: string }

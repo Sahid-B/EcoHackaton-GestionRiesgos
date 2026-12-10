@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ciudadMasCercana,
+  categoriasReporte,
+  type CategoriaReporte,
   enviarReporte,
   ErrorApi,
   tiposRiesgo,
@@ -11,14 +13,17 @@ import {
   type TipoRiesgo,
 } from '../lib/api'
 import { ciudades, coordenadaSchema, type Coordenada } from '../lib/riesgo'
+import { obtenerUbicacion } from '../lib/ubicacion'
 import { Icono } from './Icono'
 
 /** Reporte ciudadano: foto de la cámara, ubicación GPS y tipo de peligro (POST /reportes). */
 export function Reporte({
   sesion,
+  puntoInicial,
   onCaducada,
 }: {
   sesion: Sesion
+  puntoInicial?: Coordenada | null
   onCaducada: () => void
 }) {
   const [foto, setFoto] = useState<File | null>(null)
@@ -26,12 +31,18 @@ export function Reporte({
   const [punto, setPunto] = useState<Coordenada | null>(null)
   const [ciudad, setCiudad] = useState<Ciudad>(sesion.usuario.ciudad)
   const [tipo, setTipo] = useState<TipoRiesgo>('inundacion')
+  const [categoria, setCategoria] = useState<CategoriaReporte>('peligro')
+  const [latManual, setLatManual] = useState('')
+  const [lonManual, setLonManual] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [localizando, setLocalizando] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [creado, setCreado] = useState<ReporteCreado | null>(null)
 
+  useEffect(()=>{
+    if(puntoInicial){setPunto(puntoInicial);setLatManual(String(puntoInicial.lat));setLonManual(String(puntoInicial.lon));setCiudad(ciudadMasCercana(puntoInicial));setCreado(null)}
+  },[puntoInicial])
   // La vista previa usa un object URL que hay que liberar.
   useEffect(() => {
     if (!foto) return setVista('')
@@ -46,44 +57,30 @@ export function Reporte({
     setFoto(problema ? null : archivo!)
   }
 
-  function localizar() {
-    setError('')
-    if (!navigator.geolocation || !window.isSecureContext) {
-      setError('La ubicación no está disponible en este navegador.')
-      return
-    }
-    setLocalizando(true)
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocalizando(false)
-        const nuevo = { lat: coords.latitude, lon: coords.longitude }
-        if (!coordenadaSchema.safeParse(nuevo).success) {
-          setError('Tu ubicación está fuera de las ciudades que cubre AlertaBarrio.')
-          return
-        }
-        setPunto(nuevo)
-        setCiudad(ciudadMasCercana(nuevo))
-      },
-      (fallo) => {
-        setLocalizando(false)
-        setError(
-          fallo.code === fallo.PERMISSION_DENIED
-            ? 'Necesitamos tu ubicación para ubicar el peligro. Actívala en el navegador.'
-            : 'No pudimos obtener tu ubicación. Inténtalo de nuevo.',
-        )
-      },
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
-    )
+  async function localizar() {
+    setError('');setLocalizando(true)
+    try {
+      const c=await obtenerUbicacion()
+      const nuevo={lat:c.latitude,lon:c.longitude}
+      if(!coordenadaSchema.safeParse(nuevo).success) throw new Error('Ubicación fuera de Ecuador continental.')
+      setPunto(nuevo);setCiudad(ciudadMasCercana(nuevo));setLatManual(String(nuevo.lat));setLonManual(String(nuevo.lon))
+    } catch(e){setError(e instanceof Error?e.message:'No se pudo obtener la ubicación.')}finally{setLocalizando(false)}
+  }
+  function aplicarCoordenadas() {
+    if(!latManual.trim() || !lonManual.trim()){setError('Completa latitud y longitud.');return}
+    const d=coordenadaSchema.safeParse({lat:Number(latManual),lon:Number(lonManual)})
+    if(!d.success){setError('Revisa las coordenadas de Ecuador continental.');return}
+    setPunto(d.data);setCiudad(ciudadMasCercana(d.data));setError('')
   }
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (!foto) return setError('Toma o elige una foto del peligro.')
-    if (!punto) return setError('Agrega tu ubicación con el botón de GPS.')
+    if (!punto) return setError('Agrega la ubicación con GPS, coordenadas o seleccionando el lugar en el mapa.')
     setEnviando(true)
     setError('')
     try {
-      setCreado(await enviarReporte(sesion, { foto, tipo_riesgo: tipo, ciudad, punto, descripcion }))
+      setCreado(await enviarReporte(sesion, { foto, tipo_riesgo: tipo, ciudad, punto, descripcion, categoria }))
       setFoto(null)
       setDescripcion('')
     } catch (fallo) {
@@ -114,6 +111,8 @@ export function Reporte({
 
   return (
     <form className="formulario formulario-reporte" onSubmit={(e) => void enviar(e)}>
+      <label>¿Qué necesitas reportar?<select value={categoria} onChange={e=>setCategoria(e.target.value as CategoriaReporte)}>{Object.entries(categoriasReporte).map(([v,n])=><option value={v} key={v}>{n}</option>)}</select></label>
+      {categoria==='ayuda' && <p className="aviso">Este reporte hace visible la necesidad de ayuda; no confirma el envío de equipos de emergencia.</p>}
       <label className="foto-campo">
         <span>Foto del peligro</span>
         {vista ? (
@@ -151,6 +150,15 @@ export function Reporte({
         </p>
       </div>
 
+      <details className="coordenadas-reporte">
+        <summary>Ubicar con coordenadas o mapa</summary>
+        <div className="grid grid-cols-2 gap-3">
+          <label>Latitud del incidente<input type="number" step="any" value={latManual} onChange={e=>setLatManual(e.target.value)} /></label>
+          <label>Longitud del incidente<input type="number" step="any" value={lonManual} onChange={e=>setLonManual(e.target.value)} /></label>
+        </div>
+        <button type="button" className="boton boton-secundario" onClick={aplicarCoordenadas}>Usar estas coordenadas</button>
+        <a href="#mapa" className="enlace">Elegir el lugar en el mapa</a>
+      </details>
       <label>
         ¿Qué tipo de peligro es?
         <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoRiesgo)}>

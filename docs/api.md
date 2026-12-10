@@ -495,3 +495,23 @@ mkdir -p gen && python -m grpc_tools.protoc -I proto \
 
 Los pasos 1, 2 y 5 son los que de verdad detectan un contrato roto. Los pasos
 3 y 4 solo necesitan Python, para quien no quiera instalar dependencias.
+
+
+## Pronosticos y puntos ciudadanos
+
+- GET `/api/monitoreo/pronosticos/{ciudad}` -> Monitoreo `/pronosticos/{ciudad}`.
+  Solo lectura publica; no expone `/simular`. Redis conserva los datos del monitor.
+  Si faltan, caducan o la ventana horaria esta incompleta se informa el error; no se
+  sustituyen por lluvia cero.
+- GET `/api/reportes/mapa?ciudad=...` -> Reportes `/reportes/mapa`. Ultimos 7 dias,
+  hasta 100 registros mas recientes, excluye descartados. Proyeccion publica sin
+  usuario, descripcion libre ni foto. Incluye categoria, tipo, coordenadas y estado.
+- POST `/api/reportes` acepta categoria opcional `peligro` (defecto), `via_bloqueada`
+  o `ayuda`. Mantiene foto, sesion y coordenadas obligatorias. Ayuda y vias bloqueadas
+  requieren revision; no se confirman automaticamente por una clasificacion de foto.
+  Los documentos anteriores se leen con categoria `peligro`.
+
+La interfaz permite marcar el terreno y trasladar las coordenadas al formulario.
+El punto solo se publica tras enviar el formulario y guardarse en MongoDB. La lista
+se actualiza por ciudad y cada minuto mientras el mapa esta abierto. Una solicitud
+de ayuda no confirma un despacho de equipos.

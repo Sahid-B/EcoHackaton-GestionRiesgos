@@ -69,6 +69,20 @@ class ReportesServicioTest {
             propiedades, json);
     }
 
+    @Test
+    void ayudaYViaBloqueadaNoSeConfirmanConSoloUnaFoto() {
+        when(ia.clasificar(any(), any(), any())).thenReturn(ResultadoIa.ok(Fixtures.respuestaConfirmable()));
+        for (String categoria : java.util.List.of("ayuda", "via_bloqueada")) {
+            var d = datos();
+            var r = servicio.crear(new DatosReporteNuevo(d.ciudad(), d.tipoRiesgo(), d.lat(), d.lon(),
+                d.descripcion(), d.usuarioId(), d.foto(), d.nombreOriginalFoto(), categoria));
+            assertThat(r.getEstado()).isEqualTo(EstadoReporte.PENDIENTE);
+            assertThat(r.getCategoria()).isEqualTo(categoria);
+            assertThat(r.getEventoPendiente()).isNull();
+        }
+        verify(publicador, never()).publicar(anyString(), anyString(), anyString(), any(), anyString());
+    }
+
     private DatosReporteNuevo datos() {
         return new DatosReporteNuevo(Ciudad.SANTO_DOMINGO, TipoRiesgo.SOCAVON,
             -0.253040, -79.175290, "Se abrio un hueco.", Fixtures.USUARIO_ID,

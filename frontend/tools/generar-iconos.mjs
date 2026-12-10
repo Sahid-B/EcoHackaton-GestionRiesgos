@@ -1,11 +1,8 @@
-// Exporta nuestro icono SVG a PNG. Los PNG se versionan; no hace falta regenerarlos al compilar.
+// Exporta el segundo logo aprobado a los iconos de instalación de la PWA.
 import { chromium } from '@playwright/test'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
-const svg = await readFile(
-  new URL('../public/icon.svg', import.meta.url),
-  'utf8',
-)
+const logo = (await readFile(new URL('../public/logo-alertabarrio.png', import.meta.url))).toString('base64')
 const carpeta = new URL('../public/icons/', import.meta.url)
 await mkdir(carpeta, { recursive: true })
 const browser = await chromium.launch({
@@ -20,9 +17,9 @@ try {
     ['apple-touch-icon', 180],
   ]) {
     const png = await page.evaluate(
-      async ({ svg, size }) => {
+      async ({ logo, size }) => {
         const image = new Image()
-        image.src = 'data:image/svg+xml;base64,' + btoa(svg)
+        image.src = 'data:image/png;base64,' + logo
         await image.decode()
         const canvas = document.createElement('canvas')
         canvas.width = size
@@ -33,7 +30,7 @@ try {
         ctx.drawImage(image, 0, 0, size, size)
         return canvas.toDataURL('image/png').split(',')[1]
       },
-      { svg, size },
+      { logo, size },
     )
     await writeFile(
       new URL(`${nombre}.png`, carpeta),

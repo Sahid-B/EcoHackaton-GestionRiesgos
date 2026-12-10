@@ -63,8 +63,11 @@ public class ReportesControlador {
             @RequestParam(value = "lat", required = false) Double lat,
             @RequestParam(value = "lon", required = false) Double lon,
             @RequestParam(value = "descripcion", required = false) String descripcion,
+            @RequestParam(value = "categoria", defaultValue = "peligro") String categoria,
             HttpServletRequest peticion) {
 
+        if (!List.of("peligro", "via_bloqueada", "ayuda").contains(categoria))
+            throw new ErrorApi(CodigoError.VALOR_NO_ACEPTABLE, "Categoría de reporte no válida.");
         DatosReporteNuevo datos = new DatosReporteNuevo(
             ValidadorDatos.ciudadObligatoria(ciudad),
             ValidadorDatos.tipoRiesgoObligatorio(tipoRiesgo),
@@ -74,7 +77,7 @@ public class ReportesControlador {
             // La identidad sale SOLO de la cabecera del Gateway, nunca del cuerpo.
             Identidad.usuarioId(peticion),
             leer(foto),
-            foto.getOriginalFilename());
+            foto.getOriginalFilename(), categoria);
 
         ValidadorDatos.coordenadas(lat, lon);
 
@@ -112,6 +115,23 @@ public class ReportesControlador {
             items.add(ReporteRespuesta.de(doc, propiedades.getPrefijoPublico()));
         }
         return new PaginaReportesRespuesta(items, resultado.pagina(), resultado.porPagina(), resultado.total());
+    }
+
+    @GetMapping("/mapa")
+    public java.util.Map<String, Object> mapa(@RequestParam("ciudad") String ciudad) {
+        var consulta = new ConsultaReportes(ValidadorDatos.ciudadObligatoria(ciudad), null, null,
+            java.time.Instant.now().minus(java.time.Duration.ofDays(7)), 1, 100);
+        var pagina = servicio.listar(consulta);
+        var puntos = pagina.items().stream()
+            .filter(d -> d.getEstado() != ec.alertabarrio.reportes.dominio.EstadoReporte.DESCARTADO)
+            .map(d -> java.util.Map.<String, Object>of(
+                "reporte_id", d.getId(), "ciudad", d.getCiudad().slug(),
+                "tipo_riesgo", d.getTipoRiesgo().slug(), "categoria", d.getCategoria(),
+                "lat", d.getLat(), "lon", d.getLon(), "estado", d.getEstado().slug(),
+                "creado_en", ec.alertabarrio.reportes.comun.Fechas.iso(d.getCreadoEn())))
+            .toList();
+        return java.util.Map.of("items", puntos, "limite", 100, "ventana_dias", 7,
+            "hay_mas", pagina.total() > 100);
     }
 
     /** GET /reportes/{reporte_id}/foto — sirve lo que `foto_url` promete. */

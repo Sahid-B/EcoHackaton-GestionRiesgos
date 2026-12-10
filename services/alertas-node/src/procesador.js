@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as esperar } from 'node:timers/promises'
-import { eventoSchema, formatearAlerta } from './contratos.js'
+import { notificacionSchema, formatearAlerta, formatearPronostico } from './contratos.js'
 import {
   AlertaExpirada,
   ErrorTelegram,
@@ -22,7 +22,7 @@ export class Procesador {
     Object.assign(this, { repo, telegram, reloj, dormir, registrar, signal })
   }
   async procesar(datos) {
-    const evento = eventoSchema.parse(datos)
+    const evento = notificacionSchema.parse(datos)
     const id = evento.evento_id
     const vence = Date.parse(evento.datos.expira_en)
     const ttl = Math.max(86400, Math.ceil((vence - this.reloj()) / 1000) + 3600)
@@ -71,7 +71,7 @@ export class Procesador {
         try {
           await this.telegram.enviar(
             candidato.chat_id,
-            formatearAlerta(evento),
+            evento.tipo === 'pronostico_lluvia' ? formatearPronostico(evento) : formatearAlerta(evento),
             {
               vence,
               antesDeEnviar: async () =>

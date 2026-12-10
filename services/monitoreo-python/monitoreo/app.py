@@ -36,6 +36,7 @@ def crear_app(servicio=None, cliente=None, programar=True):
                     "https://api.open-meteo.com/v1/forecast"), ciudad, ahora)
                 medicion = agregar_marea(medicion, os.getenv("MONITOREO_MAREAS_RUTA", "/app/data/mareas.csv"), ahora)
                 servicio.registrar(medicion, ahora)
+                servicio.registrar_pronostico(medicion, ahora)
             except Exception:
                 log.error("No se pudo actualizar %s; se conserva la medición anterior", ciudad)
         servicio.vaciar()
@@ -75,6 +76,26 @@ def crear_app(servicio=None, cliente=None, programar=True):
         if texto is None:
             raise HTTPException(404, "No hay una medición vigente")
         return json.loads(texto)
+
+    @app.get("/pronosticos/{ciudad}")
+    def pronostico(ciudad: str):
+        datos = medicion(ciudad)
+        m = Medicion.model_validate(datos)
+        ahora = datetime.now(timezone.utc)
+        if not 0 <= (ahora - m.medido_en).total_seconds() < 10800:
+            raise HTTPException(503, "El pronóstico guardado ya no está vigente")
+        if m.lluvia_pronostico_mm_24h is None:
+            raise HTTPException(503, "El proveedor no devolvió un pronóstico completo")
+        from datetime import timedelta
+        from .dominio import utc
+        umbral = numero_entorno("UMBRAL_PRONOSTICO_MM_24H", 80, ciudad)
+        return dict(ciudad=ciudad, fuente="Open-Meteo", medido_en=utc(m.medido_en),
+            valido_hasta=utc(m.medido_en + timedelta(hours=3)),
+            horizonte_hasta=utc(m.medido_en + timedelta(hours=24)),
+            lluvia_mm_24h=m.lluvia_mm_24h,
+            lluvia_pronostico_mm_24h=m.lluvia_pronostico_mm_24h,
+            umbral_mm_24h=umbral, aviso_preventivo=m.lluvia_pronostico_mm_24h >= umbral,
+            alcance="Centro urbano; no equivale al riesgo de una calle")
 
     @app.post("/simular", status_code=202)
     def simular(medicion: Medicion, x_token_simulacion: str = Header(default="")):

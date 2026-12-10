@@ -385,3 +385,24 @@ python tools/validar_ejemplos.py
 
 Ningún cambio en estos JSON se hace en solitario: se avisa en el issue y se
 actualiza este documento en el mismo PR.
+
+
+## Aviso preventivo de pronostico (version 1)
+
+`monitoreo-python` publica `pronostico_lluvia` con routing key
+`alertas.pronostico_lluvia`, enlazada a `alertas.riesgo_alto`. Mantiene outbox en Redis,
+confirmacion AMQP, mismo ID al reintentar y deduplicacion por ciudad y bloque UTC de seis
+horas. Se requiere un pronostico completo y vigente (<3 h), mayor o igual al umbral
+`UMBRAL_PRONOSTICO_MM_24H` (80 mm por defecto; admite sufijo de ciudad).
+
+Sobre: `evento_id` UUID, `tipo=pronostico_lluvia`, `version=1`, `ocurrido_en` UTC,
+`origen=monitoreo-python`. Datos: `ciudad`, `lluvia_pronostico_mm_24h`, `umbral_mm_24h`,
+`medido_en`, `expira_en` (emision +3 h), `fuente=open-meteo`, `alcance=ciudad`,
+`nivel=naranja` (prioridad de aviso, NO un nivel geoespacial calculado).
+
+El texto dice AVISO PREVENTIVO y no confirma inundaciones ni envia puntos seguros.
+Llega a suscriptores activos de la misma ciudad con nivel minimo hasta naranja;
+quienes eligieron solo rojo no reciben pronosticos. El radio personal se aplica a
+alertas geoespaciales; el pronostico es por ciudad. Respeta bajas, vencimiento y
+control de duplicados por destinatario del consumidor existente. No pasa por Riesgo
+ni modifica los eventos de lluvia medida o peligro confirmado.

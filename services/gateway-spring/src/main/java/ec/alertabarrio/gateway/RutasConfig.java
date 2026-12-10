@@ -27,6 +27,8 @@ public class RutasConfig {
                 .filters(f -> f.stripPrefix(1)).uri(destino(p.getRiesgo())))
             .route("reportes", r -> r.path("/api/reportes", "/api/reportes/**")
                 .filters(f -> f.stripPrefix(1)).uri(destino(p.getReportes())))
+            .route("monitoreo", r -> r.path("/api/monitoreo/**")
+                .filters(f -> f.stripPrefix(2)).uri(destino(p.getMonitoreo())))
             .route("alertas", r -> r.path("/api/alertas/**")
                 .filters(f -> f.stripPrefix(2)).uri(destino(p.getAlertas())))
             .build();

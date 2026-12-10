@@ -250,6 +250,8 @@ def validar_openapi() -> None:
             interna, destino = ruta, "reportes-spring:8081"
         elif ruta.startswith("/alertas/"):
             interna, destino = ruta.removeprefix("/alertas"), "alertas-node:3000"
+        elif ruta == "/monitoreo/pronosticos/{ciudad}":
+            interna, destino = ruta.removeprefix("/monitoreo"), "monitoreo-python:8001"
         else:
             revisar(False, f"prefijo publico fuera de BACK-001: {ruta}")
             continue

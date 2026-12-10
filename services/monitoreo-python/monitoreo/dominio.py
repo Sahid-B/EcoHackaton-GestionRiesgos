@@ -80,3 +80,19 @@ def crear_evento(medicion: Medicion, ahora: datetime, *, simulado=False) -> dict
     if simulado:
         evento["simulado"] = True
     return evento
+
+
+def crear_pronostico(medicion: Medicion, ahora: datetime) -> dict | None:
+    """Aviso meteorológico por ciudad: no confirma inundaciones ni recalcula riesgo."""
+    from datetime import timedelta
+    umbral = numero_entorno("UMBRAL_PRONOSTICO_MM_24H", 80, medicion.ciudad)
+    lluvia = medicion.lluvia_pronostico_mm_24h
+    edad = (ahora - medicion.medido_en).total_seconds()
+    if lluvia is None or lluvia < umbral or not 0 <= edad < 10800:
+        return None
+    return dict(evento_id=str(uuid4()), tipo="pronostico_lluvia", version=1,
+        ocurrido_en=utc(ahora), origen="monitoreo-python", datos=dict(
+            ciudad=medicion.ciudad, lluvia_pronostico_mm_24h=lluvia,
+            umbral_mm_24h=umbral, medido_en=utc(medicion.medido_en),
+            expira_en=utc(ahora + timedelta(hours=3)), fuente="open-meteo",
+            nivel="naranja", alcance="ciudad"))

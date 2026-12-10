@@ -21,7 +21,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg', 'icons/*.png', 'font-license.txt'],
+      includeAssets: ['logo-alertabarrio.webp', 'ilustracion-barrio.webp', 'icon.svg', 'icons/*.png', 'font-license.txt'],
       manifest: {
         id: '/',
         name: 'AlertaBarrio EC',

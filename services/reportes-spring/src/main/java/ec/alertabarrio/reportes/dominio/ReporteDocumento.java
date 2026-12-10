@@ -43,6 +43,9 @@ public class ReporteDocumento {
     @Field("descripcion")
     private String descripcion;
 
+    @Field("categoria")
+    private String categoria;
+
     @Field("lat")
     private double lat;
 
@@ -77,6 +80,9 @@ public class ReporteDocumento {
 
     @Field("actualizado_en")
     private Instant actualizadoEn;
+
+    public String getCategoria() { return categoria == null ? "peligro" : categoria; }
+    public void setCategoria(String valor) { categoria = valor; }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }

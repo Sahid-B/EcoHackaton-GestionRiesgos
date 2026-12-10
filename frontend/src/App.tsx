@@ -16,11 +16,15 @@ import { usePwa } from './hooks/usePwa'
 import { useRiesgo } from './hooks/useRiesgo'
 import {
   cerrarSesion,
+  centrosCiudades,
+  type Ciudad,
   ciudadMasCercana,
   leerSesion,
   tiposRiesgo,
   type Sesion,
 } from './lib/api'
+import { Pronostico } from './components/Pronostico'
+import { obtenerUbicacion } from './lib/ubicacion'
 import { extraerPuntos } from './lib/cache'
 import { ciudades, formatearFecha } from './lib/riesgo'
 
@@ -44,6 +48,16 @@ class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> 
   }
 }
 
+const vistas: Record<string, string> = {
+  '#inicio': 'Mi entorno',
+  '#mapa': 'Mapa 3D',
+  '#reportar': 'Reportar un peligro',
+  '#guardados': 'Guardados',
+  '#ayuda': 'Cómo funciona',
+  '#alertas': 'Alertas por Telegram',
+}
+const leerVista = () => window.location.hash in vistas ? window.location.hash : '#inicio'
+
 const niveles = {
   verde: 'Sin riesgo detectado',
   amarillo: 'Riesgo bajo',
@@ -58,6 +72,7 @@ export function App() {
   const borrarDialogo = useRef<HTMLDialogElement>(null)
   const alertasDialogo = useRef<HTMLDialogElement>(null)
   const [alertas, setAlertas] = useState(false)
+  const [puntoReporte, setPuntoReporte] = useState<{lat:number;lon:number} | null>(null)
   const [mapa, setMapa] = useState(false)
   const [sesion, setSesion] = useState<Sesion | null>(() => leerSesion())
   const [lat, setLat] = useState('')
@@ -65,17 +80,27 @@ export function App() {
   const [manual, setManual] = useState(false)
   const [localizando, setLocalizando] = useState(false)
   const [errorUbicacion, setErrorUbicacion] = useState('')
-  const [seccion, setSeccion] = useState(window.location.hash || '#inicio')
+  const [seccion, setSeccion] = useState(leerVista)
   const datos = riesgo.vista?.consulta.respuesta
   const guardada = riesgo.vista?.origen === 'guardado'
   const puntos = extraerPuntos(riesgo.consultas)
   const ocupada = riesgo.cargando || localizando
 
   useEffect(() => {
-    const actualizar = () => setSeccion(window.location.hash || '#inicio')
+    const actualizar = () => setSeccion(leerVista())
     window.addEventListener('hashchange', actualizar)
     return () => window.removeEventListener('hashchange', actualizar)
   }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.getElementById('contenido')?.focus({ preventScroll: true })
+    document.title = `${vistas[seccion]} · AlertaBarrio EC`
+  }, [seccion])
+
+  useEffect(() => {
+    if (seccion === '#mapa' && pwa.conectado) setMapa(true)
+  }, [seccion, pwa.conectado])
 
   function salir() {
     cerrarSesion()
@@ -97,38 +122,30 @@ export function App() {
     void riesgo.consultar({ lat: Number(lat), lon: Number(lon) })
   }
 
-  function localizar() {
+  async function localizar() {
     setErrorUbicacion('')
-    if (!navigator.geolocation || !window.isSecureContext) {
-      setManual(true)
-      setErrorUbicacion(
-        'La ubicación no está disponible aquí. Puedes escribir las coordenadas.',
-      )
-      return
-    }
     setLocalizando(true)
-    navigator.geolocation.getCurrentPosition(
-      (posicion) => {
-        setLocalizando(false)
-        const punto = {
-          lat: posicion.coords.latitude,
-          lon: posicion.coords.longitude,
-        }
-        setLat(String(punto.lat))
-        setLon(String(punto.lon))
-        void riesgo.consultar(punto)
-      },
-      (error) => {
-        setLocalizando(false)
-        setManual(true)
-        setErrorUbicacion(
-          error.code === error.PERMISSION_DENIED
-            ? 'No se permitió el acceso a tu ubicación. Puedes escribir las coordenadas.'
-            : 'No pudimos obtener tu ubicación. Inténtalo de nuevo o escribe las coordenadas.',
-        )
-      },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
-    )
+    try {
+      const coords = await obtenerUbicacion()
+      const punto = { lat: coords.latitude, lon: coords.longitude }
+      setLat(String(punto.lat))
+      setLon(String(punto.lon))
+      await riesgo.consultar(punto)
+    } catch (fallo) {
+      setManual(true)
+      setErrorUbicacion(fallo instanceof Error ? fallo.message : 'No se pudo obtener la ubicación.')
+    } finally {
+      setLocalizando(false)
+    }
+  }
+
+  function elegirCentro(ciudad: Ciudad) {
+    const punto = centrosCiudades[ciudad]
+    setLat(String(punto.lat))
+    setLon(String(punto.lon))
+    setManual(true)
+    setErrorUbicacion('')
+    void riesgo.consultar(punto)
   }
 
   const navegacion = (
@@ -153,6 +170,10 @@ export function App() {
       >
         <Icono nombre="camara" />
         <span>Reportar</span>
+      </a>
+      <a href="#alertas" aria-current={seccion === '#alertas' ? 'location' : undefined}>
+        <Icono nombre="campana" />
+        <span>Alertas</span>
       </a>
       <a
         href="#guardados"
@@ -182,7 +203,7 @@ export function App() {
           href="#inicio"
           aria-label="AlertaBarrio EC, inicio"
         >
-          <img src="/icon.svg" alt="" width="40" height="40" />
+          <img src="/logo-alertabarrio.webp" alt="" width="40" height="40" />
           <span>
             AlertaBarrio<small>ECUADOR</small>
           </span>
@@ -191,7 +212,7 @@ export function App() {
         <p className="etiqueta menu-etiqueta">TU ESPACIO</p>
         <nav aria-label="Navegación principal">{navegacion}</nav>
         <div className="lateral-pie">
-          <span className="detalle-sol" />
+          <img className="detalle-logo" src="/logo-alertabarrio.webp" alt="" width="48" height="48" />
           <p>
             Cuidarnos
             <br />
@@ -201,18 +222,18 @@ export function App() {
         </div>
       </aside>
 
-      <div className="contenedor" id="inicio">
+      <div className="contenedor">
         <header className="cabecera">
           <a className="marca marca-movil" href="#inicio">
-            <img src="/icon.svg" alt="" width="35" height="35" />
+            <img src="/logo-alertabarrio.webp" alt="" width="35" height="35" />
             <span>
               AlertaBarrio<small>ECUADOR</small>
             </span>
           </a>
           <div className="cabecera-ruta">
-            <span>Mi entorno</span>
+            <span>AlertaBarrio</span>
             <span className="subtle">/</span>
-            <span className="subtle">Inicio</span>
+            <span className="subtle">{vistas[seccion]}</span>
           </div>
           <div className="flex items-center gap-3">
             <span
@@ -240,7 +261,7 @@ export function App() {
           </div>
         </header>
 
-        <main id="contenido" className="contenido" tabIndex={-1}>
+        <main id="contenido" className={`contenido ${seccion === '#mapa' ? 'contenido-mapa' : ''}`} tabIndex={-1}>
           {pwa.actualizacion && (
             <div className="aviso aviso-actualizacion" role="status">
               <span>Hay una nueva versión de AlertaBarrio.</span>
@@ -267,7 +288,7 @@ export function App() {
             </div>
           )}
 
-          <section className="bienvenida" aria-labelledby="titulo">
+          <section hidden={seccion !== '#inicio'} className="bienvenida" aria-labelledby="titulo">
             <div className="bienvenida-texto">
               <p className="etiqueta">PREVENCIÓN QUE EMPIEZA EN TU BARRIO</p>
               <h1 id="titulo">
@@ -282,36 +303,13 @@ export function App() {
               </p>
             </div>
             <div className="ilustracion" aria-hidden="true">
-              <svg viewBox="0 0 360 220" fill="none">
-                <circle cx="270" cy="58" r="26" fill="#e8bc71" />
-                <path
-                  d="M1 151c70-80 104 44 164-9S268 47 360 128v92H1Z"
-                  fill="#d6e1d6"
-                />
-                <path
-                  d="M-10 185c56-47 93-4 137-30s91-13 119 10 77 35 122-22v77H-10Z"
-                  fill="#b8cdbf"
-                />
-                <path
-                  d="m165 128 39-30 39 30v45h-78Z"
-                  fill="#f5f4ef"
-                  stroke="#406653"
-                  strokeWidth="2"
-                />
-                <path
-                  d="m154 131 50-40 50 40"
-                  stroke="#406653"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-                <path d="M194 172v-27h20v27" fill="#e8bc71" />
-                <path
-                  d="M-20 192c52-37 81 25 133 0s82 25 132 0 86 25 135-10"
-                  stroke="#406653"
-                  strokeWidth="2"
-                  opacity=".65"
-                />
-              </svg>
+              <img
+                src="/ilustracion-barrio.webp"
+                alt=""
+                width="1400"
+                height="933"
+                loading="eager"
+              />
               <span className="ilustracion-nota">
                 <span className="punto-pequeno" />
                 Un territorio. Una comunidad.
@@ -319,7 +317,7 @@ export function App() {
             </div>
           </section>
 
-          <div className="paneles">
+          <div hidden={seccion !== '#inicio'} className="paneles">
             <section
               className={`tarjeta consulta ${datos ? `riesgo-${datos.nivel}` : ''}`}
               aria-labelledby="consulta-titulo"
@@ -339,7 +337,7 @@ export function App() {
                   <span className="localizador cargando">
                     <Icono nombre="ubicacion" size={30} />
                   </span>
-                  <h3>Consultando tu ubicación…</h3>
+                  <h3>Consultando el punto seleccionado…</h3>
                   <p>
                     Estamos buscando la información disponible para ese punto.
                   </p>
@@ -431,7 +429,7 @@ export function App() {
               <div className="consulta-acciones">
                 <button
                   className="boton boton-principal"
-                  onClick={localizar}
+                  onClick={() => void localizar()}
                   disabled={ocupada}
                 >
                   <Icono nombre="ubicacion" size={19} />
@@ -441,6 +439,17 @@ export function App() {
                 <p className="nota-privacidad">
                   Tu ubicación se solicita únicamente cuando tú lo decides.
                 </p>
+                <div className="consulta-ciudad">
+                  <label htmlFor="ciudad-consulta">O elige una ciudad</label>
+                  <select id="ciudad-consulta" defaultValue="" disabled={ocupada}
+                    onChange={(e) => { if (e.target.value) elegirCentro(e.target.value as Ciudad) }}>
+                    <option value="" disabled>Selecciona una ciudad</option>
+                    {(Object.keys(ciudades) as Ciudad[]).map((ciudad) => (
+                      <option key={ciudad} value={ciudad}>{ciudades[ciudad]}</option>
+                    ))}
+                  </select>
+                  <small>Consulta del centro urbano. Para conocer tu calle, ajusta las coordenadas al punto exacto.</small>
+                </div>
                 <button
                   className="enlace enlace-manual"
                   aria-expanded={manual}
@@ -554,18 +563,20 @@ export function App() {
             </aside>
           </div>
 
-          <section id="mapa" className="seccion-mapa" aria-labelledby="mapa-titulo">
+          <section hidden={seccion !== '#mapa'} id="mapa" className="seccion-mapa" aria-labelledby="mapa-titulo">
             <div className="seccion-titulo">
               <div>
                 <p className="etiqueta">GEMELO DIGITAL</p>
-                <h2 id="mapa-titulo">Mapa 3D de riesgo</h2>
+                <h1 id="mapa-titulo" className="titulo-vista">Explora tu territorio.</h1>
+                <p className="descripcion-vista">Recorre las ciudades, consulta las capas de riesgo y explora escenarios de lluvia y marea.</p>
               </div>
             </div>
             <div className="tarjeta tarjeta-mapa">
-              {mapa ? (
+              {mapa && seccion === '#mapa' ? (
                 <LimiteMapa>
                   <Suspense fallback={<p className="mapa-nota">Cargando el mapa 3D…</p>}>
                     <Mapa3D
+                      onReportar={(punto) => { setPuntoReporte(punto); window.location.hash = '#reportar' }}
                       ciudadInicial={
                         datos?.zona?.ciudad ?? sesion?.usuario.ciudad ?? 'guayaquil'
                       }
@@ -594,7 +605,27 @@ export function App() {
             </div>
           </section>
 
+          <section hidden={seccion !== '#alertas'} className="seccion-alertas" aria-labelledby="alertas-titulo">
+            <p className="etiqueta">INFORMACIÓN CERCA DE TI</p>
+            <h1 id="alertas-titulo" className="titulo-vista">Tu barrio, en Telegram.</h1>
+            <p className="descripcion-vista">Recibe avisos de riesgo de la zona que tú elijas con AlertaBarrio Ecuador.</p>
+            <Pronostico ciudadInicial={datos?.zona?.ciudad ?? sesion?.usuario.ciudad ?? 'guayaquil'} />
+            <div className="tarjeta telegram-tarjeta">
+              <span className="icono-cuadro"><Icono nombre="campana" /></span>
+              <h2>AlertaBarrio Ecuador</h2>
+              <p className="subtle">@AlertaBarrioEC_bot</p>
+              <ol className="telegram-pasos">
+                <li>Abre el bot y pulsa <strong>Iniciar</strong> o envía <strong>/start</strong>.</li>
+                <li>Elige tu ciudad y comparte la ubicación de la zona que quieres seguir.</li>
+                <li>Ajusta el radio con <strong>/radio 1000</strong> y el nivel con <strong>/nivel naranja</strong>.</li>
+              </ol>
+              <a className="boton boton-principal" href="https://t.me/AlertaBarrioEC_bot" target="_blank" rel="noopener noreferrer">Abrir AlertaBarrio en Telegram <Icono nombre="flecha" size={18} /></a>
+              <p className="nota-privacidad">Los avisos preventivos de lluvia cubren la ciudad y llegan a quienes eligen un nivel mínimo hasta naranja. El radio se usa para las alertas de riesgo de una zona. Para cancelar los avisos, envía /baja al bot.</p>
+            </div>
+          </section>
+
           <section
+            hidden={seccion !== '#reportar'}
             id="reportar"
             className="seccion-reportar"
             aria-labelledby="reportar-titulo"
@@ -602,7 +633,7 @@ export function App() {
             <div className="seccion-titulo">
               <div>
                 <p className="etiqueta">CUIDA A TU BARRIO</p>
-                <h2 id="reportar-titulo">Reporta un peligro</h2>
+                <h1 id="reportar-titulo" className="titulo-vista">Reporta un peligro</h1>
               </div>
               {sesion && (
                 <button className="enlace" onClick={salir}>
@@ -612,7 +643,7 @@ export function App() {
             </div>
             <div className="tarjeta tarjeta-reporte">
               {sesion ? (
-                <Reporte sesion={sesion} onCaducada={salir} />
+                <Reporte puntoInicial={puntoReporte} sesion={sesion} onCaducada={salir} />
               ) : (
                 <Acceso
                   motivo="Entra o crea tu cuenta para enviar un reporte con foto y ubicación."
@@ -623,6 +654,7 @@ export function App() {
           </section>
 
           <section
+            hidden={seccion !== '#guardados'}
             id="guardados"
             className="seccion-guardados"
             aria-labelledby="guardados-titulo"
@@ -630,10 +662,10 @@ export function App() {
             <div className="seccion-titulo">
               <div>
                 <p className="etiqueta">PARA TENER A MANO</p>
-                <h2 id="guardados-titulo">
+                <h1 id="guardados-titulo" className="titulo-vista">
                   Puntos seguros guardados
                   <span className="contador">{puntos.length}</span>
-                </h2>
+                </h1>
               </div>
               {riesgo.consultas.length > 0 && (
                 <button
@@ -709,6 +741,7 @@ export function App() {
           </section>
 
           <section
+            hidden={seccion !== '#ayuda'}
             id="ayuda"
             className="como-funciona"
             aria-labelledby="ayuda-titulo"
@@ -716,7 +749,7 @@ export function App() {
             <div className="seccion-titulo">
               <div>
                 <p className="etiqueta">PASO A PASO</p>
-                <h2 id="ayuda-titulo">Prepararte empieza con información.</h2>
+                <h1 id="ayuda-titulo" className="titulo-vista">Prepararte empieza con información.</h1>
               </div>
             </div>
             <div className="pasos">
