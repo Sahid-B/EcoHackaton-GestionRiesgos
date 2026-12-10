@@ -69,3 +69,21 @@ def test_api_rechaza_ciudades_ajenas_sin_llamadas_ibm():
     with TestClient(app) as cliente:
         assert cliente.post('/laboratorio-api/simulaciones', json={'ciudad': 'quito'}).status_code == 422
         assert cliente.post('/laboratorio-api/simulaciones', json={'ciudad': 'esmeraldas', 'capacidad_a': 0, 'capacidad_b': 0}).status_code == 422
+
+
+def test_huella_se_conserva_entre_windows_y_linux(tmp_path, monkeypatch):
+    from cuantico import geografia
+    archivo = tmp_path / 'catalogo_geografico.json'
+    monkeypatch.setattr(geografia, 'Path', lambda _: tmp_path / 'geografia.py')
+    try:
+        archivo.write_bytes(b'{\n  "version": "v1",\n  "dato": 3\n}\n')
+        geografia.catalogo.cache_clear()
+        datos, huella = geografia.catalogo()
+        archivo.write_bytes(b'{\r\n  "dato": 3,\r\n  "version": "v1"\r\n}\r\n')
+        geografia.catalogo.cache_clear()
+        assert geografia.catalogo() == (datos, huella)
+        archivo.write_text('{"dato":4,"version":"v1"}', encoding='utf-8')
+        geografia.catalogo.cache_clear()
+        assert geografia.catalogo()[1] != huella
+    finally:
+        geografia.catalogo.cache_clear()

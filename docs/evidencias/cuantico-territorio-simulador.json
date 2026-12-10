@@ -36,7 +36,7 @@
       ],
       "ciudad": "guayaquil",
       "version_catalogo": "territorio-v1",
-      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "sha256_catalogo": "dcd1ff8bdc1e6132a33e8fd35eb75df4cf14212e207c61a9132bd3720f52b117",
       "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
       "rutas_de_referencia": true
     },
@@ -171,7 +171,7 @@
       ],
       "ciudad": "santo-domingo",
       "version_catalogo": "territorio-v1",
-      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "sha256_catalogo": "dcd1ff8bdc1e6132a33e8fd35eb75df4cf14212e207c61a9132bd3720f52b117",
       "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
       "rutas_de_referencia": true
     },
@@ -306,7 +306,7 @@
       ],
       "ciudad": "esmeraldas",
       "version_catalogo": "territorio-v1",
-      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "sha256_catalogo": "dcd1ff8bdc1e6132a33e8fd35eb75df4cf14212e207c61a9132bd3720f52b117",
       "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
       "rutas_de_referencia": true
     },
@@ -441,7 +441,7 @@
       ],
       "ciudad": "san-vicente",
       "version_catalogo": "territorio-v1",
-      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "sha256_catalogo": "dcd1ff8bdc1e6132a33e8fd35eb75df4cf14212e207c61a9132bd3720f52b117",
       "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
       "rutas_de_referencia": true
     },
@@ -576,7 +576,7 @@
       ],
       "ciudad": "babahoyo",
       "version_catalogo": "territorio-v1",
-      "sha256_catalogo": "c541a54e3525465d2e3eec4d2670c1b4237a567aa282752f81196ed5a3feaf7a",
+      "sha256_catalogo": "dcd1ff8bdc1e6132a33e8fd35eb75df4cf14212e207c61a9132bd3720f52b117",
       "fuente_distancias": "OSRM/FOSSGIS · perfil peatonal · OpenStreetMap",
       "rutas_de_referencia": true
     },
