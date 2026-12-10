@@ -38,6 +38,11 @@ configuración JWT habitual. En otra terminal: `cd frontend`, `npm ci`, `npm run
 El simulador funciona sin una cuenta IBM. Si el servicio opcional no está
 encendido, el panel informa de su indisponibilidad.
 
+La demostración visual pública incorpora una copia de la evidencia real de
+`docs/evidencias/cuantico-ibm.json`: permite reproducir la historia y ver la
+asignación guardada sin consultar este servicio ni gastar cupo IBM. Los controles
+de simulación, recuperación y nuevos envíos sí requieren el servicio encendido.
+
 ## IBM Quantum real
 
 Guardar exclusivamente en el `.env` local de la raíz y reiniciar el servicio:

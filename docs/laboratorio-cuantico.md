@@ -7,16 +7,36 @@ el pie de la PWA, o `/#laboratorio`.
 
 ## Demostración sugerida
 
-1. Mostrar tres barrios, sus 100 personas en total y las distancias a dos refugios.
-2. Mantener capacidades 100/100 y comparar en simulador. El óptimo clásico vale
-   35.750 personas × metros: A y B van al refugio A; C va al B.
-3. Cambiar capacidades a 60/60. El óptimo cambia a 42.750: A va al refugio A;
-   B y C van al B. Explicar cómo una restricción cambia la asignación.
-4. Si la cuenta Open Plan está configurada, autorizar un envío a IBM, conservar
-   su ID y esperar o recuperar el resultado. Mostrar el backend y job ID reales.
-5. Comparar costo, proporción de muestras factibles y brecha con el óptimo clásico.
-   Descargar la evidencia JSON. Si IBM sigue en cola o falla, mostrar ese estado;
-   el resultado local conserva su etiqueta de simulación.
+El panel público presenta una ciudad ilustrada con recorridos animados. **Ver la
+demostración** cuenta el reto, muestra ocho posibles repartos y termina en la
+mejor muestra válida de la ejecución real guardada. **Mostrar la prueba de IBM**
+lleva directamente al resultado. Ninguno de esos botones envía circuitos ni
+consume cupo. Funciona con la evidencia incluida aunque el servicio esté apagado.
+**Ver en grande** abre un modo presentación con la escena ampliada, útil para
+proyectar; se sale con **Cerrar** o con la tecla **Escape**.
+
+Las rutas dibujadas explican la asignación; no son recorridos geográficos ni una
+visualización del interior de la QPU. Con movimiento reducido, se muestra el
+resultado sin reproducir las animaciones. La comparación clásica y los límites
+del experimento siguen visibles; los conteos, identificadores y tiempos quedan
+en **Ver el comprobante del experimento**. Los formularios, las claves y los
+envíos nuevos están en **Controles para el presentador**.
+
+1. Abrir el laboratorio y pulsar **Ver en grande**. Se inicia una historia de
+   tres pasos con la prueba guardada de capacidades 60/60.
+2. Explicar el reto visible: concentrar a las 100 personas en un refugio de 60
+   plazas no cumple la restricción. Ese reparto inicial es ilustrativo.
+3. Seguir la animación de posibilidades hasta la propuesta de la ejecución IBM:
+   A va al refugio A; B y C van al B. Las barras indican que ambos tienen espacio.
+4. Mostrar que el cálculo clásico también encuentra ese mismo mejor reparto.
+   Si preguntan por la evidencia, salir del modo presentación y abrir el
+   comprobante: backend, job ID, conteos y descarga JSON.
+5. Opcionalmente, en controles del presentador, seleccionar **Espacio amplio**
+   y comparar en simulador. Con 100/100, A y B van a A; C va a B. Así se ve cómo
+   una restricción cambia la asignación, sin solicitar otro circuito real.
+6. Una nueva ejecución IBM se envía únicamente desde los controles autorizados;
+   conservar su ID y mostrar el estado real mientras espera, sin confundirlo con
+   la reproducción guardada o con una simulación.
 
 ## Guion antes de disponer de hardware confirmado
 
