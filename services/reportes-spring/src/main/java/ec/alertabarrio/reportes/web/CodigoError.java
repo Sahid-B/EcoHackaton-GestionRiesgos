@@ -15,6 +15,7 @@ public enum CodigoError {
     FUERA_DE_COBERTURA("fuera_de_cobertura", HttpStatus.UNPROCESSABLE_ENTITY, "No procesable"),
     VALOR_NO_ACEPTABLE("valor_no_aceptable", HttpStatus.UNPROCESSABLE_ENTITY, "No procesable"),
     ROL_INSUFICIENTE("rol_insuficiente", HttpStatus.FORBIDDEN, "Prohibido"),
+    CONFLICTO("conflicto_revision", HttpStatus.CONFLICT, "Revisión desactualizada"),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Error interno");
 
     private final String codigo;

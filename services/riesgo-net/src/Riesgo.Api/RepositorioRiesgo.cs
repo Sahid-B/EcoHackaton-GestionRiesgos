@@ -86,6 +86,32 @@ public sealed class RepositorioRiesgo(NpgsqlDataSource datos) : IFuenteEvacuacio
         return (r.IsDBNull(0) ? null : r.GetDouble(0), r.IsDBNull(1) ? null : r.GetDouble(1), r.GetInt32(2));
     }
 
+    /// <summary>Hasta 2.000 indicadores InSAR negativos; no son socavones confirmados.</summary>
+    public async Task<string> HundimientosGeoJsonAsync(string ciudad, CancellationToken ct)
+    {
+        await using var cmd = datos.CreateCommand(
+            """
+            WITH puntos AS (
+                SELECT * FROM hundimientos
+                WHERE ciudad = $1 AND velocidad_mm_ano BETWEEN -10000 AND 0
+            ), muestra AS (
+                SELECT * FROM puntos ORDER BY velocidad_mm_ano, hundimiento_id LIMIT 2000
+            )
+            SELECT json_build_object('type', 'FeatureCollection',
+                'total', (SELECT count(*) FROM puntos), 'limite', 2000,
+                'truncado', (SELECT count(*) > 2000 FROM puntos),
+                'advertencia', 'Indicadores de deformación InSAR; no confirman socavones ni su estado actual.',
+                'features', coalesce(json_agg(json_build_object('type', 'Feature',
+                    'geometry', ST_AsGeoJSON(geom, 6)::json,
+                    'properties', json_build_object('hundimiento_id', hundimiento_id, 'ciudad', ciudad,
+                        'velocidad_mm_ano', velocidad_mm_ano, 'fuente', fuente,
+                        'medido_en', to_char(medido_en AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')))
+                    ORDER BY velocidad_mm_ano, hundimiento_id), '[]'::json))::text FROM muestra
+            """);
+        cmd.Parameters.AddWithValue(ciudad);
+        return (string)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
     public async Task<double?> VelocidadHundimientoAsync(Point p, CancellationToken ct)
     {
         // KNN (<->) por el índice GIST y luego la distancia real en metros.

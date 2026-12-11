@@ -21,11 +21,22 @@
 **/.gradle
 **/datos
 
-# Datos pesados y notebooks
+# Datos pesados y notebooks; solo entra el catálogo público de referencias.
 data
+!data/
+data/**
+!data/referencias/
+data/referencias/**
+!data/referencias/socavones_santo_domingo.json
 
-# Documentacion
+# Documentacion: incluir solo las evidencias que importa la PWA.
 docs
+!docs/
+docs/**
+!docs/evidencias/
+docs/evidencias/**
+!docs/evidencias/cuantico-ibm.json
+!docs/evidencias/cuantico-territorio-simulador.json
 *.md
 # Estos JSON son dependencias de compilacion del frontend.
 !docs/

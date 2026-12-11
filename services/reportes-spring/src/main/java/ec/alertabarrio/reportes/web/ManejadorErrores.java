@@ -95,6 +95,11 @@ public class ManejadorErrores {
             "La ruta solicitada no existe.", List.of(), peticion);
     }
 
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String,Object>> jsonNoValido(Exception e,HttpServletRequest peticion) {
+        return respuesta(CodigoError.SOLICITUD_INVALIDA,"El cuerpo JSON no tiene el formato esperado.",List.of(),peticion);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> noPrevisto(Exception e, HttpServletRequest peticion) {
         // El detalle que ve el ciudadano nunca lleva la traza ni el mensaje

@@ -14,6 +14,8 @@ import { Reporte } from './components/Reporte'
 import { Suscripcion } from './components/Suscripcion'
 import { usePwa } from './hooks/usePwa'
 import { useRiesgo } from './hooks/useRiesgo'
+import { useRutasGuardadas } from './hooks/useRutasGuardadas'
+import { RutaGuardada } from './components/RutaGuardada'
 import {
   cerrarSesion,
   centrosCiudades,
@@ -31,7 +33,8 @@ import { ciudades, formatearFecha } from './lib/riesgo'
 
 // Cesium pesa varios MB: se descarga solo al abrir el mapa y queda fuera del precache offline.
 const Mapa3D = lazy(() => import('./components/Mapa3D'))
-const LaboratorioCuantico = lazy(() => import('./components/LaboratorioTerritorial'))
+const RutasEmergencia = lazy(() => import('./components/RutasEmergencia'))
+const LaboratorioTerritorial = lazy(() => import('./components/LaboratorioTerritorial'))
 
 class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }
@@ -52,6 +55,7 @@ class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> 
 
 const vistas: Record<string, string> = {
   '#laboratorio': 'Laboratorio cuántico',
+  '#rutas': 'Rutas de emergencia',
   '#inicio': 'Mi entorno',
   '#mapa': 'Mapa 3D',
   '#reportar': 'Reportar un peligro',
@@ -71,6 +75,7 @@ const niveles = {
 export function App() {
   const pwa = usePwa()
   const riesgo = useRiesgo()
+  const rutasGuardadas = useRutasGuardadas()
   const instalarDialogo = useRef<HTMLDialogElement>(null)
   const borrarDialogo = useRef<HTMLDialogElement>(null)
   const alertasDialogo = useRef<HTMLDialogElement>(null)
@@ -98,7 +103,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
     document.getElementById('contenido')?.focus({ preventScroll: true })
-    document.title = `${vistas[seccion]} · AlertaBarrio EC`
+    document.title = `${vistas[seccion]} · Vylo`
   }, [seccion])
 
   useEffect(() => {
@@ -167,6 +172,9 @@ export function App() {
         <Icono nombre="mapa" />
         <span>Mapa 3D</span>
       </a>
+      <a href="#rutas" aria-current={seccion === '#rutas' || seccion === '#laboratorio' ? 'location' : undefined}>
+        <Icono nombre="ruta" /><span>Rutas de emergencia</span>
+      </a>
       <a
         href="#reportar"
         aria-current={seccion === '#reportar' ? 'location' : undefined}
@@ -204,11 +212,11 @@ export function App() {
         <a
           className="marca"
           href="#inicio"
-          aria-label="AlertaBarrio EC, inicio"
+          aria-label="Vylo, inicio"
         >
           <img src="/logo-alertabarrio.webp" alt="" width="40" height="40" />
           <span>
-            AlertaBarrio<small>ECUADOR</small>
+            Vylo<small>ECUADOR</small>
           </span>
         </a>
         <div className="separador" />
@@ -221,7 +229,7 @@ export function App() {
             <br />
             <strong>empieza cerca.</strong>
           </p>
-          <span className="version">AlertaBarrio EC</span>
+          <span className="version">Vylo</span>
         </div>
       </aside>
 
@@ -230,11 +238,11 @@ export function App() {
           <a className="marca marca-movil" href="#inicio">
             <img src="/logo-alertabarrio.webp" alt="" width="35" height="35" />
             <span>
-              AlertaBarrio<small>ECUADOR</small>
+              Vylo<small>ECUADOR</small>
             </span>
           </a>
           <div className="cabecera-ruta">
-            <span>AlertaBarrio</span>
+            <span>Vylo</span>
             <span className="subtle">/</span>
             <span className="subtle">{vistas[seccion]}</span>
           </div>
@@ -267,7 +275,7 @@ export function App() {
         <main id="contenido" className={`contenido ${seccion === '#mapa' ? 'contenido-mapa' : ''}`} tabIndex={-1}>
           {pwa.actualizacion && (
             <div className="aviso aviso-actualizacion" role="status">
-              <span>Hay una nueva versión de AlertaBarrio.</span>
+              <span>Hay una nueva versión de Vylo.</span>
               <div className="flex gap-3">
                 <button
                   className="enlace"
@@ -588,6 +596,7 @@ export function App() {
                 <LimiteMapa>
                   <Suspense fallback={<p className="mapa-nota">Cargando el mapa 3D…</p>}>
                     <Mapa3D
+                      sesion={sesion}
                       consulta={riesgo.vista?.consulta}
                       onReportar={(punto) => { setPuntoReporte(punto); window.location.hash = '#reportar' }}
                       ciudadInicial={
@@ -621,18 +630,18 @@ export function App() {
           <section hidden={seccion !== '#alertas'} className="seccion-alertas" aria-labelledby="alertas-titulo">
             <p className="etiqueta">INFORMACIÓN CERCA DE TI</p>
             <h1 id="alertas-titulo" className="titulo-vista">Tu barrio, en Telegram.</h1>
-            <p className="descripcion-vista">Recibe avisos de riesgo de la zona que tú elijas con AlertaBarrio Ecuador.</p>
+            <p className="descripcion-vista">Recibe avisos de riesgo de la zona que tú elijas con Vylo.</p>
             <Pronostico ciudadInicial={datos?.zona?.ciudad ?? sesion?.usuario.ciudad ?? 'guayaquil'} />
             <div className="tarjeta telegram-tarjeta">
               <span className="icono-cuadro"><Icono nombre="campana" /></span>
-              <h2>AlertaBarrio Ecuador</h2>
+              <h2>Vylo en Telegram</h2>
               <p className="subtle">@AlertaBarrioEC_bot</p>
               <ol className="telegram-pasos">
                 <li>Abre el bot y pulsa <strong>Iniciar</strong> o envía <strong>/start</strong>.</li>
                 <li>Elige tu ciudad y comparte la ubicación de la zona que quieres seguir.</li>
                 <li>Ajusta el radio con <strong>/radio 1000</strong> y el nivel con <strong>/nivel naranja</strong>.</li>
               </ol>
-              <a className="boton boton-principal" href="https://t.me/AlertaBarrioEC_bot" target="_blank" rel="noopener noreferrer">Abrir AlertaBarrio en Telegram <Icono nombre="flecha" size={18} /></a>
+              <a className="boton boton-principal" href="https://t.me/AlertaBarrioEC_bot" target="_blank" rel="noopener noreferrer">Abrir el bot en Telegram <Icono nombre="flecha" size={18} /></a>
               <p className="nota-privacidad">Los avisos preventivos de lluvia cubren la ciudad y llegan a quienes eligen un nivel mínimo hasta naranja. El radio se usa para las alertas de riesgo de una zona. Para cancelar los avisos, envía /baja al bot.</p>
             </div>
           </section>
@@ -676,11 +685,11 @@ export function App() {
               <div>
                 <p className="etiqueta">PARA TENER A MANO</p>
                 <h1 id="guardados-titulo" className="titulo-vista">
-                  Puntos seguros guardados
-                  <span className="contador">{puntos.length}</span>
+                  Tus referencias guardadas
+                  <span className="contador">{puntos.length + rutasGuardadas.rutas.length}</span>
                 </h1>
               </div>
-              {riesgo.consultas.length > 0 && (
+              {(riesgo.consultas.length > 0 || rutasGuardadas.rutas.length > 0) && (
                 <button
                   className="enlace borrar"
                   onClick={() => borrarDialogo.current?.showModal()}
@@ -690,6 +699,16 @@ export function App() {
                 </button>
               )}
             </div>
+            <h2>Rutas de emergencia de referencia <span className="contador">{rutasGuardadas.rutas.length}</span></h2>
+            <p className="subtle descripcion-guardados">Recorridos orientativos guardados en este dispositivo. Puedes consultar el trazado sin conexión; no confirma riesgos, cierres ni disponibilidad del destino.</p>
+            {rutasGuardadas.error && <p className="error-mensaje" role="alert">{rutasGuardadas.error}</p>}
+            {rutasGuardadas.cargando ? <p role="status">Leyendo rutas guardadas…</p> : rutasGuardadas.rutas.length ? <div className="puntos-grid rutas-guardadas-grid">
+              {rutasGuardadas.rutas.map((ruta) => <RutaGuardada key={ruta.id} ruta={ruta} alEliminar={() => { void rutasGuardadas.eliminar(ruta.id).catch(() => {}) }} />)}
+            </div> : <div className="tarjeta guardados-vacio"><span className="icono-cuadro"><Icono nombre="ruta" /></span><div>
+              <h3>Ten tus recorridos de referencia a mano.</h3><p>En Rutas de emergencia, elige una ciudad y un barrio y pulsa «Guardar ruta de referencia».</p>
+              <a className="enlace" href="#rutas">Explorar rutas de emergencia →</a>
+            </div></div>}
+            <h2 className="guardados-subtitulo">Puntos seguros guardados <span className="contador">{puntos.length}</span></h2>
             {puntos.length ? (
               <>
                 <p className="subtle descripcion-guardados">
@@ -799,12 +818,13 @@ export function App() {
               </article>
             </div>
           </section>
-          {seccion === '#laboratorio' && <Suspense fallback={<p role="status">Abriendo laboratorio…</p>}><LaboratorioCuantico /></Suspense>}
+          {seccion === '#rutas' && <Suspense fallback={<p role="status">Abriendo rutas de emergencia…</p>}><RutasEmergencia conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
+          {seccion === '#laboratorio' && <Suspense fallback={<p role="status">Abriendo el laboratorio…</p>}><LaboratorioTerritorial conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
           <footer className="pie">
             <span>
-              AlertaBarrio <strong>EC</strong>
+              Vylo
             </span>
-            <a href="#laboratorio">Laboratorio cuántico · Experimental</a>
+            <a href="#rutas">Rutas de emergencia · Orientativas</a>
             <span>Información cercana. Comunidades más preparadas.</span>
           </footer>
         </main>
@@ -878,7 +898,7 @@ export function App() {
         <p className="etiqueta">TUS DATOS EN ESTE DISPOSITIVO</p>
         <h2 id="borrar-titulo">¿Eliminar lo guardado?</h2>
         <p>
-          Se eliminarán las consultas y los puntos seguros guardados aquí.
+          Se eliminarán las consultas, los puntos seguros y las rutas de referencia guardados aquí.
           Necesitarás conexión para volver a consultarlos.
         </p>
         <div className="dialogo-acciones">
@@ -891,7 +911,7 @@ export function App() {
           <button
             className="boton boton-principal"
             onClick={() =>
-              void riesgo.borrar().then(() => borrarDialogo.current?.close())
+              void rutasGuardadas.borrar().then(() => riesgo.borrar()).then(() => borrarDialogo.current?.close()).catch(() => borrarDialogo.current?.close())
             }
           >
             Eliminar datos

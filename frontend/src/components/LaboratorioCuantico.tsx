@@ -322,7 +322,7 @@ export default function LaboratorioCuantico() {
       aria-labelledby="laboratorio-titulo"
     >
       <a className="q-volver" href="#ayuda">
-        ← Volver a AlertaBarrio
+        ← Volver a Vylo
       </a>
       <div className="q-hero">
         <div className="q-hero-texto">
@@ -330,7 +330,7 @@ export default function LaboratorioCuantico() {
             <span className="q-simbolo" aria-hidden="true">
               ✧
             </span>{' '}
-            ALERTABARRIO LAB <span>/</span> IBM QUANTUM
+            VYLO LAB <span>/</span> IBM QUANTUM
           </p>
           <h1 id="laboratorio-titulo">
             Un lugar

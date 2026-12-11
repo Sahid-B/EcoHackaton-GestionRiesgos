@@ -1,10 +1,10 @@
 <div align="center">
 
-# AlertaBarrio EC
+# Vylo
 
 ### Prevención y alerta temprana de inundaciones, socavones y deslaves, calle por calle
 
-*"Antes de que llueva, la ciudad ya sabe qué calle se va a inundar."*
+*"Información de riesgo, observaciones y reportes con sus fuentes y límites."*
 
 [![CI · Compilar servicios](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml/badge.svg)](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml)
 ![PWA](https://img.shields.io/badge/PWA-instalable-1f4d3f)
@@ -40,10 +40,10 @@ Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocur
 
 | | Qué hace |
 |:--:|:--|
-| **01** | **Satélites gratis** (Sentinel-1, InSAR, GFM) detectan zonas inundadas y calles que se **hunden milímetro a milímetro** antes del socavón. |
+| **01** | **Datos satelitales** (Sentinel-1, InSAR, GFM) aportan indicadores de inundación y deformación que requieren interpretación y verificación. |
 | **02** | **Análisis del terreno**: por dónde corre y dónde se acumula el agua. |
 | **03** | **Gemelo digital 3D** (CesiumJS) con simulador: *"¿qué pasa si llueven 80 mm + marea alta?"* |
-| **04** | **Reportes ciudadanos** con foto + GPS, validados con IA (YOLO). |
+| **04** | **Reportes ciudadanos** con foto + GPS, clasificación de imagen y revisión humana separadas. |
 | **05** | **Alertas tempranas** por Telegram con punto seguro y ruta de evacuación. |
 | **06** | **Panel para autoridades** (municipio, bomberos, empresa de agua): modelo de negocio. |
 
@@ -53,13 +53,15 @@ Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tie
 
 **Disponible**
 
-- **Laboratorio cuántico experimental** (`/#laboratorio`): asignación de tres barrios
-  sintéticos a dos refugios con QAOA/Qiskit, comparación con el óptimo clásico y
-  conexión opcional a IBM Quantum Open Plan. No demuestra ventaja cuántica.
-  [Alcance y presentación](docs/laboratorio-cuantico.md).
+- **Incidentes actuales reportados**: evidencia, fecha, revisión humana y seguimiento hasta resolución. Observaciones oficiales SNGR CZ4 en Santo Domingo y San Vicente; lluvia horaria puntual de estaciones INAMHI cercanas. La fuente oficial no acredita por sí sola vigencia actual. [Cobertura y límites](docs/incidentes-actuales.md).
+
+- **Rutas de emergencia** (`/#rutas`): consulta alojamientos documentados de las cinco ciudades mediante GPS, un punto del mapa, coordenadas o un sector de referencia. Al solicitar el cálculo, FOSSGIS compara las distancias sobre la red peatonal de OpenStreetMap. Las fuentes de cada alojamiento incluyen informes históricos y no certifican apertura, cupo ni estado de las vías.
+- **Reparto cuántico en Rutas de emergencia**: QAOA en el simulador local de Qiskit asigna tu grupo y dos grupos de referencia entre dos alojamientos conectados a la red peatonal. Puedes ajustar las plazas supuestas y consultar la ruta al destino asignado en el mismo mapa.
+- **Rutas de referencia guardadas** (`/#laboratorio`): elige un sector del ensayo y pulsa **Guardar ruta de referencia**. En **Guardados** puedes consultar el trazado sin conexión, ver fechas y extremos, abrir indicaciones a pie o eliminarlo. Se conservan hasta 50 referencias en el navegador.
+- **Laboratorio cuántico experimental**, dentro de Rutas de emergencia: compara el destino más cercano con el reparto QAOA/Qiskit usando distancias del catálogo y plazas supuestas; conserva los controles opcionales de IBM Quantum Open Plan. No demuestra ventaja cuántica. [Alcance y presentación](docs/laboratorio-cuantico.md).
 
 - **Semáforo "¿Tu calle está en riesgo?"**: nivel, tipo de riesgo, mensaje y punto seguro más cercano, por GPS o coordenadas.
-- **Funciona sin conexión**: últimas consultas y puntos seguros guardados en el dispositivo (IndexedDB).
+- **Funciona sin conexión**: últimas consultas, puntos seguros y rutas de referencia guardados en el dispositivo (IndexedDB). El mapa 3D y sus imágenes necesitan conexión; el trazado esquemático de Guardados no.
 - **Orientación al punto seguro** (FRONT-005): enlace a pie en Google Maps, línea punteada y aviso de obstáculos cercanos. El enlace también queda guardado sin conexión.
 - **Recorrido por calles opcional**: utiliza una red peatonal OSMnx descargada previamente y excluye obstáculos conocidos. Siempre orientativo; si falta la red o alguna fuente, conserva la dirección del nivel 1. Preparación y límites en [D17](docs/decisiones-pendientes.md#d17--recorridos-orientativos-con-grafo-peatonal-osmnx).
 - **Reporte ciudadano** con foto de la cámara, ubicación GPS, tipo de peligro y descripción.
@@ -68,7 +70,7 @@ Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tie
 
 **Planificado**
 
-- Mapa 3D con CesiumJS y simulador de lluvia y marea (FRONT-002, FRONT-003).
+- Integraciones adicionales de fuentes oficiales de incidentes y umbrales hidrológicos validados.
 - Notificaciones push.
 
 > React · Vite · TypeScript · Tailwind CSS · `vite-plugin-pwa` (Workbox) · zod
@@ -390,6 +392,6 @@ EcoHackaton-GestionRiesgos/
 
 <div align="center">
 
-**AlertaBarrio EC** · Información cercana, comunidades más preparadas.
+**Vylo** · Información cercana, comunidades más preparadas.
 
 </div>

@@ -34,6 +34,8 @@ export function Reporte({
   const [categoria, setCategoria] = useState<CategoriaReporte>('peligro')
   const [latManual, setLatManual] = useState('')
   const [lonManual, setLonManual] = useState('')
+  const [lugar,setLugar]=useState('')
+  const [observado,setObservado]=useState('')
   const [descripcion, setDescripcion] = useState('')
   const [localizando, setLocalizando] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -77,12 +79,13 @@ export function Reporte({
     evento.preventDefault()
     if (!foto) return setError('Toma o elige una foto del peligro.')
     if (!punto) return setError('Agrega la ubicación con GPS, coordenadas o seleccionando el lugar en el mapa.')
+    if(!observado || new Date(observado).getTime()>Date.now()+300000) return setError('Indica una fecha de observación válida, sin fechas futuras.')
     setEnviando(true)
     setError('')
     try {
-      setCreado(await enviarReporte(sesion, { foto, tipo_riesgo: tipo, ciudad, punto, descripcion, categoria }))
+      setCreado(await enviarReporte(sesion, { foto, tipo_riesgo: tipo, ciudad, punto, descripcion, categoria, lugar, observado_en:new Date(observado).toISOString() }))
       setFoto(null)
-      setDescripcion('')
+      setDescripcion('');setObservado('');setLugar('')
     } catch (fallo) {
       if (fallo instanceof ErrorApi && fallo.status === 401) onCaducada()
       setError(fallo instanceof Error ? fallo.message : 'No pudimos enviar el reporte.')
@@ -97,10 +100,10 @@ export function Reporte({
         <span className="icono-cuadro">
           <Icono nombre="check" />
         </span>
-        <h3>{creado.estado === 'confirmado' ? 'Peligro confirmado' : 'Reporte recibido'}</h3>
+        <h3>{creado.estado === 'confirmado' ? 'Foto clasificada automáticamente' : 'Reporte recibido'}</h3>
         <p>
           {creado.estado === 'confirmado'
-            ? 'La foto confirmó el peligro. Avisaremos a los vecinos de la zona.'
+            ? 'La clasificación de la foto no confirma que el incidente siga activo. Queda pendiente de revisión humana.'
             : 'Guardamos tu reporte. Queda pendiente hasta que se revise.'}
         </p>
         <button className="boton boton-secundario" onClick={() => setCreado(null)}>
@@ -179,6 +182,9 @@ export function Reporte({
           ))}
         </select>
       </label>
+      <label>Lugar o calle (sin datos personales)<input value={lugar} onChange={e=>setLugar(e.target.value)} maxLength={160} placeholder="Calle, cruce o referencia del lugar" /></label>
+      <label>¿Cuándo observaste el incidente?<input type="datetime-local" value={observado} onChange={e=>setObservado(e.target.value)} /></label>
+      <small>Usa la fecha de la observación o fotografía. El reporte quedará pendiente de revisión humana.</small>
       <label>
         Descripción (opcional)
         <textarea

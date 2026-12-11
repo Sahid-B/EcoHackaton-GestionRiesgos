@@ -62,6 +62,73 @@ security:
   - bearerAuth: []
 
 paths:
+  /rutas/reparto-cuantico:
+    post:
+      summary: Asignar tres grupos a dos alojamientos con QAOA simulado
+      description: >-
+        Recibe distancias en metros y cupos de un escenario. Las filas corresponden
+        al grupo del usuario y luego a los dos grupos de referencia. Las columnas
+        corresponden a los alojamientos en el orden presentado por el cliente.
+        El cálculo usa Qiskit local y no verifica cupos reales ni calcula la geometría de la ruta.
+      operationId: repartoCuanticoRutas
+      x-alcance: opcional
+      x-ruta-interna: 'POST /api/rutas/reparto-cuantico  ->  cuantico-python:8010'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [personas, plazas, distancias_m]
+              properties:
+                personas:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items: { type: integer, minimum: 1, maximum: 300 }
+                plazas:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items: { type: integer, minimum: 0, maximum: 300 }
+                distancias_m:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: integer, minimum: 0, maximum: 100000 }
+      responses:
+        '200':
+          description: Índices de destino, ocupación y procedencia de la simulación.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [destinos, ocupacion, mediciones, origen, backend]
+                properties:
+                  destinos:
+                    type: array
+                    minItems: 3
+                    maxItems: 3
+                    items: { type: integer, enum: [0, 1] }
+                  ocupacion:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: integer, minimum: 0 }
+                  mediciones: { type: integer, minimum: 1 }
+                  origen: { type: string, enum: [simulador_local] }
+                  backend: { type: string, enum: [StatevectorSampler] }
+        '422':
+          description: Petición inválida o ausencia de una asignación factible.
+        '503':
+          description: Simulador ocupado o temporalmente no disponible.
+
   # ══════════════════════════ usuarios-net ══════════════════════════
   # Rutas internas /auth/** (issue #11). Publicas: /api/usuarios/auth/**
   /usuarios/auth/registro:
@@ -761,6 +828,88 @@ paths:
         '403': { $ref: '#/components/responses/Prohibido' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
+  /monitoreo/tiempo-actual/{ciudad}:
+    get:
+      x-alcance: opcional
+      operationId: obtenerTiempoActualCiudad
+      summary: Tiempo reciente modelado del centro urbano, separado del pronostico
+      x-ruta-interna: GET /tiempo-actual/{ciudad} -> monitoreo-python:8001
+      security: []
+      parameters:
+        - { name: ciudad, in: path, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+      responses:
+        '200':
+          description: Dato modelado con menos de 30 minutos; no representa observaciones por calle.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ciudad, lat, lon, fuente, datos_modelados, medido_en, consultado_en, valido_hasta, intervalo_s, precipitacion_mm, nubosidad_porcentaje, codigo_tiempo, alcance]
+                properties:
+                  ciudad: { $ref: '#/components/schemas/Ciudad' }
+                  lat: { type: number }
+                  lon: { type: number }
+                  fuente: { type: string, enum: [Open-Meteo] }
+                  datos_modelados: { type: boolean, enum: [true] }
+                  medido_en: { type: string, format: date-time }
+                  consultado_en: { type: string, format: date-time }
+                  valido_hasta: { type: string, format: date-time }
+                  intervalo_s: { type: integer, minimum: 60, maximum: 3600 }
+                  precipitacion_mm: { type: number, minimum: 0, description: Acumulado durante el intervalo anterior al dato, no mm/h }
+                  nubosidad_porcentaje: { type: number, minimum: 0, maximum: 100 }
+                  codigo_tiempo: { type: integer, minimum: 0, maximum: 99 }
+                  alcance: { type: string }
+        '422': { description: Ciudad fuera de cobertura }
+        '503': { description: Dato ausente, incompleto, caducado o almacenamiento no disponible }
+
+  /riesgo/hundimientos/{ciudad}:
+    get:
+      x-alcance: opcional
+      operationId: obtenerIndicadoresHundimiento
+      summary: Indicadores InSAR cargados en PostGIS, no socavones confirmados
+      x-ruta-interna: GET /riesgo/hundimientos/{ciudad} -> riesgo-net:5001
+      security: []
+      parameters:
+        - { name: ciudad, in: path, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+      responses:
+        '200':
+          description: Hasta 2000 puntos, ordenados por velocidad ascendente; coleccion vacia si faltan productos.
+          content:
+            application/geo+json:
+              schema:
+                type: object
+                required: [type, features, total, limite, truncado, advertencia]
+                properties:
+                  type: { type: string, enum: [FeatureCollection] }
+                  total: { type: integer, minimum: 0 }
+                  limite: { type: integer, enum: [2000] }
+                  truncado: { type: boolean }
+                  advertencia: { type: string }
+                  features:
+                    type: array
+                    maxItems: 2000
+                    items:
+                      type: object
+                      required: [type, geometry, properties]
+                      properties:
+                        type: { type: string, enum: [Feature] }
+                        geometry:
+                          type: object
+                          required: [type, coordinates]
+                          properties:
+                            type: { type: string, enum: [Point] }
+                            coordinates: { type: array, minItems: 2, maxItems: 2, items: { type: number } }
+                        properties:
+                          type: object
+                          required: [hundimiento_id, ciudad, velocidad_mm_ano, fuente, medido_en]
+                          properties:
+                            hundimiento_id: { type: string, format: uuid }
+                            ciudad: { $ref: '#/components/schemas/Ciudad' }
+                            velocidad_mm_ano: { type: number, minimum: -10000, maximum: 0 }
+                            fuente: { type: string, nullable: true }
+                            medido_en: { type: string, format: date-time }
+        '422': { description: Ciudad fuera de cobertura; problem+json }
+
   /monitoreo/pronosticos/{ciudad}:
     get:
       x-alcance: minimo
@@ -805,6 +954,136 @@ paths:
                   hay_mas: { type: boolean }
         '400': { description: Falta la ciudad }
         '422': { description: Ciudad no valida }
+
+  /reportes/incidentes:
+    get:
+      tags: [reportes]
+      operationId: listarIncidentesActuales
+      x-alcance: opcional
+      x-ruta-interna: GET /reportes/incidentes -> reportes-spring:8081
+      summary: Seguimiento público sin límite de antigüedad
+      security: []
+      parameters:
+        - { name: ciudad, in: query, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: incluir_resueltos, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Excluye descartados; conserva los no resueltos aunque sean antiguos. Sin identidades ni descripción privada. Cien por página; referencias_gestionadas evita reintroducir observaciones oficiales ya resueltas o descartadas localmente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, pagina, por_pagina, total, hay_mas, consultado_en, referencias_gestionadas]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IncidenteActual' } }
+                  pagina: { type: integer }
+                  por_pagina: { type: integer, enum: [100] }
+                  total: { type: integer }
+                  hay_mas: { type: boolean }
+                  consultado_en: { type: string, format: date-time }
+                  referencias_gestionadas: { type: array, items: { type: string, format: uuid } }
+                  alcance: { type: string }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+    post:
+      tags: [reportes]
+      operationId: registrarIncidenteDocumentado
+      x-alcance: opcional
+      x-rol: autoridad
+      x-ruta-interna: POST /reportes/incidentes -> reportes-spring:8081
+      summary: Registrar una evidencia geolocalizada para seguimiento, sin confirmarla automáticamente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IncidenteFuentePeticion' }
+      responses:
+        '200':
+          description: Registro pendiente; repetir fuente, ciudad, tipo y coordenadas redondeadas a seis decimales devuelve el existente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidenteActual' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+  /reportes/{reporte_id}/seguimiento:
+    patch:
+      tags: [reportes]
+      operationId: revisarSeguimientoIncidente
+      x-alcance: opcional
+      x-rol: autoridad
+      x-ruta-interna: PATCH /reportes/{reporte_id}/seguimiento -> reportes-spring:8081
+      summary: Revisión humana documentada y resolución de un incidente
+      parameters:
+        - $ref: '#/components/parameters/ReporteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado, situacion, actualizado_esperado, lugar, observado_en, fuente_nombre, fuente_url, nota_publica]
+              properties:
+                estado: { type: string, enum: [pendiente, confirmado, descartado] }
+                situacion: { type: string, enum: [activo, en_reparacion, resuelto, sin_actualizar] }
+                actualizado_esperado: { type: string, format: date-time }
+                lugar: { type: string, maxLength: 160 }
+                observado_en: { type: string, format: date-time }
+                fuente_nombre: { type: string, maxLength: 160 }
+                fuente_url: { type: string, description: Enlace HTTPS o ruta de la foto adjunta al mismo reporte. }
+                nota_publica: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Revisión y auditoría guardadas atómicamente. Resolver no publica una nueva alerta de peligro. No modifica la geometría ni la fecha de recepción.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidenteActual' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { description: Otra persona actualizó el incidente; refrescar antes de revisar. }
+        '422': { $ref: '#/components/responses/NoProcesable' }
+  /monitoreo/estaciones/{ciudad}:
+    get:
+      operationId: estacionesInamhiCercanas
+      x-alcance: opcional
+      x-ruta-interna: GET /estaciones/{ciudad} -> monitoreo-python:8001
+      summary: Catálogo y lluvia horaria observada de estaciones INAMHI cercanas
+      security: []
+      parameters:
+        - { name: ciudad, in: path, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+      responses:
+        '200':
+          description: Hasta ocho estaciones a 25 km del centro; lecturas de hasta dos activas, priorizando una meteorológica y una hidrológica. Datos puntuales, no cobertura de toda la ciudad. Catálogo en caché seis horas; consultas cada diez minutos; caducan a los treinta. Lluvia horaria en mm con observado_en; reciente hasta dos horas. Nivel instantáneo en m o cm cuando el parámetro es compatible; referencia local de estación, sin interpretación de profundidad en calles.
+          content:
+            application/json:
+              schema: { type: object, required: [ciudad, fuente, fuente_url, catalogo_consultado_en, consultado_en, radio_m, estaciones, alcance] }
+        '503': { description: Fuente no disponible o consulta caducada; no se devuelve lluvia cero por defecto. }
+  /monitoreo/incidentes-oficiales/{ciudad}:
+    get:
+      operationId: observacionesOficialesSngr
+      x-alcance: opcional
+      x-ruta-interna: GET /incidentes-oficiales/{ciudad} -> monitoreo-python:8001
+      summary: Observaciones de anegamiento o desbordamiento publicadas por SNGR CZ4
+      security: []
+      parameters:
+        - { name: ciudad, in: path, required: true, schema: { $ref: '#/components/schemas/Ciudad' } }
+      responses:
+        '200':
+          description: Santo Domingo y San Vicente. Ventana de siete días, máximo cien; hay_mas explícito. Fechas con precisión de día, ubicación publicada por la fuente, situación sin_actualizar. La publicación oficial no acredita vigencia actual. Sin nombres, teléfonos ni observaciones libres. Las otras ciudades devuelven sin_cobertura.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ciudad: { $ref: '#/components/schemas/Ciudad' }
+                  estado_fuente: { type: string, enum: [consultada, sin_cobertura] }
+                  consultado_en: { type: string, format: date-time }
+                  ventana_dias: { type: integer, enum: [7] }
+                  hay_mas: { type: boolean }
+                  items: { type: array, items: { $ref: '#/components/schemas/IncidenteActual' } }
+                  alcance: { type: string }
+        '503': { description: No hay una consulta vigente; no equivale a ausencia de incidentes. }
 
 components:
   securitySchemes:
@@ -921,6 +1200,44 @@ components:
             ocurrido_en: '2026-12-08T14:35:02.418Z'
 
   schemas:
+    IncidenteFuentePeticion:
+      type: object
+      required: [ciudad, tipo_riesgo, lat, lon, lugar, observado_en, fuente_nombre, fuente_url, nota_publica]
+      properties:
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        tipo_riesgo: { type: string, enum: [inundacion, socavon, deslave] }
+        categoria: { type: string, enum: [peligro, via_bloqueada, ayuda], default: peligro }
+        lat: { type: number, minimum: -5.2, maximum: 1.5 }
+        lon: { type: number, minimum: -81.2, maximum: -75 }
+        lugar: { type: string, maxLength: 160 }
+        observado_en: { type: string, format: date-time, description: Fecha declarada de evidencia, no de consulta. No más de cinco minutos en el futuro. }
+        precision_fecha: { type: string, enum: [dia, hora], default: hora }
+        fuente_nombre: { type: string, maxLength: 160 }
+        fuente_url: { type: string, format: uri, description: Enlace HTTPS a evidencia específica. }
+        nota_publica: { type: string, maxLength: 500 }
+    IncidenteActual:
+      type: object
+      required: [reporte_id, ciudad, tipo_riesgo, categoria, lat, lon, estado, verificacion, situacion, precision_fecha, fuente_nombre, creado_en, actualizado_en]
+      properties:
+        reporte_id: { type: string, format: uuid }
+        ciudad: { $ref: '#/components/schemas/Ciudad' }
+        tipo_riesgo: { type: string, enum: [inundacion, socavon, deslave] }
+        categoria: { type: string, enum: [peligro, via_bloqueada, ayuda] }
+        lat: { type: number }
+        lon: { type: number }
+        lugar: { type: string, nullable: true }
+        observado_en: { type: string, format: date-time, nullable: true }
+        precision_fecha: { type: string, enum: [dia, hora] }
+        estado: { type: string, enum: [pendiente, confirmado, descartado] }
+        verificacion: { type: string, enum: [pendiente, revision_ia, confirmado_autoridad, registro_oficial] }
+        situacion: { type: string, enum: [activo, en_reparacion, resuelto, sin_actualizar] }
+        creado_en: { type: string, format: date-time }
+        actualizado_en: { type: string, format: date-time }
+        revisado_en: { type: string, format: date-time, nullable: true }
+        fuente_nombre: { type: string }
+        fuente_url: { type: string, nullable: true, description: Enlace HTTPS o ruta de la foto original del mismo reporte. }
+        foto_url: { type: string, nullable: true }
+        nota_publica: { type: string, nullable: true }
     # ───────── Enumeraciones cerradas (docs/convenciones.md §6) ─────────
     Ciudad:
       type: string

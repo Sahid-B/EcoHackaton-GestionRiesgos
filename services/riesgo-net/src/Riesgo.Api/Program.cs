@@ -100,6 +100,13 @@ app.MapGet("/capas/{ciudad}/{tipo}", async (string ciudad, string tipo, HttpRequ
     return Results.Text(await repo.CapaGeoJsonAsync(ciudad, tipo, niveles, ct), "application/geo+json");
 });
 
+app.MapGet("/riesgo/hundimientos/{ciudad}", async (string ciudad, HttpRequest req, RepositorioRiesgo repo, CancellationToken ct) =>
+{
+    if (!Capas.Ciudades.Contains(ciudad))
+        return Problema(422, "fuera_de_cobertura", "No procesable", "Ciudad fuera de cobertura.", req.Path);
+    return Results.Text(await repo.HundimientosGeoJsonAsync(ciudad, ct), "application/geo+json");
+});
+
 app.Run();
 
 static string Iso(DateTime t) =>

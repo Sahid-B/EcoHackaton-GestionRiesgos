@@ -64,6 +64,8 @@ public class ReportesControlador {
             @RequestParam(value = "lon", required = false) Double lon,
             @RequestParam(value = "descripcion", required = false) String descripcion,
             @RequestParam(value = "categoria", defaultValue = "peligro") String categoria,
+            @RequestParam(value = "lugar", required = false) String lugar,
+            @RequestParam(value = "observado_en", required = false) String observadoEn,
             HttpServletRequest peticion) {
 
         if (!List.of("peligro", "via_bloqueada", "ayuda").contains(categoria))
@@ -77,7 +79,8 @@ public class ReportesControlador {
             // La identidad sale SOLO de la cabecera del Gateway, nunca del cuerpo.
             Identidad.usuarioId(peticion),
             leer(foto),
-            foto.getOriginalFilename(), categoria);
+            foto.getOriginalFilename(), categoria,
+            DatosSeguimiento.texto(lugar, 160, false, "lugar"), DatosSeguimiento.fecha(observadoEn, false));
 
         ValidadorDatos.coordenadas(lat, lon);
 
@@ -123,7 +126,7 @@ public class ReportesControlador {
             java.time.Instant.now().minus(java.time.Duration.ofDays(7)), 1, 100);
         var pagina = servicio.listar(consulta);
         var puntos = pagina.items().stream()
-            .filter(d -> d.getEstado() != ec.alertabarrio.reportes.dominio.EstadoReporte.DESCARTADO)
+            .filter(d -> d.getEstado() != ec.alertabarrio.reportes.dominio.EstadoReporte.DESCARTADO && !"resuelto".equals(d.getSituacion()))
             .map(d -> java.util.Map.<String, Object>of(
                 "reporte_id", d.getId(), "ciudad", d.getCiudad().slug(),
                 "tipo_riesgo", d.getTipoRiesgo().slug(), "categoria", d.getCategoria(),

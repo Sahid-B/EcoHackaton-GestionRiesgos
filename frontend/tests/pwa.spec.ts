@@ -70,7 +70,7 @@ test('manifest, iconos y service worker permiten la instalación', async ({
         document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href
       return fetch(href).then((r) => r.json())
     })
-    expect(manifest.name).toBe('AlertaBarrio EC')
+    expect(manifest.name).toBe('Vylo')
     expect(manifest.display).toBe('standalone')
     expect(manifest.scope).toBe('/')
     for (const icono of manifest.icons as { src: string; sizes: string }[]) {
