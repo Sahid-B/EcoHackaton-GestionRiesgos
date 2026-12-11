@@ -68,6 +68,8 @@ const token = (import.meta.env.VITE_CESIUM_ION_TOKEN ?? '').trim()
 export const conIon = token !== '' && !token.startsWith('<')
 if (conIon) Ion.defaultAccessToken = token
 
+const vistaEdificiosGuayaquil = { lat: -2.1804, lon: -79.8781 }
+
 // Con ion: terreno mundial e imágenes Bing. Sin token: OpenStreetMap plano, sin terreno ni edificios.
 const opcionesVisor = conIon
   ? { terrain: Terrain.fromWorldTerrain() }
@@ -158,7 +160,9 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
   const [nuevo, setNuevo] = useState<{lat:number;lon:number} | null>(null)
   const visor = useRef<CesiumComponentRef<VisorCesium>>(null)
   const [edificios, setEdificios] = useState<Cesium3DTileset | null>(null)
+  const [estadoEdificios, setEstadoEdificios] = useState<'cargando' | 'cargados' | 'error'>('cargando')
   const [verEdificios, setVerEdificios] = useState(true)
+  const [vistaAmplia, setVistaAmplia] = useState(false)
   const [ciudad, setCiudad] = useState<Ciudad>(ciudadInicial)
   const oficiales=useIncidentesOficiales(ciudad,revision)
   const [referencias,setReferencias]=useState<string[]>([])
@@ -182,14 +186,15 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
   const calculo = useRutaEvacuacion(consultaCiudad)
   const ruta = calculo.ruta
   const foco = origen && destino ? {lon:(origen.lon+destino.lon)/2,lat:(origen.lat+destino.lat)/2} : destino ?? centrosCiudades[ciudad]
-  // Vista inclinada desde el sur para que se aprecie el relieve.
+  const vistaCercana = conIon && !vistaAmplia && !destino
+  const focoCamara = vistaCercana && ciudad === 'guayaquil' ? vistaEdificiosGuayaquil : foco
   const vistaInicial = {
     destination: Cartesian3.fromDegrees(
-      foco.lon,
-      foco.lat - (origen && destino ? 0.015 : 0.07),
-      origen && destino ? Math.max(1800, distanciaHaversine(origen, destino) * 3) : 6500,
+      focoCamara.lon,
+      focoCamara.lat - (vistaCercana ? 0.008 : origen && destino ? 0.015 : 0.07),
+      vistaCercana ? 450 : origen && destino ? Math.max(1800, distanciaHaversine(origen, destino) * 3) : 6500,
     ),
-    orientation: { heading: 0, pitch: CesiumMath.toRadians(-38), roll: 0 },
+    orientation: { heading: 0, pitch: CesiumMath.toRadians(vistaCercana ? -27 : -38), roll: 0 },
   }
   const lienzo = useRef<HTMLDivElement>(null)
   const fuentes = useRef(new Map<string, FuenteGeoJson>())
@@ -213,17 +218,19 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
   useEffect(() => {
     const v = visor.current?.cesiumElement
     if (!girando || !v) return
-    const centro = Cartesian3.fromDegrees(foco.lon, foco.lat)
+    const centro = Cartesian3.fromDegrees(focoCamara.lon, focoCamara.lat)
+    const inclinacion = CesiumMath.toRadians(vistaCercana ? -27 : -35)
+    const distancia = vistaCercana ? 1000 : 7000
     let rumbo = v.camera.heading
     const quitar = v.scene.preRender.addEventListener(() => {
       rumbo += 0.002
-      v.camera.lookAt(centro, new HeadingPitchRange(rumbo, CesiumMath.toRadians(-35), 7000))
+      v.camera.lookAt(centro, new HeadingPitchRange(rumbo, inclinacion, distancia))
     })
     return () => {
       quitar()
       if (!v.isDestroyed()) v.camera.lookAtTransform(Matrix4.IDENTITY)
     }
-  }, [girando, foco.lon, foco.lat])
+  }, [girando, focoCamara.lon, focoCamara.lat, vistaCercana])
 
   const conteoNiveles = useMemo(() => {
     const conteo: Partial<Record<Nivel, number>> = {}
@@ -249,15 +256,25 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
   useEffect(() => {
     if (!conIon) return
     let vivo = true
+    let quitarVisible: (() => void) | undefined
     createOsmBuildingsAsync()
       .then((tileset) => {
         const v = visor.current?.cesiumElement
-        if (!vivo || !v || v.isDestroyed()) return
+        if (!vivo || !v || v.isDestroyed()) {
+          tileset.destroy()
+          return
+        }
+        quitarVisible = tileset.tileVisible.addEventListener((tile) => {
+          if (!tile.content.featuresLength) return
+          setEstadoEdificios('cargados')
+          quitarVisible?.()
+        })
         setEdificios(v.scene.primitives.add(tileset))
       })
-      .catch(() => vivo && setAviso('No se pudieron cargar los edificios 3D.'))
+      .catch(() => vivo && setEstadoEdificios('error'))
     return () => {
       vivo = false
+      quitarVisible?.()
     }
   }, [])
 
@@ -348,9 +365,13 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
     <div className="mapa3d">
       <div className="mapa-barra">
         <strong>{ciudades[ciudad]}</strong>
-        <span className="mapa-estado">
+        <span className="mapa-estado" role="status">
           <i aria-hidden="true" />
-          {conIon ? 'Terreno y edificios 3D' : 'Vista plana · sin token de Cesium'}
+          {!conIon ? 'Vista plana · sin token de Cesium'
+            : !verEdificios ? 'Edificios 3D ocultos'
+            : estadoEdificios === 'cargados' ? 'Edificios 3D cargados'
+            : estadoEdificios === 'error' ? 'No se pudieron cargar los edificios 3D'
+            : 'Buscando edificios 3D en esta vista'}
         </span>
         {cota !== null && hayZonasInundacion && (
           <span className="mapa-estado mapa-estado-agua" aria-live="polite">
@@ -484,7 +505,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
             selectionIndicator={false}
             onSelectedEntityChange={(e) => { setZona(leerZona(e)); const r=visibles.find(r=>e?.id===r.reporte_id); setSeleccionado(r??null); setIndicador(indicadoresVisibles.find((f) => e?.id === 'insar-' + f.properties.hundimiento_id) ?? null) }}
           >
-            <CameraFlyTo key={ciudad} once duration={2.5} {...vistaInicial} />
+            <CameraFlyTo key={`${ciudad}-${vistaCercana}`} once duration={2.5} {...vistaInicial} />
             {verTiempo && tiempo.datos && (cielo === 'lluvia' || cielo === 'nublado') && <>
               <NubeMeteorologica datos={tiempo.datos} llueve={cielo === 'lluvia'} />
               <Entity name="Símbolo meteorológico del centro urbano" position={Cartesian3.fromDegrees(tiempo.datos.lon, tiempo.datos.lat, ALTURA_SIMBOLO_METEO_M + 500)}
@@ -544,6 +565,11 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
             )}
           </Viewer>
           <div className="mapa-herramientas">
+            {conIon && !destino && (
+              <button type="button" onClick={() => { setGirando(false); setVistaAmplia((activa) => !activa) }}>
+                {vistaAmplia ? 'Acercar a edificios' : 'Vista general'}
+              </button>
+            )}
             <button type="button" onClick={recentrar} title="Volver a la vista de la ciudad">⌖ Recentrar</button>
             <button type="button" aria-pressed={girando} onClick={() => setGirando((g) => !g)} title="Girar alrededor de la ciudad">
               ⟳ {girando ? 'Detener giro' : 'Girar'}

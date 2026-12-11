@@ -56,9 +56,9 @@ def evaluar(estado: int, escenario: Escenario, datos: dict | None = None) -> dic
     }
 
 
-def preparar(escenario: Escenario):
+def preparar(escenario: Escenario, datos: dict | None = None):
     inicio = perf_counter()
-    datos = datos_escenario(escenario)
+    datos = datos if datos is not None else datos_escenario(escenario)
     candidatos = [evaluar(i, escenario, datos) for i in range(8)]
     factibles = [c for c in candidatos if c["valida"]]
     if not factibles:
@@ -70,7 +70,7 @@ def preparar(escenario: Escenario):
     # no un QUBO escalable: se enumeran explícitamente ocho posibilidades.
     penalizacion = sum(p * max(ds) for p, ds in zip(datos['personas'], datos['distancias_m'])) + 1
     costos = np.array([c["costo_persona_m"] + penalizacion * c["exceso_personas"] for c in candidatos], dtype=float)
-    normalizados = costos / max(costos)
+    normalizados = costos / max(1, max(costos))
     operador = SparsePauliOp.from_operator(Operator(np.diag(normalizados)))
     ansatz = QAOAAnsatz(operador, reps=1, flatten=True)
 
@@ -112,19 +112,24 @@ def analizar(conteos: dict[str, int], detalle: dict) -> dict:
     muestras = [{**evaluar(int(b, 2), escenario, detalle.get('datos')), "mediciones": int(n)} for b, n in conteos.items() if n > 0]
     validas = [m for m in muestras if m["valida"]]
     seleccionada = min(validas, key=lambda m: (m["costo_persona_m"], -m["mediciones"], m["bits"])) if validas else None
+    optimo = detalle["clasica"]["costo_persona_m"]
+    brecha = None
+    if seleccionada is not None:
+        costo = seleccionada["costo_persona_m"]
+        brecha = 100 * (costo / optimo - 1) if optimo else (0.0 if costo == 0 else None)
     return {
         **detalle,
         "conteos": {b: int(n) for b, n in conteos.items()},
         "mediciones": int(total),
         "fraccion_factible": sum(m["mediciones"] for m in validas) / total,
         "cuantica": seleccionada,
-        "brecha_porcentaje": (100 * (seleccionada["costo_persona_m"] / detalle["clasica"]["costo_persona_m"] - 1)) if seleccionada else None,
+        "brecha_porcentaje": brecha,
         "seleccion": "Mejor costo entre las muestras factibles; posprocesamiento clásico.",
     }
 
 
-def simular(escenario: Escenario) -> dict:
-    circuito, detalle = preparar(escenario)
+def simular(escenario: Escenario, datos: dict | None = None) -> dict:
+    circuito, detalle = preparar(escenario, datos)
     inicio = perf_counter()
     resultado = StatevectorSampler(seed=2026).run([circuito], shots=1024).result()[0]
     return {**analizar(resultado.data.meas.get_counts(), detalle),

@@ -7,7 +7,10 @@ En un escenario geográfico, `catalogo_geografico.json` aporta nombres y distanc
 de recorridos peatonales OSRM/OSM. No se inventan distancias ni se aplican los
 conteos antiguos de IBM a esos recorridos. Personas y capacidades siempre son
 supuestos; no se comprueba apertura ni disponibilidad de los alojamientos.
-No cambia las capas de riesgo, las rutas ciudadanas ni las alertas.
+En `/#rutas`, Vylo ofrece un reparto con QAOA desde el origen elegido y dos
+sectores de referencia. El navegador envía al simulador local solo la matriz
+de distancias, el tamaño de los grupos y los cupos supuestos. A continuación
+dibuja el recorrido peatonal al alojamiento asignado al primer grupo.
 
 ## Qué calcula
 
@@ -38,8 +41,8 @@ services/cuantico-python/.venv/Scripts/python.exe -m uvicorn cuantico.app:app --
 Arrancar también el gateway con `URL_CUANTICO=http://localhost:8010` y su
 configuración JWT habitual. En otra terminal: `cd frontend`, `npm ci`, `npm run dev`. Abrir
 `http://127.0.0.1:5173/#laboratorio`, también enlazado desde el pie de la PWA.
-El simulador funciona sin una cuenta IBM. Si el servicio opcional no está
-encendido, el panel informa de su indisponibilidad.
+Docker Compose incluye el simulador en el arranque estándar. El cálculo de
+rutas funciona con Qiskit local sin una cuenta IBM.
 
 La demostración pública usa mapas satelitales y cinco resultados geográficos de
 simulador incluidos en `docs/evidencias/cuantico-territorio-simulador.json`.
@@ -93,7 +96,7 @@ evidencia; no añadir secretos ni el SQLite al repositorio.
 ## Docker opcional
 
 ```powershell
-docker compose --profile cuantico up -d --build cuantico-python gateway-spring frontend
+docker compose up -d --build cuantico-python gateway-spring frontend
 ```
 
 El perfil está apagado por defecto. Usa el puerto local 8010 y un volumen propio

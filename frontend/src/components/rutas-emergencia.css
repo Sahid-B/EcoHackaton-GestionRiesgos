@@ -1,0 +1,100 @@
+.rutas-vylo {
+  display: grid;
+  gap: 20px;
+  padding-block: 12px 32px;
+}
+
+.rutas-cabecera,
+.rutas-mapa-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rutas-cabecera h1 {
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.rutas-cabecera p {
+  margin-top: 8px;
+  color: #5f7369;
+  line-height: 1.55;
+}
+
+.rutas-ciudades, .rutas-controles, .rutas-leyenda, .rutas-fuentes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rutas-ciudades button {
+  border: 1px solid #d4dfd2;
+  border-radius: 10px;
+  background: #fbfcf7;
+  color: #29453a;
+  padding: 9px 14px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.rutas-ciudades button:hover { background: #edf2e9; }
+.rutas-ciudades button[aria-pressed='true'] { background: #214b3e; border-color: #214b3e; color: #fff; }
+
+.rutas-mapa-y-origen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.rutas-tarjeta {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #d8e0d5;
+  border-radius: 16px;
+  background: #fbfcf7;
+}
+
+.rutas-tarjeta h2 { font-size: 1.22rem; font-weight: 660; letter-spacing: -0.024em; }
+.rutas-lienzo { position: relative; height: clamp(340px, 49vw, 530px); margin-top: 12px; overflow: hidden; border-radius: 12px; background: #e3ebe0; }
+.rutas-lienzo > p { display: grid; min-height: 100%; place-items: center; text-align: center; padding: 20px; }
+.rutas-leyenda { gap: 8px 18px; padding-top: 12px; font-size: .8rem; }
+.rutas-leyenda span:first-child { color: #155b97; }
+.rutas-leyenda span:nth-child(2), .rutas-leyenda span:nth-child(3) { color: #286246; }
+.rutas-origen { display: grid; gap: 12px; }
+.rutas-controles .boton { flex: 1 1 145px; }
+.rutas-origen > .boton { width: 100%; }
+.rutas-metodo { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 0; padding: 0; margin: 0; }
+.rutas-metodo legend { margin-bottom: 4px; font-weight: 650; font-size: .875rem; }
+.rutas-metodo label { display: flex; align-items: center; gap: 6px; min-height: 36px; font-size: .875rem; }
+.rutas-metodo input { accent-color: #214b3e; }
+.rutas-parametros { display: grid; gap: 8px; padding: 12px; border: 1px solid #d8e0d5; border-radius: 10px; }
+.rutas-cupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rutas-ocupacion { padding-left: 18px; margin-block: 4px 0; font-size: .8rem; }
+.rutas-coordenadas { padding: 10px 0; border-block: 1px solid #dde4d9; }
+.rutas-coordenadas summary { font-weight: 600; }
+.rutas-coordenadas form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.rutas-coordenadas form button { grid-column: 1 / -1; justify-self: start; }
+.rutas-campo { display: grid; gap: 5px; min-width: 0; font-size: .875rem; font-weight: 600; }
+.rutas-campo input, .rutas-campo select { width: 100%; padding: 9px 10px; min-height: 44px; border: 1px solid #c8d5c8; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+.rutas-nota, .rutas-estado, .rutas-listado p { color: #536a5e; font-size: .875rem; line-height: 1.5; }
+.rutas-nota a, .rutas-fuentes a { color: #205844; text-decoration: underline; text-underline-offset: 3px; }
+.rutas-resultado { display: grid; gap: 4px; padding: 12px 14px; background: #e8f0e4; border-left: 3px solid #387659; border-radius: 7px; }
+.rutas-resultado span { font-size: .8rem; }
+.rutas-resultado strong { font-size: 1.04rem; }
+.rutas-sitios h2 { margin-bottom: 6px; }
+.rutas-listado { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 10px; padding: 0; margin: 14px 0; list-style: none; }
+.rutas-listado li { display: flex; align-items: flex-start; min-width: 0; gap: 10px; padding: 12px; border: 1px solid #dce5da; border-radius: 10px; background: #fff; }
+.rutas-listado li > svg { color: #37664b; flex-shrink: 0; margin-top: 2px; }
+.rutas-listado .rutas-sitio-elegido { border-color: #6e9a7b; background: #f1f7ed; }
+.rutas-fuentes { gap: 4px 12px; padding-top: 6px; font-size: .8rem; }
+
+@media (max-width: 850px) {
+  .rutas-mapa-y-origen { grid-template-columns: 1fr; }
+  .rutas-origen { grid-row: 1; }
+  .rutas-cabecera { align-items: flex-start; flex-wrap: wrap; }
+  .rutas-tarjeta { padding: 14px; }
+}

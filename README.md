@@ -1,6 +1,6 @@
 <div align="center">
 
-# AlertaBarrio EC
+# Vylo
 
 ### Prevención y alerta temprana de inundaciones, socavones y deslaves, calle por calle
 
@@ -55,7 +55,9 @@ Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tie
 
 - **Incidentes actuales reportados**: evidencia, fecha, revisión humana y seguimiento hasta resolución. Observaciones oficiales SNGR CZ4 en Santo Domingo y San Vicente; lluvia horaria puntual de estaciones INAMHI cercanas. La fuente oficial no acredita por sí sola vigencia actual. [Cobertura y límites](docs/incidentes-actuales.md).
 
-- **Rutas de emergencia** (`/#rutas`, también accesible desde `/#laboratorio`): entrada en el menú lateral y móvil para explorar recorridos peatonales de referencia entre sectores y destinos del catálogo de cinco ciudades. Selecciona una ciudad y un barrio y pulsa **Guardar ruta de referencia**. En **Guardados** puedes consultar su trazado esquemático sin conexión, ver fechas y extremos, abrir indicaciones a pie o eliminarlo. Se conservan hasta 50 referencias en este navegador, sin borrar las anteriores al alcanzar el límite. Los recorridos no verifican riesgos, cierres ni disponibilidad del destino; Google Maps puede calcular un recorrido distinto.
+- **Rutas de emergencia** (`/#rutas`): consulta alojamientos documentados de las cinco ciudades mediante GPS, un punto del mapa, coordenadas o un sector de referencia. Al solicitar el cálculo, FOSSGIS compara las distancias sobre la red peatonal de OpenStreetMap. Las fuentes de cada alojamiento incluyen informes históricos y no certifican apertura, cupo ni estado de las vías.
+- **Reparto cuántico en Rutas de emergencia**: QAOA en el simulador local de Qiskit asigna tu grupo y dos grupos de referencia entre dos alojamientos conectados a la red peatonal. Puedes ajustar las plazas supuestas y consultar la ruta al destino asignado en el mismo mapa.
+- **Rutas de referencia guardadas** (`/#laboratorio`): elige un sector del ensayo y pulsa **Guardar ruta de referencia**. En **Guardados** puedes consultar el trazado sin conexión, ver fechas y extremos, abrir indicaciones a pie o eliminarlo. Se conservan hasta 50 referencias en el navegador.
 - **Laboratorio cuántico experimental**, dentro de Rutas de emergencia: compara el destino más cercano con el reparto QAOA/Qiskit usando distancias del catálogo y plazas supuestas; conserva los controles opcionales de IBM Quantum Open Plan. No demuestra ventaja cuántica. [Alcance y presentación](docs/laboratorio-cuantico.md).
 
 - **Semáforo "¿Tu calle está en riesgo?"**: nivel, tipo de riesgo, mensaje y punto seguro más cercano, por GPS o coordenadas.
@@ -390,6 +392,6 @@ EcoHackaton-GestionRiesgos/
 
 <div align="center">
 
-**AlertaBarrio EC** · Información cercana, comunidades más preparadas.
+**Vylo** · Información cercana, comunidades más preparadas.
 
 </div>

@@ -33,7 +33,8 @@ import { ciudades, formatearFecha } from './lib/riesgo'
 
 // Cesium pesa varios MB: se descarga solo al abrir el mapa y queda fuera del precache offline.
 const Mapa3D = lazy(() => import('./components/Mapa3D'))
-const RutasEmergencia = lazy(() => import('./components/LaboratorioTerritorial'))
+const RutasEmergencia = lazy(() => import('./components/RutasEmergencia'))
+const LaboratorioTerritorial = lazy(() => import('./components/LaboratorioTerritorial'))
 
 class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }
@@ -53,7 +54,7 @@ class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> 
 }
 
 const vistas: Record<string, string> = {
-  '#laboratorio': 'Rutas de emergencia',
+  '#laboratorio': 'Laboratorio cuántico',
   '#rutas': 'Rutas de emergencia',
   '#inicio': 'Mi entorno',
   '#mapa': 'Mapa 3D',
@@ -102,7 +103,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
     document.getElementById('contenido')?.focus({ preventScroll: true })
-    document.title = `${vistas[seccion]} · AlertaBarrio EC`
+    document.title = `${vistas[seccion]} · Vylo`
   }, [seccion])
 
   useEffect(() => {
@@ -211,11 +212,11 @@ export function App() {
         <a
           className="marca"
           href="#inicio"
-          aria-label="AlertaBarrio EC, inicio"
+          aria-label="Vylo, inicio"
         >
           <img src="/logo-alertabarrio.webp" alt="" width="40" height="40" />
           <span>
-            AlertaBarrio<small>ECUADOR</small>
+            Vylo<small>ECUADOR</small>
           </span>
         </a>
         <div className="separador" />
@@ -228,7 +229,7 @@ export function App() {
             <br />
             <strong>empieza cerca.</strong>
           </p>
-          <span className="version">AlertaBarrio EC</span>
+          <span className="version">Vylo</span>
         </div>
       </aside>
 
@@ -237,11 +238,11 @@ export function App() {
           <a className="marca marca-movil" href="#inicio">
             <img src="/logo-alertabarrio.webp" alt="" width="35" height="35" />
             <span>
-              AlertaBarrio<small>ECUADOR</small>
+              Vylo<small>ECUADOR</small>
             </span>
           </a>
           <div className="cabecera-ruta">
-            <span>AlertaBarrio</span>
+            <span>Vylo</span>
             <span className="subtle">/</span>
             <span className="subtle">{vistas[seccion]}</span>
           </div>
@@ -274,7 +275,7 @@ export function App() {
         <main id="contenido" className={`contenido ${seccion === '#mapa' ? 'contenido-mapa' : ''}`} tabIndex={-1}>
           {pwa.actualizacion && (
             <div className="aviso aviso-actualizacion" role="status">
-              <span>Hay una nueva versión de AlertaBarrio.</span>
+              <span>Hay una nueva versión de Vylo.</span>
               <div className="flex gap-3">
                 <button
                   className="enlace"
@@ -621,18 +622,18 @@ export function App() {
           <section hidden={seccion !== '#alertas'} className="seccion-alertas" aria-labelledby="alertas-titulo">
             <p className="etiqueta">INFORMACIÓN CERCA DE TI</p>
             <h1 id="alertas-titulo" className="titulo-vista">Tu barrio, en Telegram.</h1>
-            <p className="descripcion-vista">Recibe avisos de riesgo de la zona que tú elijas con AlertaBarrio Ecuador.</p>
+            <p className="descripcion-vista">Recibe avisos de riesgo de la zona que tú elijas con Vylo.</p>
             <Pronostico ciudadInicial={datos?.zona?.ciudad ?? sesion?.usuario.ciudad ?? 'guayaquil'} />
             <div className="tarjeta telegram-tarjeta">
               <span className="icono-cuadro"><Icono nombre="campana" /></span>
-              <h2>AlertaBarrio Ecuador</h2>
+              <h2>Vylo en Telegram</h2>
               <p className="subtle">@AlertaBarrioEC_bot</p>
               <ol className="telegram-pasos">
                 <li>Abre el bot y pulsa <strong>Iniciar</strong> o envía <strong>/start</strong>.</li>
                 <li>Elige tu ciudad y comparte la ubicación de la zona que quieres seguir.</li>
                 <li>Ajusta el radio con <strong>/radio 1000</strong> y el nivel con <strong>/nivel naranja</strong>.</li>
               </ol>
-              <a className="boton boton-principal" href="https://t.me/AlertaBarrioEC_bot" target="_blank" rel="noopener noreferrer">Abrir AlertaBarrio en Telegram <Icono nombre="flecha" size={18} /></a>
+              <a className="boton boton-principal" href="https://t.me/AlertaBarrioEC_bot" target="_blank" rel="noopener noreferrer">Abrir el bot en Telegram <Icono nombre="flecha" size={18} /></a>
               <p className="nota-privacidad">Los avisos preventivos de lluvia cubren la ciudad y llegan a quienes eligen un nivel mínimo hasta naranja. El radio se usa para las alertas de riesgo de una zona. Para cancelar los avisos, envía /baja al bot.</p>
             </div>
           </section>
@@ -809,10 +810,11 @@ export function App() {
               </article>
             </div>
           </section>
-          {(seccion === '#rutas' || seccion === '#laboratorio') && <Suspense fallback={<p role="status">Abriendo rutas de emergencia…</p>}><RutasEmergencia conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
+          {seccion === '#rutas' && <Suspense fallback={<p role="status">Abriendo rutas de emergencia…</p>}><RutasEmergencia conectado={pwa.conectado} /></Suspense>}
+          {seccion === '#laboratorio' && <Suspense fallback={<p role="status">Abriendo el laboratorio…</p>}><LaboratorioTerritorial conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
           <footer className="pie">
             <span>
-              AlertaBarrio <strong>EC</strong>
+              Vylo
             </span>
             <a href="#rutas">Rutas de emergencia · Orientativas</a>
             <span>Información cercana. Comunidades más preparadas.</span>

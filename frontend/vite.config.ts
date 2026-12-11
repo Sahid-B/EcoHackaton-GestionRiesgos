@@ -24,8 +24,8 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['logo-alertabarrio.webp', 'ilustracion-barrio.webp', 'icon.svg', 'icons/*.png', 'font-license.txt'],
       manifest: {
         id: '/',
-        name: 'AlertaBarrio EC',
-        short_name: 'AlertaBarrio',
+        name: 'Vylo',
+        short_name: 'Vylo',
         description:
           'Tu última consulta de riesgo y puntos seguros, también sin conexión.',
         lang: 'es-EC',

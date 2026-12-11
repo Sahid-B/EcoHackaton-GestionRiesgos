@@ -8,7 +8,6 @@ x-healthcheck: &healthcheck
 
 services:
   cuantico-python:
-    profiles: [cuantico]
     mem_limit: 1g
     build:
       context: .
@@ -354,6 +353,7 @@ services:
     environment:
       ALERTAS_HOST: 0.0.0.0
       PUERTO_ALERTAS: "3000"
+      NODE_OPTIONS: ${ALERTAS_NODE_OPTIONS:-}
       REDIS_HOST: redis
       REDIS_PUERTO: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Ejecuta python tools/preparar_entorno.py}

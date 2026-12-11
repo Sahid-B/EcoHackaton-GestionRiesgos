@@ -5,6 +5,7 @@ import {
   CallbackPositionProperty,
   Cartesian2,
   Cartesian3,
+  Cartographic,
   Color,
   ColorMaterialProperty,
   DistanceDisplayCondition,
@@ -13,10 +14,12 @@ import {
   HeightReference,
   ImageryLayer,
   LabelStyle,
+  Math as CesiumMath,
   OpenStreetMapImageryProvider,
   PolygonHierarchy,
   PolylineDashMaterialProperty,
   PolylineOutlineMaterialProperty,
+  ScreenSpaceEventType,
   Viewer,
 } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
@@ -26,6 +29,8 @@ import {
   type CiudadTerritorial,
   type RutaTerritorial,
 } from '../../lib/territorio-cuantico'
+import type { Coordenada } from '../../lib/riesgo'
+import type { RutaPeatonal } from '../../lib/ruta-peatonal'
 
 const SATELITE =
   'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
@@ -44,14 +49,22 @@ export default function MapaCuanticoReal({
   movimiento,
   encuadre,
   alElegirBarrio,
+  origen,
+  rutaPersonal,
+  enfocarRecorrido = true,
+  alMarcarOrigen,
 }: {
-  ciudad: CiudadTerritorial
+  ciudad: Pick<CiudadTerritorial, 'nombre' | 'barrios' | 'refugios'>
   rutas: RutaTerritorial[]
   seleccionado: number | null
   satelite: boolean
   movimiento: boolean
   encuadre: number
-  alElegirBarrio: (barrio: number) => void
+  alElegirBarrio?: (barrio: number) => void
+  origen?: Coordenada | null
+  rutaPersonal?: RutaPeatonal | null
+  enfocarRecorrido?: boolean
+  alMarcarOrigen?: (origen: Coordenada) => void
 }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const visor = useRef<Viewer | null>(null)
@@ -84,8 +97,8 @@ export default function MapaCuanticoReal({
         requestRenderMode: true,
         maximumRenderTimeChange: Number.POSITIVE_INFINITY,
       })
-      v.scene.globe.baseColor = Color.fromCssColorString('#183a39')
-      v.scene.backgroundColor = Color.fromCssColorString('#081f29')
+      v.scene.globe.baseColor = Color.fromCssColorString('#e9ebe1')
+      v.scene.backgroundColor = Color.fromCssColorString('#dce5db')
       v.scene.screenSpaceCameraController.enableTilt = false
       v.scene.screenSpaceCameraController.minimumZoomDistance = 80
       v.scene.globe.depthTestAgainstTerrain = false
@@ -93,7 +106,7 @@ export default function MapaCuanticoReal({
       visor.current = v
       v.selectedEntityChanged.addEventListener(entidad => {
         const id = /^barrio-([0-2])$/.exec(entidad?.id ?? '')
-        if (id) elegirBarrio.current(Number(id[1]))
+        if (id) elegirBarrio.current?.(Number(id[1]))
       })
       setListo(true)
     } catch {
@@ -108,6 +121,26 @@ export default function MapaCuanticoReal({
       if (!v.isDestroyed()) v.destroy()
     }
   }, [revision])
+
+  useEffect(() => {
+    const v = visor.current
+    if (!listo || !alMarcarOrigen || !v || v.isDestroyed()) return
+    const eventos = v.screenSpaceEventHandler
+    const anterior = eventos.getInputAction(ScreenSpaceEventType.LEFT_CLICK)
+    eventos.setInputAction(({ position }: { position: Cartesian2 }) => {
+      const punto = v.camera.pickEllipsoid(position)
+      if (!punto) return
+      const { latitude, longitude } = Cartographic.fromCartesian(punto)
+      alMarcarOrigen({ lat: CesiumMath.toDegrees(latitude), lon: CesiumMath.toDegrees(longitude) })
+    }, ScreenSpaceEventType.LEFT_CLICK)
+    v.canvas.style.cursor = 'crosshair'
+    return () => {
+      if (v.isDestroyed()) return
+      v.canvas.style.cursor = ''
+      if (anterior) eventos.setInputAction(anterior, ScreenSpaceEventType.LEFT_CLICK)
+      else eventos.removeInputAction(ScreenSpaceEventType.LEFT_CLICK)
+    }
+  }, [alMarcarOrigen, listo])
 
   useEffect(() => {
     if (!movimiento || !listo) return
@@ -145,7 +178,7 @@ export default function MapaCuanticoReal({
         v.imageryLayers.removeAll()
         const capa = new ImageryLayer(p)
         v.imageryLayers.add(capa)
-        capa.brightness = satelite ? 1.12 : 0.85
+        capa.brightness = satelite ? 1.12 : 1
         capa.saturation = satelite ? 0.82 : 0.65
         p.errorEvent.addEventListener(() => {
           if (!vigente) return
@@ -182,7 +215,7 @@ export default function MapaCuanticoReal({
     const activa = (i: number) => seleccionado === null || seleccionado === i
     const etiqueta = (text: string, color: Color, offset = -62) => ({
       text,
-      font: '600 13px sans-serif',
+      font: '600 13px DM Sans Variable, Segoe UI, sans-serif',
       style: LabelStyle.FILL_AND_OUTLINE,
       fillColor: color,
       outlineColor: Color.fromCssColorString('#061b24'),
@@ -236,25 +269,50 @@ export default function MapaCuanticoReal({
       }
     }
     ciudad.refugios.forEach((r, j) => {
+      const destacado = rutaPersonal?.destino === j
       v.entities.add({
         id: `refugio-${j}`,
         name: r.nombre,
         position: Cartesian3.fromDegrees(r.lon, r.lat),
         billboard: {
-          image: pin('#b4f4c7', true),
-          width: 36,
-          height: 44,
+          image: pin(destacado ? '#f3cb7d' : '#b4e0c7', true),
+          width: destacado ? 42 : 32,
+          height: destacado ? 50 : 38,
           pixelOffset: new Cartesian2(0, -20),
           heightReference: HeightReference.CLAMP_TO_GROUND,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: etiqueta(
           r.nombre.replace(' · ', '\n'),
-          Color.fromCssColorString('#c7f9d8'),
+          Color.fromCssColorString(destacado ? '#ffe0a3' : '#e4f8eb'),
           24,
         ),
       })
     })
+    if (origen) {
+      v.entities.add({
+        name: 'Tu ubicación', position: Cartesian3.fromDegrees(origen.lon, origen.lat),
+        point: { pixelSize: 14, color: Color.fromCssColorString('#1864ab'), outlineColor: Color.WHITE, outlineWidth: 3, disableDepthTestDistance: Infinity },
+        label: etiqueta('Tu ubicación', Color.WHITE, -28),
+      })
+    }
+    if (rutaPersonal && origen) {
+      const color = Color.fromCssColorString('#176949')
+      const linea = rutaPersonal.linea
+      const destino = ciudad.refugios[rutaPersonal.destino]
+      v.entities.add({ name: 'Recorrido peatonal', polyline: {
+        positions: Cartesian3.fromDegreesArray(linea.flat()), width: 7, clampToGround: true,
+        material: new PolylineOutlineMaterialProperty({ color, outlineWidth: 2, outlineColor: Color.WHITE }),
+      } })
+      for (const [i, punto] of [origen, destino].entries()) {
+        if (rutaPersonal.accesos[i] < 5) continue
+        const extremo = i === 0 ? linea[0] : linea[linea.length - 1]
+        v.entities.add({ name: 'Acceso aproximado', polyline: {
+          positions: Cartesian3.fromDegreesArray([punto.lon, punto.lat, ...extremo]), width: 3, clampToGround: true,
+          material: new PolylineDashMaterialProperty({ color, dashLength: 10 }),
+        } })
+      }
+    }
     const inicio = performance.now()
     for (const r of rutas) {
       const visible = activa(r.barrio)
@@ -317,7 +375,7 @@ export default function MapaCuanticoReal({
       }
     }
     v.scene.requestRender()
-  }, [ciudad, rutas, seleccionado, movimiento, listo])
+  }, [ciudad, rutas, seleccionado, movimiento, listo, origen, rutaPersonal])
 
   useEffect(() => {
     const v = visor.current
@@ -325,9 +383,10 @@ export default function MapaCuanticoReal({
     const lineas = rutas.filter(
       (r) => seleccionado === null || r.barrio === seleccionado,
     )
-    const coordenadas = lineas.flatMap((r) => r.geometry.coordinates)
+    const coordenadas = rutaPersonal && enfocarRecorrido ? [...rutaPersonal.linea] : lineas.flatMap((r) => r.geometry.coordinates)
     if (!coordenadas.length)
-      coordenadas.push(...ciudad.barrios.map((b) => [b.lon, b.lat]))
+      coordenadas.push(...[...ciudad.barrios, ...ciudad.refugios].map((p) => [p.lon, p.lat]))
+    if (origen) coordenadas.push([origen.lon, origen.lat])
     const esfera = BoundingSphere.fromPoints(
       coordenadas.map((p) => Cartesian3.fromDegrees(p[0], p[1])),
     )
@@ -339,7 +398,7 @@ export default function MapaCuanticoReal({
         Math.max(1300, esfera.radius * 3.3),
       ),
     })
-  }, [ciudad, seleccionado, encuadre, listo])
+  }, [ciudad, seleccionado, encuadre, listo, origen, rutaPersonal, enfocarRecorrido])
 
   return (
     <div className="qt-mapa-real" data-testid="mapa-territorial">

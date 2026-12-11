@@ -302,18 +302,16 @@ export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta
     <section className="qt-laboratorio" aria-labelledby="territorio-titulo">
       <header className="qt-intro">
         <div>
-          <a href="#ayuda" className="qt-volver">
-            ← AlertaBarrio
+          <a href="#rutas" className="qt-volver">
+            ← Rutas de emergencia
           </a>
           <p className="qt-kicker">
-            RUTAS DE EMERGENCIA / REFERENCIAS ORIENTATIVAS
+            ENSAYO TERRITORIAL
           </p>
           <h1 id="territorio-titulo">
-            Tu ciudad.
-            <br />
-            <em>Otra perspectiva.</em>
+            Laboratorio cuántico
           </h1>
-          <p>Elige tu ciudad y un barrio. Explora el recorrido y guárdalo para tenerlo a mano.</p>
+          <p>Compara recorridos de ejemplo y un reparto experimental por plazas supuestas.</p>
           <p className="qt-aviso-intro">{AVISO_RUTA_GUARDADA}</p>
         </div>
         <button className="qt-proyectar" onClick={() => setPresentacion(true)}>
@@ -336,7 +334,7 @@ export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta
           <div className="qt-marca">
             <span>✧</span>
             <div>
-              ALERTABARRIO <b>QUANTUM LAB</b>
+              VYLO <b>LABORATORIO CUÁNTICO</b>
             </div>
           </div>
           <span className="qt-origen">

@@ -57,6 +57,7 @@ class GatewayTest {
         "POST,/api/usuarios/auth/registro,usuarios,/auth/registro",
         "GET,/laboratorio-api/salud,cuantico,/laboratorio-api/salud",
         "POST,/laboratorio-api/simulaciones,cuantico,/laboratorio-api/simulaciones",
+        "POST,/api/rutas/reparto-cuantico,cuantico,/api/rutas/reparto-cuantico",
         "GET,/laboratorio-api/trabajos/id,cuantico,/laboratorio-api/trabajos/id",
         "POST,/api/usuarios/auth/login,usuarios,/auth/login",
         "GET,/api/riesgo,riesgo,/riesgo",

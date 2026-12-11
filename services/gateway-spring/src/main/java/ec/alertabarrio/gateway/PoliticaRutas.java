@@ -24,6 +24,7 @@ public class PoliticaRutas {
         regla(HttpMethod.POST, "/laboratorio-api/simulaciones", Acceso.PUBLICO),
         regla(HttpMethod.POST, "/laboratorio-api/trabajos", Acceso.PUBLICO),
         regla(HttpMethod.GET, "/laboratorio-api/trabajos/{id}", Acceso.PUBLICO),
+        regla(HttpMethod.POST, "/api/rutas/reparto-cuantico", Acceso.PUBLICO),
         regla(HttpMethod.POST, "/api/usuarios/auth/registro", Acceso.PUBLICO),
         regla(HttpMethod.POST, "/api/usuarios/auth/login", Acceso.PUBLICO),
         regla(HttpMethod.GET, "/api/usuarios/auth/yo", Acceso.USUARIO),

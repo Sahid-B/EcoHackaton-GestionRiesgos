@@ -62,6 +62,73 @@ security:
   - bearerAuth: []
 
 paths:
+  /rutas/reparto-cuantico:
+    post:
+      summary: Asignar tres grupos a dos alojamientos con QAOA simulado
+      description: >-
+        Recibe distancias en metros y cupos de un escenario. Las filas corresponden
+        al grupo del usuario y luego a los dos grupos de referencia. Las columnas
+        corresponden a los alojamientos en el orden presentado por el cliente.
+        El cálculo usa Qiskit local y no verifica cupos reales ni calcula la geometría de la ruta.
+      operationId: repartoCuanticoRutas
+      x-alcance: opcional
+      x-ruta-interna: 'POST /api/rutas/reparto-cuantico  ->  cuantico-python:8010'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [personas, plazas, distancias_m]
+              properties:
+                personas:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items: { type: integer, minimum: 1, maximum: 300 }
+                plazas:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items: { type: integer, minimum: 0, maximum: 300 }
+                distancias_m:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: integer, minimum: 0, maximum: 100000 }
+      responses:
+        '200':
+          description: Índices de destino, ocupación y procedencia de la simulación.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [destinos, ocupacion, mediciones, origen, backend]
+                properties:
+                  destinos:
+                    type: array
+                    minItems: 3
+                    maxItems: 3
+                    items: { type: integer, enum: [0, 1] }
+                  ocupacion:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: integer, minimum: 0 }
+                  mediciones: { type: integer, minimum: 1 }
+                  origen: { type: string, enum: [simulador_local] }
+                  backend: { type: string, enum: [StatevectorSampler] }
+        '422':
+          description: Petición inválida o ausencia de una asignación factible.
+        '503':
+          description: Simulador ocupado o temporalmente no disponible.
+
   # ══════════════════════════ usuarios-net ══════════════════════════
   # Rutas internas /auth/** (issue #11). Publicas: /api/usuarios/auth/**
   /usuarios/auth/registro:

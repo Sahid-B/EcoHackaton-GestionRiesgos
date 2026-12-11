@@ -7,12 +7,15 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from threading import Lock
 import time
+from typing import Annotated
 from uuid import UUID, uuid4
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import ibm
 from .modelo import Escenario, analizar, preparar, simular
@@ -25,6 +28,7 @@ for carpeta in Path(__file__).resolve().parents:
 app = FastAPI(title="AlertaBarrio · Laboratorio cuántico", version="0.1.0",
               servers=[{"url": "http://localhost:8080", "description": "Gateway; API experimental separada de /api"}])
 ejecutor = ThreadPoolExecutor(max_workers=1)
+turno_rutas = Lock()
 DB = Path(os.getenv("CUANTICO_DB", str(Path(__file__).resolve().parents[1] / "target/trabajos.sqlite3")))
 
 
@@ -86,6 +90,47 @@ def simulaciones(escenario: Escenario):
         return simular(escenario)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+
+
+Personas = Annotated[int, Field(strict=True, ge=1, le=300)]
+Plazas = Annotated[int, Field(strict=True, ge=0, le=300)]
+Metros = Annotated[int, Field(strict=True, ge=0, le=100_000)]
+
+
+class RepartoRutas(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    personas: tuple[Personas, Personas, Personas]
+    plazas: tuple[Plazas, Plazas]
+    distancias_m: tuple[tuple[Metros, Metros], tuple[Metros, Metros], tuple[Metros, Metros]]
+
+
+@app.post("/api/rutas/reparto-cuantico", include_in_schema=False)
+def reparto_rutas(peticion: RepartoRutas):
+    """Asigna tres grupos a dos destinos usando únicamente una matriz de distancias."""
+    if not turno_rutas.acquire(blocking=False):
+        raise HTTPException(503, "El simulador está calculando otro reparto. Intenta nuevamente.")
+    try:
+        datos = {
+            "barrios": ["Tu grupo", "Grupo de referencia 1", "Grupo de referencia 2"],
+            "personas": peticion.personas,
+            "distancias_m": peticion.distancias_m,
+            "refugios": ["A", "B"],
+        }
+        resultado = simular(Escenario(capacidad_a=peticion.plazas[0], capacidad_b=peticion.plazas[1]), datos)
+        asignada = resultado["cuantica"]
+        if asignada is None:
+            raise HTTPException(422, "El simulador no encontró una asignación factible en las mediciones.")
+        return {
+            "destinos": [int(grupo["refugio"] == "B") for grupo in asignada["asignacion"]],
+            "ocupacion": asignada["ocupacion"],
+            "mediciones": resultado["mediciones"],
+            "origen": resultado["origen"],
+            "backend": resultado["backend"],
+        }
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    finally:
+        turno_rutas.release()
 
 
 @app.post("/laboratorio-api/trabajos")

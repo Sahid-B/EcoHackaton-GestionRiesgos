@@ -26,7 +26,7 @@ test('la demo geográfica usa simulador guardado y no consume IBM', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#laboratorio')
   await expect(
-    page.getByRole('heading', { name: 'Tu ciudad. Otra perspectiva.' }),
+    page.getByRole('heading', { name: 'Laboratorio cuántico', exact: true }),
   ).toBeVisible()
   await expect(page.getByTestId('territorio-escenario')).toHaveAttribute(
     'data-ciudad',

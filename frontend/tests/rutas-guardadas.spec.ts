@@ -16,6 +16,7 @@ test('menú, selección, destinos alternativos y recuperación sin conexión', a
   await nav.getByRole('link', { name: 'Rutas de emergencia', exact: true }).click()
   await expect(page).toHaveURL(/#rutas$/)
   await expect(nav.getByRole('link', { name: 'Rutas de emergencia', exact: true })).toHaveAttribute('aria-current', 'location')
+  await page.getByRole('link', { name: 'Laboratorio cuántico' }).click()
   await expect(page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true })).toBeDisabled()
   await page.locator('.qt-barrio').first().click()
   await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
@@ -38,6 +39,7 @@ test('menú, selección, destinos alternativos y recuperación sin conexión', a
   await expect(page.getByText('Sin conexión', { exact: true }).first()).toBeVisible()
   await expect(page.locator('.ruta-guardada svg').first()).toBeVisible()
   await nav.getByRole('link', { name: 'Rutas de emergencia', exact: true }).click()
+  await page.getByRole('link', { name: 'Laboratorio cuántico' }).click()
   await expect(page.getByTestId('territorio-escenario').getByRole('status').filter({ hasText: 'El mapa 3D necesita conexión.' })).toBeVisible()
   await expect(page.locator('.qt-barrio')).toHaveCount(3)
   await page.getByRole('link', { name: 'Ver rutas en Guardados', exact: false }).click()
@@ -66,7 +68,7 @@ test('el enlace anterior sigue funcionando y se pueden eliminar referencias', as
 
 test('un fallo de almacenamiento no anuncia una ruta guardada', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('Almacenamiento bloqueado para esta prueba') } }) })
-  await page.goto('/#rutas')
+  await page.goto('/#laboratorio')
   await page.locator('.qt-barrio').first().click()
   await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
   await expect(page.locator('.qt-guardar-estado')).toContainText('No pudimos cambiar las rutas guardadas')

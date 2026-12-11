@@ -76,6 +76,19 @@ def test_simulacion_marca_origen_sin_llamadas_ibm(monkeypatch):
     assert resultado["clasica"]["costo_persona_m"] == 35750
 
 
+def test_reparto_de_rutas_usa_distancias_y_cupos_sin_llamar_ibm(monkeypatch):
+    monkeypatch.setattr(ibm, "servicio", lambda: pytest.fail("La ruta no debe consultar IBM"))
+    http = TestClient(api.app)
+    datos = {"personas": [1, 35, 25], "plazas": [0, 61], "distancias_m": [[100, 300], [150, 400], [500, 200]]}
+    ruta = "/api/rutas/reparto-cuantico"
+    resultado = http.post(ruta, json=datos)
+    assert resultado.status_code == 200
+    assert resultado.json() == {"destinos": [1, 1, 1], "ocupacion": [0, 61], "mediciones": 1024,
+                                "origen": "simulador_local", "backend": "StatevectorSampler"}
+    assert http.post(ruta, json={**datos, "plazas": [1, 1]}).status_code == 422
+    assert http.post(ruta, json={**datos, "distancias_m": [[0, 0]] * 3}).status_code == 200
+
+
 @pytest.fixture
 def cliente(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "DB", tmp_path / "trabajos.sqlite3")

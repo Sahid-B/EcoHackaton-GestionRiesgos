@@ -335,6 +335,24 @@ export async function obtenerRutaEvacuacion(punto: Coordenada, signal?: AbortSig
   return verificar(rutaEvacuacionSchema,await pedir(`/riesgo/ruta-evacuacion?${parametros}`,{signal,headers:{Accept:'application/geo+json'}}))
 }
 
+export async function obtenerRepartoCuantico(datos: {
+  personas: [number, number, number]
+  plazas: [number, number]
+  distancias_m: number[][]
+}, signal: AbortSignal) {
+  const destino = z.union([z.literal(0), z.literal(1)])
+  const schema = z.object({
+    destinos: z.tuple([destino, destino, destino]),
+    ocupacion: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+    mediciones: z.number().int().positive(),
+    origen: z.literal('simulador_local'),
+    backend: z.literal('StatevectorSampler'),
+  })
+  return verificar(schema, await pedir('/rutas/reparto-cuantico', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos), signal,
+  }))
+}
+
 // Tiempo reciente modelado: separado del acumulado y del pronóstico de 24 h.
 export const tiempoActualSchema = z.object({
   ciudad: ciudadSchema, fuente: z.literal('Open-Meteo'), datos_modelados: z.literal(true),
