@@ -314,13 +314,21 @@ export function App() {
               </p>
             </div>
             <div className="ilustracion" aria-hidden="true">
-              <img
-                src="/ilustracion-barrio.webp"
-                alt=""
-                width="1400"
-                height="933"
-                loading="eager"
-              />
+              <picture>
+                <source
+                  media="(max-width: 768px)"
+                  srcSet="/ilustracion-barrio-mobile.webp"
+                  type="image/webp"
+                />
+                <img
+                  src="/ilustracion-barrio.webp"
+                  alt=""
+                  width="1400"
+                  height="933"
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              </picture>
               <span className="ilustracion-nota">
                 <span className="punto-pequeno" />
                 Un territorio. Una comunidad.

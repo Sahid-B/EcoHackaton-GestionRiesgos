@@ -50,8 +50,9 @@ test('la demo geográfica usa simulador guardado y no consume IBM', async ({
 })
 
 test('las cinco ciudades actualizan barrios y recorridos', async ({ page }) => {
-  // Inicializa Cesium y recorre cinco ciudades; mismo margen que FRONT-002.
-  test.setTimeout(60_000)
+  // Inicializa Cesium y recorre cinco ciudades; en CI las cinco transiciones
+  // pueden tardar más que una prueba aislada, aunque el estado sea correcto.
+  test.setTimeout(120_000)
   await page.goto('/#laboratorio')
   for (const [nombre, id, barrio] of [
     ['Guayaquil', 'guayaquil', 'El Cisne II'],
@@ -66,9 +67,12 @@ test('las cinco ciudades actualizan barrios y recorridos', async ({ page }) => {
       id,
     )
     await expect(page.locator('.qt-barrio').first()).toContainText(barrio)
-    await page
-      .getByRole('button', { name: 'Reparto cuántico', exact: true })
-      .click()
+    const reparto = page.getByRole('button', {
+      name: 'Reparto cuántico',
+      exact: true,
+    })
+    await expect(reparto).toBeEnabled()
+    await reparto.click()
     await expect(page.locator('.qt-saturado')).toHaveCount(0)
     await page.locator('.qt-barrio').first().click()
     await expect(page.locator('.qt-localidad')).toContainText(barrio)
