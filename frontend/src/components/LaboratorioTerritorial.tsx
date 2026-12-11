@@ -47,14 +47,17 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   return d as T
 }
 
-export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta, rutasGuardadas = [] }: {
+export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta, rutasGuardadas = [], integrado = false, ciudadInicial = 'esmeraldas', visible = true }: {
   conectado?: boolean
+  integrado?: boolean
+  ciudadInicial?: Ciudad
+  visible?: boolean
   alGuardarRuta?: (ruta: NuevaRutaGuardada) => Promise<void>
   rutasGuardadas?: RutaGuardada[]
 }) {
   const [guardandoRuta, setGuardandoRuta] = useState(false)
   const [mensajeRuta, setMensajeRuta] = useState('')
-  const [ciudadId, setCiudadId] = useState<Ciudad>('esmeraldas')
+  const [ciudadId, setCiudadId] = useState<Ciudad>(ciudadInicial)
   const ciudad = catalogoTerritorial.ciudades[ciudadId]
   const [modo, setModo] = useState<'cercano' | 'cuantico'>('cercano')
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
@@ -62,7 +65,7 @@ export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta
   const [encuadre, setEncuadre] = useState(0)
   const [presentacion, setPresentacion] = useState(false)
   const [resultado, setResultado] = useState<ResultadoCuantico | null>(
-    pruebas.esmeraldas,
+    pruebas[ciudadInicial],
   )
   const [guardado, setGuardado] = useState(true)
   const [capacidades, setCapacidades] = useState([60, 60])
@@ -299,18 +302,16 @@ export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta
   }
 
   return (
-    <section className="qt-laboratorio" aria-labelledby="territorio-titulo">
+    <section className={`qt-laboratorio${integrado ? ' qt-integrado' : ''}`} aria-labelledby="territorio-titulo">
       <header className="qt-intro">
         <div>
-          <a href="#rutas" className="qt-volver">
+          {!integrado && <a href="#rutas" className="qt-volver">
             ← Rutas de emergencia
-          </a>
+          </a>}
           <p className="qt-kicker">
             ENSAYO TERRITORIAL
           </p>
-          <h1 id="territorio-titulo">
-            Laboratorio cuántico
-          </h1>
+          {integrado ? <h2 id="territorio-titulo">Un mapa para comparar destinos</h2> : <h1 id="territorio-titulo">Laboratorio cuántico</h1>}
           <p>Compara recorridos de ejemplo y un reparto experimental por plazas supuestas.</p>
           <p className="qt-aviso-intro">{AVISO_RUTA_GUARDADA}</p>
         </div>
@@ -399,7 +400,7 @@ export default function LaboratorioTerritorial({ conectado = true, alGuardarRuta
                 </div>
               }
             >
-              {conectado ? <MapaReal
+              {conectado && visible ? <MapaReal
                 ciudad={ciudad}
                 rutas={rutas}
                 seleccionado={seleccionado}

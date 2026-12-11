@@ -4,6 +4,61 @@
   padding-block: 12px 32px;
 }
 
+.rutas-apartados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid #d4dfd2;
+  border-radius: 17px;
+  background: #edf2e9;
+}
+.rutas-apartados button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 70px;
+  padding: 12px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #536a5e;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.rutas-apartados button[aria-selected='true'] {
+  border-color: #214b3e;
+  background: #214b3e;
+  color: #fff;
+  box-shadow: 0 3px 10px #16382a18;
+}
+.rutas-apartados button > svg { flex-shrink: 0; }
+.rutas-apartados small { display: block; margin-top: 3px; font-size: .76rem; font-weight: 400; line-height: 1.4; }
+.rutas-apartados button:focus-visible, .rutas-base button:focus-visible { outline: 3px solid #4d91ad; outline-offset: 3px; }
+.rutas-contenido { display: grid; gap: 20px; min-width: 0; }
+.rutas-contenido[hidden] { display: none; }
+.rutas-base {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #d4dfd2;
+  border-radius: 10px;
+  background: #fbfcf7f5;
+  box-shadow: 0 3px 14px #102e3026;
+}
+.rutas-base button { padding: 8px 12px; min-height: 40px; border: 0; border-radius: 7px; background: transparent; color: #29453a; font: inherit; font-size: .8rem; cursor: pointer; }
+.rutas-base button[aria-pressed='true'] { background: #214b3e; color: #fff; }
+.qt-integrado .qt-intro { padding: 10px 0 24px; align-items: center; }
+.qt-integrado .qt-intro .qt-kicker { margin: 0 0 12px; }
+.qt-integrado .qt-intro h2 { font-size: clamp(1.4rem, 3vw, 2rem); letter-spacing: -.04em; line-height: 1.12; }
+.qt-integrado .qt-intro .qt-aviso-intro { font-size: .8rem; margin-top: 10px; }
+
 .rutas-cabecera,
 .rutas-mapa-cabecera {
   display: flex;
@@ -97,4 +152,11 @@
   .rutas-origen { grid-row: 1; }
   .rutas-cabecera { align-items: flex-start; flex-wrap: wrap; }
   .rutas-tarjeta { padding: 14px; }
+}
+
+@media (max-width: 540px) {
+  .rutas-apartados button { gap: 8px; padding: 10px; font-size: .86rem; align-items: flex-start; }
+  .rutas-apartados small { font-size: .7rem; }
+  .qt-integrado .qt-intro { align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+  .qt-integrado .qt-proyectar { padding: 10px 18px; }
 }

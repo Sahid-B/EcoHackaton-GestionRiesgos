@@ -818,7 +818,7 @@ export function App() {
               </article>
             </div>
           </section>
-          {seccion === '#rutas' && <Suspense fallback={<p role="status">Abriendo rutas de emergencia…</p>}><RutasEmergencia conectado={pwa.conectado} /></Suspense>}
+          {seccion === '#rutas' && <Suspense fallback={<p role="status">Abriendo rutas de emergencia…</p>}><RutasEmergencia conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
           {seccion === '#laboratorio' && <Suspense fallback={<p role="status">Abriendo el laboratorio…</p>}><LaboratorioTerritorial conectado={pwa.conectado} alGuardarRuta={rutasGuardadas.guardar} rutasGuardadas={rutasGuardadas.rutas} /></Suspense>}
           <footer className="pie">
             <span>

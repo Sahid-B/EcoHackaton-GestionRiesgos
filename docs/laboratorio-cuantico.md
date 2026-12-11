@@ -6,6 +6,21 @@ peatonales sobre calles. Las personas (40, 35 y 25) y las plazas siguen siendo
 supuestos académicos. Funciona separado de las consultas de riesgo y las alertas.
 Acceso: enlace **Laboratorio cuántico** en el pie de la PWA o `/#laboratorio`.
 
+## Acceso desde Rutas de emergencia
+
+En `/#rutas`, **Mi recorrido** conserva la ubicación GPS, el origen marcado o por
+coordenadas, el cálculo peatonal y sus parámetros. Su mapa permite alternar
+**Satélite / Calles**. **Comparar barrios** abre el visor territorial en la misma
+sección, con recorridos animados, comparación de asignaciones y **Ver en grande**.
+La primera apertura toma la ciudad elegida en Mi recorrido; después cada apartado
+conserva su selección y resultado mientras se cambia entre ambos. Solo se mantiene
+el visor del apartado visible para no ejecutar dos mapas simultáneamente.
+
+La comparación permite guardar referencias en **Guardados** y recuperarlas sin
+conexión; las imágenes satelitales requieren red. Personas y plazas son supuestas.
+Explorar los apartados no envía trabajos a IBM. El enlace `/#laboratorio` sigue
+disponible para abrir el laboratorio de forma independiente.
+
 ## Demostración sugerida con el mapa satelital
 
 1. Abrir **Ver en grande**. La vista inicial es Esmeraldas: Las Palmas, 5 de

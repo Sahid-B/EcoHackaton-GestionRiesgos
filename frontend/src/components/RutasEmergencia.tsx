@@ -5,15 +5,24 @@ import { distanciaHaversine } from '../lib/evacuacion'
 import { calcularRutaPeatonal, fuenteRutas, type RepartoDeGrupos, type RutaPeatonal } from '../lib/ruta-peatonal'
 import { ciudades, coordenadaSchema, type Coordenada } from '../lib/riesgo'
 import { distanciaLegible, type RutaTerritorial } from '../lib/territorio-cuantico'
+import type { NuevaRutaGuardada, RutaGuardada } from '../lib/rutas-guardadas'
 import { Icono } from './Icono'
 import './laboratorio-territorial.css'
 import './rutas-emergencia.css'
 
 const Mapa = lazy(() => import('./cuantico/MapaCuanticoReal'))
+const Comparacion = lazy(() => import('./LaboratorioTerritorial'))
 const rutasVacias: RutaTerritorial[] = []
 const nombreCiudades = Object.keys(ciudades) as Ciudad[]
 
-export default function RutasEmergencia({ conectado }: { conectado: boolean }) {
+export default function RutasEmergencia({ conectado, alGuardarRuta, rutasGuardadas }: {
+  conectado: boolean
+  alGuardarRuta?: (ruta: NuevaRutaGuardada) => Promise<void>
+  rutasGuardadas?: RutaGuardada[]
+}) {
+  const [apartado, setApartado] = useState<'personal' | 'comparacion'>('personal')
+  const [comparacionAbierta, setComparacionAbierta] = useState(false)
+  const [satelite, setSatelite] = useState(true)
   const [ciudad, setCiudad] = useState<Ciudad>('esmeraldas')
   const [origen, setOrigen] = useState<Coordenada | null>(null)
   const [nombreOrigen, setNombreOrigen] = useState('')
@@ -40,6 +49,11 @@ export default function RutasEmergencia({ conectado }: { conectado: boolean }) {
   const vista = useMemo(() => ({ nombre: ciudades[ciudad], barrios: [], refugios: alojamientos[ciudad] }), [ciudad])
   const destino = ruta ? sitios[ruta.destino] : null
   const repartoActual = ruta?.reparto
+
+  function abrirApartado(id: 'personal' | 'comparacion') {
+    setApartado(id)
+    if (id === 'comparacion') setComparacionAbierta(true)
+  }
 
   useEffect(() => () => {
     seleccion.current++
@@ -158,6 +172,25 @@ export default function RutasEmergencia({ conectado }: { conectado: boolean }) {
         <a className="boton boton-secundario" href="#laboratorio">Laboratorio cuántico <Icono nombre="flecha" size={16} /></a>
       </header>
 
+      <div className="rutas-apartados" role="tablist" aria-label="Apartados de rutas de emergencia"
+        onKeyDown={(evento) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return
+          evento.preventDefault()
+          const siguiente = evento.key === 'Home' ? 'personal' : evento.key === 'End' ? 'comparacion' : apartado === 'personal' ? 'comparacion' : 'personal'
+          abrirApartado(siguiente)
+          document.getElementById(`rutas-tab-${siguiente}`)?.focus()
+        }}>
+        <button type="button" id="rutas-tab-personal" role="tab" aria-selected={apartado === 'personal'}
+          aria-controls="rutas-panel-personal" tabIndex={apartado === 'personal' ? 0 : -1} onClick={() => abrirApartado('personal')}>
+          <Icono nombre="ubicacion" size={19} /><span>Mi recorrido<small>Desde tu ubicación hasta un alojamiento</small></span>
+        </button>
+        <button type="button" id="rutas-tab-comparacion" role="tab" aria-selected={apartado === 'comparacion'}
+          aria-controls="rutas-panel-comparacion" tabIndex={apartado === 'comparacion' ? 0 : -1} onClick={() => abrirApartado('comparacion')}>
+          <Icono nombre="mapa" size={19} /><span>Comparar barrios<small>Mapa satelital y reparto experimental</small></span>
+        </button>
+      </div>
+
+      <div id="rutas-panel-personal" role="tabpanel" aria-labelledby="rutas-tab-personal" className="rutas-contenido" hidden={apartado !== 'personal'}>
       <div className="rutas-ciudades" role="group" aria-label="Ciudad">
         {nombreCiudades.map((id) => <button type="button" key={id} aria-pressed={id === ciudad} onClick={() => elegirCiudad(id)}>{ciudades[id]}</button>)}
       </div>
@@ -171,10 +204,14 @@ export default function RutasEmergencia({ conectado }: { conectado: boolean }) {
             }} disabled={!conectado}>{ruta ? (mostrarTodos ? 'Ver recorrido' : 'Ver alojamientos') : 'Recentrar'}</button>
           </div>
           <div className="rutas-lienzo">
-            {conectado ? <Suspense fallback={<p role="status">Abriendo el mapa…</p>}>
-              <Mapa ciudad={vista} rutas={rutasVacias} seleccionado={null} satelite={false} movimiento={false} encuadre={encuadre}
+            {conectado && apartado === 'personal' ? <Suspense fallback={<p role="status">Abriendo el mapa…</p>}>
+              <Mapa ciudad={vista} rutas={rutasVacias} seleccionado={null} satelite={satelite} movimiento={false} encuadre={encuadre}
                 origen={origen} rutaPersonal={ruta} enfocarRecorrido={!mostrarTodos} alMarcarOrigen={marcando ? (punto) => fijarOrigen(punto, 'Punto marcado en el mapa') : undefined} />
             </Suspense> : <p role="status">El mapa necesita conexión. Puedes consultar el listado de alojamientos.</p>}
+            {conectado && <div className="rutas-base" role="group" aria-label="Base del mapa de mi recorrido">
+              <button type="button" aria-pressed={satelite} onClick={() => setSatelite(true)}>Satélite</button>
+              <button type="button" aria-pressed={!satelite} onClick={() => setSatelite(false)}>Calles</button>
+            </div>}
           </div>
           <p className="rutas-leyenda"><span>● Tu origen</span><span>⌂ Alojamiento documentado</span><span>━ Recorrido a pie</span>{ruta?.accesos.some((m) => m >= 5) && <span>┄ Acceso aproximado</span>}</p>
         </section>
@@ -252,6 +289,14 @@ export default function RutasEmergencia({ conectado }: { conectado: boolean }) {
         </ul>
         <p className="rutas-nota"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Corregir mapa</a></p>
       </section>
+      </div>
+
+      <div id="rutas-panel-comparacion" role="tabpanel" aria-labelledby="rutas-tab-comparacion" className="rutas-contenido" hidden={apartado !== 'comparacion'}>
+        {comparacionAbierta && <Suspense fallback={<p role="status">Abriendo la comparación de barrios…</p>}>
+          <Comparacion integrado ciudadInicial={ciudad} conectado={conectado} visible={apartado === 'comparacion'}
+            alGuardarRuta={alGuardarRuta} rutasGuardadas={rutasGuardadas} />
+        </Suspense>}
+      </div>
     </section>
   )
 }

@@ -216,6 +216,7 @@
   text-transform: uppercase;
 }
 .qt-localidad strong {
+  color: #f0faf7;
   font-size: 30px;
   font-weight: 500;
   letter-spacing: -0.03em;
