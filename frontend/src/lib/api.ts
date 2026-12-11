@@ -176,6 +176,8 @@ export type DatosReporte = {
   ciudad: Ciudad
   punto: Coordenada
   descripcion: string
+  lugar?: string
+  observado_en?: string
   categoria?: CategoriaReporte
 }
 
@@ -190,6 +192,8 @@ export async function enviarReporte(
   formulario.append('foto', datos.foto)
   formulario.append('tipo_riesgo', datos.tipo_riesgo)
   formulario.append('categoria', datos.categoria ?? 'peligro')
+  if (datos.lugar?.trim()) formulario.append('lugar', datos.lugar.trim())
+  if (datos.observado_en) formulario.append('observado_en', datos.observado_en)
   formulario.append('ciudad', datos.ciudad)
   formulario.append('lat', String(punto.lat))
   formulario.append('lon', String(punto.lon))
@@ -329,4 +333,90 @@ export type RutaEvacuacion = z.infer<typeof rutaEvacuacionSchema>
 export async function obtenerRutaEvacuacion(punto: Coordenada, signal?: AbortSignal) {
   const parametros=new URLSearchParams({lat:String(punto.lat),lon:String(punto.lon)})
   return verificar(rutaEvacuacionSchema,await pedir(`/riesgo/ruta-evacuacion?${parametros}`,{signal,headers:{Accept:'application/geo+json'}}))
+}
+
+// Tiempo reciente modelado: separado del acumulado y del pronóstico de 24 h.
+export const tiempoActualSchema = z.object({
+  ciudad: ciudadSchema, fuente: z.literal('Open-Meteo'), datos_modelados: z.literal(true),
+  lat: z.number().finite().min(-5.2).max(1.5), lon: z.number().finite().min(-81.2).max(-75),
+  medido_en: z.string().datetime(), consultado_en: z.string().datetime(), valido_hasta: z.string().datetime(),
+  intervalo_s: z.number().int().min(60).max(3600), precipitacion_mm: z.number().finite().nonnegative(),
+  nubosidad_porcentaje: z.number().finite().min(0).max(100), codigo_tiempo: z.number().int().min(0).max(99), alcance: z.string(),
+})
+export type TiempoActual = z.infer<typeof tiempoActualSchema>
+export async function obtenerTiempoActual(ciudad: Ciudad, signal?: AbortSignal) {
+  const datos = verificar(tiempoActualSchema, await pedir('/monitoreo/tiempo-actual/' + ciudad, { signal, headers: { Accept: 'application/json' } }))
+  if (datos.ciudad !== ciudad) throw new Error('El estado meteorológico corresponde a otra ciudad.')
+  return datos
+}
+export const hundimientosSchema = z.object({
+  type: z.literal('FeatureCollection'), total: z.number().int().nonnegative(), limite: z.number().int().positive(), truncado: z.boolean(),
+  advertencia: z.string(), features: z.array(z.object({
+    type: z.literal('Feature'), geometry: z.object({ type: z.literal('Point'), coordinates: posicionRuta }),
+    properties: z.object({ hundimiento_id: z.string().uuid(), ciudad: ciudadSchema, velocidad_mm_ano: z.number().finite(),
+      fuente: z.string().nullable(), medido_en: z.string().datetime() }),
+  })).max(2000),
+})
+export type Hundimientos = z.infer<typeof hundimientosSchema>
+export type PuntoHundimiento = Hundimientos['features'][number]
+export async function obtenerHundimientos(ciudad: Ciudad, signal?: AbortSignal) {
+  const datos = verificar(hundimientosSchema, await pedir('/riesgo/hundimientos/' + ciudad, { signal, headers: { Accept: 'application/geo+json' } }))
+  if (datos.features.some((f) => f.properties.ciudad !== ciudad)) throw new Error('Los indicadores recibidos corresponden a otra ciudad.')
+  return datos
+}
+
+// Incidentes: la clasificación de una foto y la revisión en terreno son datos distintos.
+const enlaceEvidencia = z.string().url().refine(v => v.startsWith('https://'))
+export const incidenteSchema = z.object({
+  reporte_id:z.string().uuid(),ciudad:ciudadSchema,tipo_riesgo:z.enum(['inundacion','socavon','deslave']),
+  categoria:z.enum(['peligro','via_bloqueada','ayuda']),
+  lat:z.number().finite().min(-5.2).max(1.5),lon:z.number().finite().min(-81.2).max(-75),
+  estado:z.enum(['pendiente','confirmado','descartado']),
+  verificacion:z.enum(['pendiente','revision_ia','confirmado_autoridad','registro_oficial']),
+  situacion:z.enum(['sin_actualizar','activo','en_reparacion','resuelto']),
+  precision_fecha:z.enum(['hora','dia']).default('hora'),
+  lugar:z.string().nullable(),observado_en:z.string().datetime().nullable(),
+  creado_en:z.string().datetime(),actualizado_en:z.string().datetime(),revisado_en:z.string().datetime().nullable(),
+  fuente_nombre:z.string(),fuente_url:z.union([enlaceEvidencia,z.string().regex(/^\/api\/reportes\/[a-f0-9-]+\/foto$/)]).nullable(),
+  foto_url:z.string().regex(/^\/api\/reportes\/[a-f0-9-]+\/foto$/).nullable(),nota_publica:z.string().nullable(),
+})
+export type Incidente = z.infer<typeof incidenteSchema>
+export const paginaIncidentesSchema=z.object({items:z.array(incidenteSchema),hay_mas:z.boolean(),total:z.number().int().nonnegative(),referencias_gestionadas:z.array(z.string().uuid()).default([]),consultado_en:z.string().datetime()})
+export async function obtenerIncidentesMapa(ciudad:Ciudad,paginas=1,resueltos=false,signal?:AbortSignal) {
+  const resultados=await Promise.all(Array.from({length:paginas},(_,i)=>
+    pedir('/reportes/incidentes?'+new URLSearchParams({ciudad,pagina:String(i+1),incluir_resueltos:String(resueltos)}),{signal,headers:{Accept:'application/json'}})
+      .then(d=>verificar(paginaIncidentesSchema,d))))
+  if(resultados.some(p=>p.items.some(i=>i.ciudad!==ciudad)))throw new Error('Los incidentes corresponden a otra ciudad.')
+  return {...resultados[0],items:[...new Map(resultados.flatMap(p=>p.items).map(i=>[i.reporte_id,i])).values()],hay_mas:resultados.at(-1)!.hay_mas}
+}
+export type SeguimientoIncidente={actualizado_esperado:string;estado:'pendiente'|'confirmado'|'descartado';situacion:Incidente['situacion'];nota_publica:string;fuente_nombre:string;fuente_url:string;observado_en:string;lugar:string}
+export async function revisarIncidente(sesion:Sesion,id:string,datos:SeguimientoIncidente) {
+  return verificar(incidenteSchema,await pedir('/reportes/'+id+'/seguimiento',{
+    method:'PATCH',headers:{Authorization:'Bearer '+sesion.token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(datos),
+  }))
+}
+
+export const estacionesSchema=z.object({ciudad:ciudadSchema,fuente:z.string(),fuente_url:enlaceEvidencia,
+  consultado_en:z.string().datetime(),catalogo_consultado_en:z.string().datetime(),radio_m:z.number().positive(),alcance:z.string(),
+  estaciones:z.array(z.object({id_estacion:z.number().int().positive(),codigo:z.string(),lat:z.number().finite().min(-5.2).max(1.5),lon:z.number().finite().min(-81.2).max(-75),distancia_m:z.number().int().nonnegative(),estado_transmision:z.string(),propietario:z.string(),error_mediciones:z.string().nullable(),
+    mediciones:z.array(z.object({tipo:z.enum(['precipitacion','nivel_agua']),valor:z.number().finite().min(-10000).max(200000),unidad:z.enum(['mm','m','cm']),periodo:z.string(),observado_en:z.string().datetime(),reciente:z.boolean()}))}))})
+export type EstacionesCiudad=z.infer<typeof estacionesSchema>
+export async function obtenerEstaciones(ciudad:Ciudad,signal?:AbortSignal) {
+  const d=verificar(estacionesSchema,await pedir('/monitoreo/estaciones/'+ciudad,{signal,headers:{Accept:'application/json'}}))
+  if(d.ciudad!==ciudad)throw new Error('El catálogo de estaciones corresponde a otra ciudad.')
+  const edad=Date.now()-Date.parse(d.consultado_en)
+  if(edad>1800000 || edad < -300000)throw new Error('La consulta de estaciones caducó.')
+  return d
+}
+
+export const incidentesOficialesSchema=z.object({ciudad:ciudadSchema,fuente:z.string(),fuente_url:enlaceEvidencia,consultado_en:z.string().datetime(),ventana_dias:z.number(),items:z.array(incidenteSchema),hay_mas:z.boolean(),estado_fuente:z.enum(['sin_cobertura','consultada']),alcance:z.string()})
+export type IncidentesOficiales=z.infer<typeof incidentesOficialesSchema>
+export async function obtenerIncidentesOficiales(ciudad:Ciudad,signal?:AbortSignal) {
+  const d=verificar(incidentesOficialesSchema,await pedir('/monitoreo/incidentes-oficiales/'+ciudad,{signal,headers:{Accept:'application/json'}}))
+  if(d.ciudad!==ciudad||d.items.some(i=>i.ciudad!==ciudad))throw new Error('La fuente devolvió otra ciudad.')
+  if(Date.now()-Date.parse(d.consultado_en)>1800000)throw new Error('La consulta de la fuente oficial caducó.')
+  return d
+}
+export async function registrarIncidenteFuente(sesion:Sesion,i:Pick<Incidente,'ciudad'|'tipo_riesgo'|'categoria'|'lat'|'lon'|'lugar'|'observado_en'|'fuente_nombre'|'fuente_url'|'nota_publica'|'precision_fecha'>) {
+  return verificar(incidenteSchema,await pedir('/reportes/incidentes',{method:'POST',headers:{Authorization:'Bearer '+sesion.token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(i)}))
 }

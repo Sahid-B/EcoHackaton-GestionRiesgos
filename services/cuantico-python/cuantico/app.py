@@ -17,7 +17,11 @@ from fastapi.responses import JSONResponse
 from . import ibm
 from .modelo import Escenario, analizar, preparar, simular
 
-load_dotenv(Path(__file__).resolve().parents[3] / ".env", override=False)
+# En Docker las variables llegan por el entorno; en desarrollo se busca la raiz del proyecto.
+for carpeta in Path(__file__).resolve().parents:
+    if (carpeta / "docker-compose.yml").is_file():
+        load_dotenv(carpeta / ".env", override=False)
+        break
 app = FastAPI(title="AlertaBarrio · Laboratorio cuántico", version="0.1.0",
               servers=[{"url": "http://localhost:8080", "description": "Gateway; API experimental separada de /api"}])
 ejecutor = ThreadPoolExecutor(max_workers=1)

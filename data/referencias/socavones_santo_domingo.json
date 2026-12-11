@@ -1,0 +1,92 @@
+{
+  "ciudad": "santo-domingo",
+  "recibido_en": "2026-12-10",
+  "origen": "Referencias aportadas por el usuario y contrastadas con publicaciones. Ubicación exacta y situación actual pendientes de revisión.",
+  "items": [
+    {
+      "id": "sd-ref-01",
+      "lugar": "Av. Los Colonos, redondel Sueño de Bolívar",
+      "fecha_aportada": "2026-12",
+      "gravedad_aportada": "Grave",
+      "revision": "pendiente",
+      "coordenadas": null,
+      "nota": "La publicación del 8 de diciembre describe trabajos de reparación. La gravedad aportada y la situación actual necesitan revisión.",
+      "fuentes": [
+        {
+          "nombre": "La Hora",
+          "url": "https://www.lahora.com.ec/santodomingo/trabajos-para-reparar-el-socavon-en-la-avenida-los-colonos-20261208-0001.html",
+          "publicado_en": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "sd-ref-02",
+      "lugar": "Av. Esmeraldas, sector Niño de Belén y pasaje La Paz",
+      "fecha_aportada": "2026-10",
+      "gravedad_aportada": null,
+      "revision": "pendiente",
+      "coordenadas": null,
+      "nota": "La publicación documenta el sector y un cierre temporal en octubre. Falta comprobar su estado actual y la posición exacta.",
+      "fuentes": [
+        {
+          "nombre": "El Universo",
+          "url": "https://www.eluniverso.com/comunidad/ecuador/socavon-obligo-al-cierre-temporal-de-avenida-en-santo-domingo-nota/",
+          "publicado_en": "2026-10-10"
+        }
+      ]
+    },
+    {
+      "id": "sd-ref-03",
+      "lugar": "Unidad Educativa Hualcopo Duchicela, Santo Domingo",
+      "fecha_aportada": "2026-12",
+      "gravedad_aportada": null,
+      "revision": "pendiente",
+      "coordenadas": null,
+      "nota": "La publicación del 3 de diciembre sitúa el hundimiento detrás del plantel, junto al área inicial. La ubicación del edificio no sustituye la del incidente.",
+      "fuentes": [
+        {
+          "nombre": "Zaracay",
+          "url": "https://zaracaytv.com/?p=30341",
+          "publicado_en": "2026-12-03"
+        },
+        {
+          "nombre": "Zaracay · actualización publicada",
+          "url": "https://zaracaytv.com/?p=30438",
+          "publicado_en": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": "sd-ref-04",
+      "lugar": "Vía Alóag–Santo Domingo, km 91",
+      "fecha_aportada": "2026-12-05",
+      "gravedad_aportada": null,
+      "revision": "pendiente",
+      "coordenadas": null,
+      "nota": "La publicación documenta un hundimiento de la calzada y un cierre el 5 de diciembre. Falta comprobar posición y transitabilidad actuales.",
+      "fuentes": [
+        {
+          "nombre": "Primicias",
+          "url": "https://www.primicias.ec/sociedad/via-aloag-santo-domingo-hundimiento-cierre-vehicular-5diciembre-138732/",
+          "publicado_en": "2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "sd-ref-05",
+      "lugar": "Barrio Los Ángeles, detrás de la Prefectura",
+      "fecha_aportada": "2026-12",
+      "gravedad_aportada": null,
+      "revision": "pendiente",
+      "coordenadas": null,
+      "nota": "La publicación menciona el barrio y la referencia detrás de la Prefectura. No indica la fecha exacta de aparición ni acredita su estado actual.",
+      "fuentes": [
+        {
+          "nombre": "Zaracay",
+          "url": "https://zaracaytv.com/?p=30366",
+          "publicado_en": "2026-12-04"
+        }
+      ]
+    }
+  ]
+}

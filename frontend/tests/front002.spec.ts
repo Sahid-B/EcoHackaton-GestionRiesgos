@@ -33,8 +33,8 @@ test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async (
   await expect(seccion.locator('canvas')).toBeVisible({ timeout: 30_000 })
   const inundacion = seccion.getByRole('checkbox', { name: 'Inundación' })
   await expect(inundacion).toBeChecked()
-  await expect(seccion.getByText('1 zona')).toBeVisible()
-  expect(pedidas).toEqual(['/api/riesgo/capas/guayaquil/inundacion'])
+  await expect(inundacion.locator('..').getByText('1 zona', { exact: true })).toBeVisible()
+  expect(pedidas).toEqual(expect.arrayContaining(['/api/riesgo/capas/guayaquil/inundacion', '/api/riesgo/capas/guayaquil/deslave', '/api/riesgo/capas/guayaquil/socavon']))
 
   // Una capa que falla lo dice sin romper el mapa.
   await seccion.getByRole('checkbox', { name: 'Socavón o hundimiento' }).check()
@@ -59,7 +59,7 @@ test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async (
   await inundacion.uncheck()
   await seccion.getByRole('button', { name: 'Guayaquil' }).click()
   await inundacion.check()
-  await expect(seccion.getByText('1 zona')).toBeVisible()
+  await expect(inundacion.locator('..').getByText('1 zona', { exact: true })).toBeVisible()
   expect(pedidas.filter((p) => p === '/api/riesgo/capas/guayaquil/inundacion')).toHaveLength(1)
 })
 

@@ -75,6 +75,9 @@ public class ReportesServicio {
         reporte.setTipoRiesgo(datos.tipoRiesgo());
         reporte.setDescripcion(datos.descripcion());
         reporte.setCategoria(datos.categoria());
+        reporte.setLugar(datos.lugar());
+        reporte.setObservadoEn(datos.observadoEn());
+        reporte.setSituacion(datos.observadoEn()==null?"sin_actualizar":"activo");
         reporte.setLat(datos.lat());
         reporte.setLon(datos.lon());
         reporte.setEstado(EstadoReporte.PENDIENTE);
@@ -149,6 +152,23 @@ public class ReportesServicio {
             log.warn("Reporte {} confirmado pero su evento {} queda pendiente de publicar",
                 reporte.getId(), eventoId);
         }
+    }
+
+    /** Guarda revisión y bandeja de salida sin sobrescribir cambios de otra autoridad. */
+    public void guardarRevision(ReporteDocumento reporte,Instant esperado,boolean publicar) {
+        Instant ahora=Fechas.ahora();
+        String eventoId=null,sobre=null;
+        if(publicar) {
+            eventoId=UUID.randomUUID().toString();
+            sobre=SobreEvento.reporteConfirmado(json,reporte,eventoId,"autoridad",ahora,propiedades.getPrefijoPublico()).toString();
+            reporte.setEventoPendiente(new EventoPendiente(eventoId,SobreEvento.TIPO_REPORTE_CONFIRMADO,
+                propiedades.getEventos().getRoutingKeyReporteConfirmado(),sobre,ahora));
+        }
+        if(!consultas.guardarSeguimiento(reporte,esperado,publicar))
+            throw new ErrorApi(CodigoError.CONFLICTO,"Otra persona actualizó este incidente. Actualiza los puntos y revisa los cambios antes de guardar.");
+        if(publicar && publicador.publicar(propiedades.getEventos().getRoutingKeyReporteConfirmado(),
+            SobreEvento.TIPO_REPORTE_CONFIRMADO,eventoId,ahora,sobre))
+            consultas.marcarEventoPublicado(reporte.getId(),eventoId,Fechas.ahora());
     }
 
     public ReporteConsultas.Pagina listar(ConsultaReportes consulta) {

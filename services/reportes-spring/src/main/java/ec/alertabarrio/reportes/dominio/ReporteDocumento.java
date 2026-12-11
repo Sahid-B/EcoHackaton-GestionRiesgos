@@ -81,6 +81,40 @@ public class ReporteDocumento {
     @Field("actualizado_en")
     private Instant actualizadoEn;
 
+    // Seguimiento público separado de la clasificación automática de una fotografía.
+    @Field("precision_fecha") private String precisionFecha;
+    public String getPrecisionFecha() { return precisionFecha==null?"hora":precisionFecha; }
+    public void setPrecisionFecha(String v) { precisionFecha=v; }
+    @Field("lugar") private String lugar;
+    @Field("observado_en") private Instant observadoEn;
+    @Field("situacion") private String situacion;
+    @Field("revision_humana") private boolean revisionHumana;
+    @Field("revisado_en") private Instant revisadoEn;
+    @Field("fuente_nombre") private String fuenteNombre;
+    @Field("fuente_url") private String fuenteUrl;
+    @Field("nota_publica") private String notaPublica;
+    @Field("seguimiento") private java.util.List<RegistroSeguimiento> seguimiento;
+    public record RegistroSeguimiento(Instant fecha, String responsable, String estado,
+        String situacion, String nota, String fuenteNombre, String fuenteUrl, Instant observadoEn) { }
+    public String getLugar() { return lugar; }
+    public void setLugar(String v) { lugar=v; }
+    public Instant getObservadoEn() { return observadoEn; }
+    public void setObservadoEn(Instant v) { observadoEn=v; }
+    public String getSituacion() { return situacion==null?"sin_actualizar":situacion; }
+    public void setSituacion(String v) { situacion=v; }
+    public boolean isRevisionHumana() { return revisionHumana; }
+    public void setRevisionHumana(boolean v) { revisionHumana=v; }
+    public Instant getRevisadoEn() { return revisadoEn; }
+    public void setRevisadoEn(Instant v) { revisadoEn=v; }
+    public String getFuenteNombre() { return fuenteNombre; }
+    public void setFuenteNombre(String v) { fuenteNombre=v; }
+    public String getFuenteUrl() { return fuenteUrl; }
+    public void setFuenteUrl(String v) { fuenteUrl=v; }
+    public String getNotaPublica() { return notaPublica; }
+    public void setNotaPublica(String v) { notaPublica=v; }
+    public java.util.List<RegistroSeguimiento> getSeguimiento() { return seguimiento==null?java.util.List.of():seguimiento; }
+    public void setSeguimiento(java.util.List<RegistroSeguimiento> v) { seguimiento=v; }
+
     public String getCategoria() { return categoria == null ? "peligro" : categoria; }
     public void setCategoria(String valor) { categoria = valor; }
 

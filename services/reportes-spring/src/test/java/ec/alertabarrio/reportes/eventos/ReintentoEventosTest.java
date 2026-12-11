@@ -25,6 +25,7 @@ class ReintentoEventosTest {
     private static final String EVENTO_ID = "1b4e28ba-2fa1-4d3b-a2e1-3f5a6b7c8d90";
 
     private ReporteRepositorio repositorio;
+    private ec.alertabarrio.reportes.repositorio.ReporteConsultas consultas;
     private PublicadorEventos publicador;
     private ReintentoEventos reintento;
 
@@ -34,7 +35,8 @@ class ReintentoEventosTest {
         publicador = Mockito.mock(PublicadorEventos.class);
         when(repositorio.save(any(ReporteDocumento.class)))
             .thenAnswer(i -> i.getArgument(0));
-        reintento = new ReintentoEventos(repositorio, publicador);
+        consultas=Mockito.mock(ec.alertabarrio.reportes.repositorio.ReporteConsultas.class);
+        reintento = new ReintentoEventos(repositorio, publicador, consultas);
     }
 
     private ReporteDocumento conEventoPendiente() {
@@ -64,7 +66,8 @@ class ReintentoEventosTest {
         assertThat(publicados).isEqualTo(1);
         assertThat(reporte.getEventoPendiente()).isNull();
         assertThat(reporte.getEventoPublicadoEn()).isNotNull();
-        verify(repositorio).save(reporte);
+        verify(consultas).registrarResultadoEvento(eq(reporte.getId()),any(),eq(true),any());
+        verify(repositorio,Mockito.never()).save(any());
     }
 
     @Test

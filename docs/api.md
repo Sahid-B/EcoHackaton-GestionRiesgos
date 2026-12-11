@@ -578,3 +578,29 @@ El envío requiere `X-Cuantico-Operador` (clave privada del laboratorio) y
 `X-Solicitud-Id` (UUID de idempotencia), conservados por el gateway. La API key de
 IBM permanece en el servidor. Simulación y consulta no consumen QPU.
 Arranque y límites: [`laboratorio-cuantico.md`](laboratorio-cuantico.md).
+## Tiempo reciente y deformación satelital en el mapa
+
+- GET `/api/monitoreo/tiempo-actual/{ciudad}` delega en Monitoreo `/tiempo-actual/{ciudad}`. Es público y solo de lectura. Cada diez minutos el monitor consulta `current=precipitation,cloud_cover,weather_code` de Open-Meteo para el centro urbano. Redis conserva el dato durante treinta minutos; se rechazan datos incompletos, de otra ciudad, con más de treinta minutos o adelantados más de cinco minutos. El estado meteorológico no publica eventos ni modifica el semáforo.
+- La precipitación se devuelve en `precipitacion_mm` durante el intervalo anterior a `medido_en`, cuya duración está en `intervalo_s`. No equivale a mm/h ni al acumulado de 24 horas. Incluye fuente, fecha de consulta, caducidad y `datos_modelados: true`. Error 422 para ciudad desconocida y 503 si no hay datos utilizables. No se sustituye un error por lluvia cero.
+- GET `/api/riesgo/hundimientos/{ciudad}` consulta los indicadores ya cargados en PostGIS. Devuelve GeoJSON Point con ID, ciudad, `velocidad_mm_ano`, fuente y fecha declarada del producto. Los valores son indicadores de deformación, no socavones confirmados. Muestra hasta 2.000 puntos con mayor hundimiento estimado; `total`, `limite` y `truncado` hacen explícito el límite. Sin productos responde 200 con colección vacía; una ciudad desconocida da 422 problem+json.
+
+Las zonas de riesgo, los reportes ciudadanos, el tiempo reciente, el pronóstico y el simulador son fuentes distintas. Una capa DEM indica susceptibilidad; una capa satelital es un análisis de sus imágenes; ninguna prueba por sí misma que esté ocurriendo un desastre. La fecha de carga de capa no es la fecha de un incidente.
+
+
+## Incidentes con evidencia y estaciones observadas
+
+Entrega local del 10 de diciembre de 2026. Contratos existentes conservados; nuevas rutas opcionales:
+
+| Método y ruta pública | Acceso | Uso |
+| --- | --- | --- |
+| GET /api/reportes/incidentes?ciudad=...&pagina=1&incluir_resueltos=false | Público | Seguimiento sin ventana de antigüedad; 100 por página, total y hay_mas. |
+| POST /api/reportes/incidentes | Autoridad | Registrar fuente, ubicación y observación; nace pendiente. Idempotente por evidencia y ubicación. |
+| PATCH /api/reportes/{id}/seguimiento | Autoridad | Revisión humana, situación, nota, evidencia, fecha y actualizado_esperado; 409 si cambió. |
+| GET /api/monitoreo/estaciones/{ciudad} | Público | Estaciones INAMHI y lluvia horaria puntual. |
+| GET /api/monitoreo/incidentes-oficiales/{ciudad} | Público | Anegamientos/desbordamientos publicados por SNGR CZ4, con fecha y cobertura. |
+
+POST /api/reportes admite además lugar (hasta 160 caracteres) y observado_en (ISO con zona). La PWA pide la fecha de observación. Los registros anteriores sin fecha se conservan como situación sin actualizar; no se inventa una fecha tomando la del servidor.
+
+La nueva proyección pública no devuelve identidad, descripción privada ni responsables de la auditoría. Confirmación de IA, revisión humana y publicación en una fuente oficial se identifican por separado. La ausencia de puntos no confirma ausencia de peligro. Los incidentes resueltos se ocultan por defecto; los descartados no se publican. La revisión no cambia la geometría.
+
+Los boletines y las lecturas meteorológicas no se transforman en extensiones inundadas. Una afectación vial en la fuente tampoco se transforma automáticamente en vía bloqueada. Detalle de fuentes, cobertura, antigüedad, pruebas y operaciones en [incidentes-actuales.md](incidentes-actuales.md).

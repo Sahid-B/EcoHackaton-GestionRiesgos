@@ -1929,3 +1929,54 @@ dialog > .boton {
   .barrio-nivel { transition: none; }
   .barrio-nubes { transition: opacity 150ms var(--ease-out); }
 }
+/* Recorridos de referencia disponibles también sin conexión. */
+.guardados-subtitulo { margin-top: 36px; }
+.rutas-guardadas-grid { margin: 22px 0 32px; }
+.ruta-guardada { padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ruta-guardada-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ruta-guardada h3 { font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+.ruta-guardada-trazado { width: 100%; height: 180px; background: #eef2e8; color: #2e6651; border-radius: 12px; }
+.ruta-guardada small, .ruta-guardada details { font-size: 12px; color: #5c7165; line-height: 1.6; }
+.ruta-guardada-aviso { padding: 12px; border: 1px solid #e2c999; border-radius: 9px; background: #fbf4e7; font-size: 12px; line-height: 1.65; }
+.ruta-guardada-medidas { font-size: 12px; }
+.ruta-guardada-medidas strong { font-size: 21px; margin-right: 6px; }
+.ruta-guardada .boton { margin-top: auto; }
+@media (max-width: 900px) {
+  .navegacion-movil { justify-content: flex-start; overflow-x: auto; gap: 4px; }
+  .navegacion-movil a { flex: 0 0 auto; min-width: 62px; padding-inline: 7px; }
+  .contenido { padding-bottom: 104px; }
+}
+.ruta-guardada .boton-icono { min-width: 44px; min-height: 44px; }
+.tiempo-en-mapa { display:flex; align-items:center; gap:18px; padding:20px; margin:14px 0; border:1px solid #d6e0d2; border-radius:16px; background:linear-gradient(120deg,#eef3e7,#fdfcf7); }
+.tiempo-lluvia { background:linear-gradient(120deg,#e3edf0,#f5f7ef); border-color:#c3d9df; }
+.tiempo-en-mapa-icono { font-size:44px; width:64px; flex-shrink:0; text-align:center; }
+.tiempo-en-mapa-datos { flex:1; min-width:0; }
+.tiempo-en-mapa h3 { font-size:17px; margin:5px 0 8px; line-height:1.45; }
+.tiempo-en-mapa p { font-size:12px; line-height:1.7; }
+.tiempo-en-mapa small { display:block; font-size:11px; color:#526e69; margin-top:6px; line-height:1.6; }
+.tiempo-en-mapa a { text-decoration:underline; text-underline-offset:3px; }
+.mapa-fuentes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:10px; margin:14px 0 20px; }
+.mapa-fuentes article { display:flex; flex-direction:column; gap:7px; padding:16px; border:1px solid #dce2d5; border-radius:12px; background:#fbfcf6; }
+.mapa-fuentes strong { font-size:13px; }.mapa-fuentes span { font-size:12px; }.mapa-fuentes small { font-size:11px; color:#667967; line-height:1.6; }
+.insar-lista { margin:20px 0; padding:18px; border:1px solid #d6ddce; border-radius:12px; }
+.insar-lista summary { font-size:14px; font-weight:600; min-height:44px; cursor:pointer; }
+.insar-lista p,.insar-lista small { font-size:12px; line-height:1.7; }
+@media(max-width:650px) { .tiempo-en-mapa { flex-wrap:wrap; padding:16px; gap:10px; }.tiempo-en-mapa-icono { width:40px; font-size:34px; }.tiempo-en-mapa .boton { width:100%; } }
+
+/* Incidentes: evidencia legible y controles accesibles también en móvil. */
+.incidentes-resumen,.incidente-detalle{padding:22px;border:1px solid #cdddcf;border-radius:18px;background:#fbfcf8;margin:20px 0;color:#173b3c}
+.incidente-cabecera{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.incidente-cabecera small{font-size:10px;letter-spacing:.13em;color:#547966}.incidente-cabecera h3{margin:7px 0 12px;font-size:22px;letter-spacing:-.03em}
+.incidente-insignia{display:inline-block;font-size:11px;padding:7px 11px;border-radius:20px;background:#edf2e9;color:#385543}
+.incidente-insignia.pendiente{background:#fff0ce;color:#72521b}.incidente-insignia.revisado{background:#dceee1;color:#215439}
+.incidente-detalle p,.incidentes-resumen p{font-size:13px;line-height:1.7}.incidente-detalle small,.incidentes-resumen>small{font-size:11px;line-height:1.7;color:#546e6b;display:block}
+.incidente-fechas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.incidente-fechas dt{font-size:11px;color:#5f7570}.incidente-fechas dd{font-size:13px;margin:5px 0;overflow-wrap:anywhere}
+.incidente-foto{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-top:12px}
+.incidente-detalle a{overflow-wrap:anywhere;text-decoration:underline}.incidente-editor{margin-top:22px;border-top:1px solid #dce3d5;padding-top:18px}.incidente-editor summary{cursor:pointer;font-weight:600}
+.incidente-editor .formulario{max-width:680px;margin-top:18px}.reportes-controles input[type=checkbox]{min-width:18px;min-height:18px}.reportes-controles select{max-width:100%;padding:9px;border:1px solid #ccd8c8;border-radius:8px;background:#fff}
+.mapa-zona{max-height:280px;overflow:auto}.incidente-item{min-height:52px}.incidente-item:active{background:#edf3e9}
+@media(max-width:600px){.incidentes-resumen,.incidente-detalle{padding:16px}.incidente-fechas{grid-template-columns:1fr}.reportes-controles>label{flex-basis:100%}.incidente-cabecera h3{font-size:20px}}
+
+.estaciones-panel{padding:16px 20px;border:1px solid #d8e0d7;border-radius:14px;margin:16px 0;background:#f7faf6}.estaciones-panel summary{cursor:pointer;font-size:14px;font-weight:650}.estaciones-panel p{font-size:12px;line-height:1.7}.estaciones-panel small{font-size:11px;color:#59716e}.estaciones-panel a{text-decoration:underline}.estaciones-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.estaciones-lista article{padding:14px;background:#fff;border:1px solid #dce5dc;border-radius:12px}
+
+.referencias-socavones{padding:18px;border:1px solid #dfd8be;border-radius:16px;background:#faf8f0;margin:18px 0}.referencias-socavones summary{font-size:14px;font-weight:650;cursor:pointer}.referencias-socavones p,.referencias-socavones li{font-size:12px;line-height:1.7}.referencias-socavones small{font-size:11px;line-height:1.6;color:#63716a}.referencias-socavones-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:18px 0}.referencias-socavones article{background:#fffefa;border:1px solid #e4dfcf;padding:16px;border-radius:12px}.referencias-socavones h4{font-size:14px;line-height:1.5;margin:0}.referencias-socavones a{font-size:12px;text-decoration:underline;overflow-wrap:anywhere}.referencias-socavones ul{padding-left:18px}

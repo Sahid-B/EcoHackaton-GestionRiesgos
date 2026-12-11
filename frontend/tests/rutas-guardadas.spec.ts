@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test'
+import catalogo from '../../services/cuantico-python/cuantico/catalogo_geografico.json' with { type: 'json' }
+
+test.beforeEach(async ({ context, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await context.route('**/laboratorio-api/salud', (r) => r.fulfill({ json: { ibm_configurado: false, envio_habilitado: false } }))
+  await context.route('https://services.arcgisonline.com/**', (r) => r.abort())
+  await context.route('**/api/monitoreo/pronosticos/**', (r) => r.fulfill({ status: 503, json: { detalle: 'Sin pronóstico durante esta prueba' } }))
+})
+
+test('menú, selección, destinos alternativos y recuperación sin conexión', async ({ page, context }, info) => {
+  test.setTimeout(90000)
+  await page.goto('/')
+  await expect(page.getByText('App lista sin conexión', { exact: true })).toBeVisible({ timeout: 30000 })
+  const nav = page.getByRole('navigation', { name: info.project.name === 'android' ? 'Navegación móvil' : 'Navegación principal', exact: true })
+  await nav.getByRole('link', { name: 'Rutas de emergencia', exact: true }).click()
+  await expect(page).toHaveURL(/#rutas$/)
+  await expect(nav.getByRole('link', { name: 'Rutas de emergencia', exact: true })).toHaveAttribute('aria-current', 'location')
+  await expect(page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true })).toBeDisabled()
+  await page.locator('.qt-barrio').first().click()
+  await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Ruta ya guardada', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Reparto cuántico', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
+  await page.getByRole('link', { name: 'Ver rutas en Guardados', exact: false }).click()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(2)
+  const ciudad = catalogo.ciudades.esmeraldas
+  const origen = ciudad.barrios[0]
+  const destino = ciudad.refugios[0]
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${origen.lat},${origen.lon}&destination=${destino.lat},${destino.lon}&travelmode=walking`
+  await expect(page.locator('.ruta-guardada').filter({ hasText: destino.nombre }).getByRole('link', { name: 'Abrir indicaciones a pie' })).toHaveAttribute('href', url)
+  await expect(page.locator('.ruta-guardada-aviso').first()).toContainText('sin verificación de riesgos')
+  await page.screenshot({ path: info.outputPath('rutas-guardadas.png'), fullPage: true })
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(2)
+  await expect(page.getByText('Sin conexión', { exact: true }).first()).toBeVisible()
+  await expect(page.locator('.ruta-guardada svg').first()).toBeVisible()
+  await nav.getByRole('link', { name: 'Rutas de emergencia', exact: true }).click()
+  await expect(page.getByTestId('territorio-escenario').getByRole('status').filter({ hasText: 'El mapa 3D necesita conexión.' })).toBeVisible()
+  await expect(page.locator('.qt-barrio')).toHaveCount(3)
+  await page.getByRole('link', { name: 'Ver rutas en Guardados', exact: false }).click()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(2)
+  await expect(page.locator('.ruta-guardada').filter({ hasText: destino.nombre }).getByRole('link', { name: 'Abrir indicaciones a pie' })).toHaveAttribute('href', url)
+})
+
+test('el enlace anterior sigue funcionando y se pueden eliminar referencias', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.goto('/#laboratorio')
+  await page.locator('.qt-barrio').first().click()
+  await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
+  await page.getByRole('button', { name: 'Reparto cuántico', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
+  await page.getByRole('link', { name: 'Ver rutas en Guardados', exact: false }).click()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Eliminar ruta de', exact: false }).first().click()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Eliminar datos guardados', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar datos', exact: true }).click()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.ruta-guardada')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Explorar rutas de emergencia', exact: false })).toBeVisible()
+})
+
+test('un fallo de almacenamiento no anuncia una ruta guardada', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('Almacenamiento bloqueado para esta prueba') } }) })
+  await page.goto('/#rutas')
+  await page.locator('.qt-barrio').first().click()
+  await page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true }).click()
+  await expect(page.locator('.qt-guardar-estado')).toContainText('No pudimos cambiar las rutas guardadas')
+  await expect(page.getByRole('button', { name: 'Guardar ruta de referencia', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Ruta ya guardada', exact: true })).toHaveCount(0)
+})
