@@ -8,6 +8,7 @@ COPY frontend/public public
 # Evidencias publicas importadas por los componentes del laboratorio.
 COPY docs/evidencias/cuantico-ibm.json docs/evidencias/cuantico-territorio-simulador.json /build/docs/evidencias/
 COPY services/cuantico-python/cuantico/catalogo_geografico.json /build/services/cuantico-python/cuantico/catalogo_geografico.json
+COPY data/referencias/socavones_santo_domingo.json /build/data/referencias/socavones_santo_domingo.json
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=${VITE_API_URL}
 # Token público de Cesium ion (queda en el bundle): vacío = mapa sin terreno ni edificios.

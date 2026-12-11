@@ -45,6 +45,7 @@ import {
 import { EstacionesEnMapa, lecturaReciente } from './EstacionesEnMapa'
 import { useIncidentesOficiales } from '../hooks/useIncidentesOficiales'
 import { useEstaciones } from '../hooks/useEstaciones'
+import { ReferenciasSocavones } from './ReferenciasSocavones'
 import { RegistrarFuenteIncidente } from './RegistrarFuenteIncidente'
 import { DetalleIncidente } from './DetalleIncidente'
 import { fechaObservacionIncidente, situacionesIncidente, verificacionIncidente, sinActualizacionReciente } from '../lib/incidentes'
@@ -455,6 +456,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: 
       <small>Los incidentes sin resolver permanecen disponibles después de siete días. Sin una observación reciente se indica que necesitan actualización. Las solicitudes de ayuda no equivalen a un despacho de emergencias.</small>
       {sesion?.usuario.rol==='autoridad'&&<RegistrarFuenteIncidente sesion={sesion} ciudad={ciudad} punto={nuevo} alRegistrar={i=>{setSeleccionado(i);setRevision(r=>r+1)}}/>}
       </section>
+      {ciudad==='santo-domingo'&&<ReferenciasSocavones/>}
       <div className="mapa-grid">
         <div
           ref={lienzo}

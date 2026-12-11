@@ -21,8 +21,13 @@
 **/.gradle
 **/datos
 
-# Datos pesados y notebooks
+# Datos pesados y notebooks; solo entra el catálogo público de referencias.
 data
+!data/
+data/**
+!data/referencias/
+data/referencias/**
+!data/referencias/socavones_santo_domingo.json
 
 # Documentacion: incluir solo las evidencias que importa la PWA.
 docs

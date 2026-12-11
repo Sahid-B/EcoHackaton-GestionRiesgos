@@ -48,3 +48,8 @@ Un inventario actualizado y georreferenciado de socavones/deslaves, sus fuentes 
 Abrir /#mapa, elegir ciudad y consultar Incidentes actuales reportados. Seleccionar un punto o su fila y abrir Ver evidencia y seguimiento. Revisar observación, fuente, fecha y verificación. Usar los filtros de autoridades, tipos y resueltos. Abrir Mediciones de estaciones INAMHI para consultar valores y su antigüedad.
 
 Las pruebas usan fixtures identificados como prueba y respuestas HTTP simuladas; no insertan sucesos ficticios en el mapa público. Se comprueban permisos de ciudadano/autoridad, conflictos, persistencia de incidentes antiguos, valores ausentes/diarios, fechas antiguas/futuras, cobertura oficial, precisión de día y navegación móvil.
+
+
+## Cinco referencias aportadas de Santo Domingo
+
+El usuario aportó Los Colonos/Sueño de Bolívar (gravedad indicada: grave), avenida Esmeraldas/Niño de Belén/pasaje La Paz, unidad educativa Hualcopo Duchicela, km 91 de la Alóag–Santo Domingo (05/12/2026) y barrio Los Ángeles detrás de la Prefectura. Se contrastaron con publicaciones de La Hora, El Universo, Zaracay y Primicias. El catálogo data/referencias/socavones_santo_domingo.json conserva la precisión de mes o día recibida, la fuente y coordenadas nulas. Se consulta en el mapa de Santo Domingo, en Cinco referencias de socavones por ubicar. No crea marcadores, no publica alertas ni presenta esas referencias como cinco incidentes activos confirmados. Falta comprobar posición, vigencia y posibles duplicados.
