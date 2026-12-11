@@ -61,7 +61,8 @@ class ContratoYErroresTest {
                 operaciones++;
             }
         }
-        assertThat(operaciones).isEqualTo(24);
+        // Incluye POST /rutas/reparto-cuantico incorporado en el contrato ciudadano.
+        assertThat(operaciones).isEqualTo(25);
     }
     @Test void dependenciaCaidaDa503SinFiltrarLaExcepcion() {
         var ex = MockServerWebExchange.from(MockServerHttpRequest.get("/api/riesgo").build());
