@@ -28,19 +28,26 @@ import {
   centrosCiudades,
   ciudadMasCercana,
   obtenerCapa,
-  obtenerReportesMapa,
+  obtenerIncidentesMapa,
   obtenerHundimientos,
   type Hundimientos,
   type PuntoHundimiento,
   categoriasReporte,
   type CategoriaReporte,
-  type PuntoReporte,
+  type Incidente as PuntoReporte,
+  type Sesion,
   tiposRiesgo,
   type Capa,
   type Ciudad,
   type Nivel,
   type TipoRiesgo,
 } from '../lib/api'
+import { EstacionesEnMapa, lecturaReciente } from './EstacionesEnMapa'
+import { useIncidentesOficiales } from '../hooks/useIncidentesOficiales'
+import { useEstaciones } from '../hooks/useEstaciones'
+import { RegistrarFuenteIncidente } from './RegistrarFuenteIncidente'
+import { DetalleIncidente } from './DetalleIncidente'
+import { fechaObservacionIncidente, situacionesIncidente, verificacionIncidente, sinActualizacionReciente } from '../lib/incidentes'
 import { Pronostico } from './Pronostico'
 import { TiempoEnMapa } from './TiempoEnMapa'
 import { NubeMeteorologica } from './NubeMeteorologica'
@@ -76,16 +83,16 @@ export const coloresNivel: Record<Nivel, string> = {
   rojo: '#c0392b',
 }
 const nombresNivel: Record<Nivel, string> = {
-  verde: 'Sin riesgo',
+  verde: 'Susceptibilidad menor',
   amarillo: 'Bajo',
   naranja: 'Alto',
-  rojo: 'Inminente',
+  rojo: 'Susceptibilidad muy alta',
 }
 
 const aguaMaterial = new ColorMaterialProperty(Color.fromCssColorString('#3f9db8').withAlpha(0.45))
 // Un material por nivel, compartido: Babahoyo trae miles de polígonos.
 const materialNivel = Object.fromEntries(
-  Object.entries(coloresNivel).map(([n, c]) => [n, new ColorMaterialProperty(Color.fromCssColorString(c).withAlpha(0.55))]),
+  Object.entries(coloresNivel).map(([n, c]) => [n, new ColorMaterialProperty(Color.fromCssColorString(c).withAlpha(0.22))]),
 ) as Record<Nivel, ColorMaterialProperty>
 const materialInundada = new ColorMaterialProperty(Color.fromCssColorString('#1f78b4').withAlpha(0.75))
 const sinBorde = new ConstantProperty(false)
@@ -131,11 +138,18 @@ function leerZona(entidad: EntidadCesium | undefined): Zona | null {
   }
 }
 
-export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudadInicial: Ciudad; onReportar: (punto:{lat:number;lon:number})=>void; consulta?: ConsultaGuardada }) {
+export default function Mapa3D({ ciudadInicial, onReportar, consulta, sesion }: { ciudadInicial: Ciudad; onReportar: (punto:{lat:number;lon:number})=>void; consulta?: ConsultaGuardada; sesion?: Sesion | null }) {
   const [reportes, setReportes] = useState<PuntoReporte[]>([])
   const [errorReportes, setErrorReportes] = useState('')
   const [cargandoReportes, setCargandoReportes] = useState(false)
   const [hayMas, setHayMas] = useState(false)
+  const [paginas,setPaginas]=useState(1)
+  const [incluirResueltos,setIncluirResueltos]=useState(false)
+  const [verIncidentes,setVerIncidentes]=useState(true)
+  const [soloRevisados,setSoloRevisados]=useState(false)
+  const [tipoIncidente,setTipoIncidente]=useState<TipoRiesgo|''>('')
+  const [consultadoEn,setConsultadoEn]=useState('')
+  const [totalIncidentes,setTotalIncidentes]=useState(0)
   const [revision, setRevision] = useState(0)
   const [categorias, setCategorias] = useState<CategoriaReporte[]>(['peligro','via_bloqueada','ayuda'])
   const [seleccionado, setSeleccionado] = useState<PuntoReporte | null>(null)
@@ -145,7 +159,11 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   const [edificios, setEdificios] = useState<Cesium3DTileset | null>(null)
   const [verEdificios, setVerEdificios] = useState(true)
   const [ciudad, setCiudad] = useState<Ciudad>(ciudadInicial)
+  const oficiales=useIncidentesOficiales(ciudad,revision)
+  const [referencias,setReferencias]=useState<string[]>([])
   const [activas, setActivas] = useState<TipoRiesgo[]>(['inundacion', 'deslave', 'socavon'])
+  const estaciones=useEstaciones(ciudad)
+  const [verEstaciones,setVerEstaciones]=useState(true)
   const tiempo = useTiempoActual(ciudad)
   const cielo = estadoCielo(tiempo.datos, tiempo.ahora)
   const [verTiempo, setVerTiempo] = useState(true)
@@ -262,12 +280,16 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
   }, [ciudad, activas])
 
   useEffect(() => {
-    let vivo=true; setCargandoReportes(true); setErrorReportes(''); setSeleccionado(null)
-    obtenerReportesMapa(ciudad).then(d=>{if(vivo){setReportes(d.items);setHayMas(d.hay_mas)}})
-      .catch(e=>{if(vivo){setReportes([]);setErrorReportes(e.message)}})
-      .finally(()=>{if(vivo)setCargandoReportes(false)})
-    return ()=>{vivo=false}
-  }, [ciudad,revision])
+    const abortador=new AbortController()
+    setCargandoReportes(true);setErrorReportes('')
+    obtenerIncidentesMapa(ciudad,paginas,incluirResueltos,abortador.signal).then(d=>{
+      if(abortador.signal.aborted)return
+      setReportes(d.items);setReferencias(d.referencias_gestionadas);setHayMas(d.hay_mas);setTotalIncidentes(d.total);setConsultadoEn(d.consultado_en)
+      setSeleccionado(prev=>prev?d.items.find(i=>i.reporte_id===prev.reporte_id)??(prev.verificacion==='registro_oficial'?prev:null):null)
+    }).catch(e=>{if(!abortador.signal.aborted){setReportes([]);setConsultadoEn('');setErrorReportes(e.message)}})
+      .finally(()=>{if(!abortador.signal.aborted)setCargandoReportes(false)})
+    return ()=>abortador.abort()
+  }, [ciudad,revision,paginas,incluirResueltos])
   useEffect(()=>{ const id=setInterval(()=>setRevision(v=>v+1),60000);return()=>clearInterval(id) },[])
   function elegirPunto(e: {position?: Cartesian2}) {
     if (!e.position) return
@@ -300,13 +322,15 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
     return () => controlador.abort()
   }, [ciudad, revision])
   const indicadoresVisibles = activas.includes('socavon') ? hundimientos?.features ?? [] : []
-  const visibles=reportes.filter(r=>categorias.includes(r.categoria))
+  const combinados=[...reportes,...(oficiales.datos?.items??[]).filter(i=>!referencias.includes(i.reporte_id))]
+  const visibles=verIncidentes?combinados.filter(r=>r.ciudad===ciudad&&categorias.includes(r.categoria)&&(!tipoIncidente||r.tipo_riesgo===tipoIncidente)&&(!soloRevisados||r.verificacion==='confirmado_autoridad')):[]
   const colorReporte=(r:PuntoReporte)=> r.categoria==='ayuda'?'#8054b0':r.categoria==='via_bloqueada'?'#bd3e38':r.tipo_riesgo==='socavon'?'#a86b22':r.tipo_riesgo==='deslave'?'#91543a':'#317f9f'
   function irAlReporte(r:PuntoReporte) {
     setSeleccionado(r);setZona(null);setIndicador(null)
     void visor.current?.cesiumElement?.camera.flyTo({destination:Cartesian3.fromDegrees(r.lon,r.lat,1800),duration:1.2})
   }
   function elegirCiudad(c: Ciudad) {
+    setReportes([]);setReferencias([]);setConsultadoEn('');setSeleccionado(null);setPaginas(1)
     setCiudad(c)
     setGirando(false)
     setZona(null)
@@ -335,6 +359,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
         )}
       </div>
       <TiempoEnMapa {...tiempo} />
+      <EstacionesEnMapa {...estaciones} alUbicar={e=>{setAviso(e.codigo+': medición puntual. Consulta su fecha en el panel de estaciones.');void visor.current?.cesiumElement?.camera.flyTo({destination:Cartesian3.fromDegrees(e.lon,e.lat,2000),duration:1})}} />
       <div className="mapa-controles">
         <fieldset className="mapa-ciudades">
           <legend>Ciudad</legend>
@@ -350,7 +375,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
           ))}
         </fieldset>
         <fieldset className="mapa-capas">
-          <legend>Capas de riesgo</legend>
+          <legend>Análisis del terreno · no son incidentes actuales</legend>
           {(Object.keys(tiposRiesgo) as TipoRiesgo[]).map((tipo) => {
             const estado = capas[`${ciudad}/${tipo}`]
             const activa = activas.includes(tipo)
@@ -370,6 +395,9 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               </label>
             )
           })}
+        </fieldset>
+        <fieldset className="mapa-capas"><legend>Estaciones, clima y edificios</legend>
+          <label><input type="checkbox" checked={verEstaciones} onChange={e=>setVerEstaciones(e.target.checked)} /><span>Estaciones INAMHI</span></label>
           <label><input type="checkbox" checked={verTiempo} onChange={(e) => setVerTiempo(e.target.checked)} /><span>Nubes y lluvia modelada</span></label>
           {conIon && (
             <label>
@@ -406,15 +434,27 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
           {hundimientos?.truncado && <small>Se muestran los 2.000 indicadores con mayor hundimiento estimado de {hundimientos.total.toLocaleString('es-EC')}.</small>}
         </article>}
       </div>
-      <div className="reportes-controles">
-        <fieldset><legend>Reportes ciudadanos · últimos 7 días</legend>{Object.entries(categoriasReporte).map(([valor,nombre])=><label key={valor}><input type="checkbox" checked={categorias.includes(valor as CategoriaReporte)} onChange={()=>setCategorias(a=>a.includes(valor as CategoriaReporte)?a.filter(v=>v!==valor):[...a,valor as CategoriaReporte])} />{nombre}</label>)}</fieldset>
+      <section className="incidentes-resumen" aria-label="Incidentes actuales"><div className="incidente-cabecera"><div><small>OBSERVACIONES Y SEGUIMIENTO</small><h3>Incidentes actuales reportados</h3></div><span className="incidente-insignia">Consulta del mapa cada minuto</span></div><p>Consulta inundaciones, socavones, deslaves y vías bloqueadas reportados. Cada punto conserva su evidencia y estado de revisión.</p><div className="reportes-controles">
+        <fieldset><legend>Filtrar incidentes</legend>{Object.entries(categoriasReporte).map(([valor,nombre])=><label key={valor}><input type="checkbox" checked={categorias.includes(valor as CategoriaReporte)} onChange={()=>setCategorias(a=>a.includes(valor as CategoriaReporte)?a.filter(v=>v!==valor):[...a,valor as CategoriaReporte])} />{nombre}</label>)}</fieldset>
+        <label><input type="checkbox" checked={verIncidentes} onChange={e=>{setVerIncidentes(e.target.checked);setSeleccionado(null)}} />Mostrar incidentes</label>
+        <label><input type="checkbox" checked={soloRevisados} onChange={e=>{setSoloRevisados(e.target.checked);setSeleccionado(null)}} />Solo revisados por autoridad</label>
+        <label><input type="checkbox" checked={incluirResueltos} onChange={e=>{setIncluirResueltos(e.target.checked);setPaginas(1);setSeleccionado(null);setReportes([])}} />Incluir resueltos</label>
+        <label>Tipo de incidente<select value={tipoIncidente} onChange={e=>{setTipoIncidente(e.target.value as TipoRiesgo|'');setSeleccionado(null)}}><option value="">Todos los peligros</option>{Object.entries(tiposRiesgo).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
         <button className="boton boton-principal" onClick={()=>{setMarcando(v=>!v);setNuevo(null)}}>{marcando?'Cancelar selección':'Marcar un lugar para reportar'}</button>
         <button className="enlace" disabled={cargandoReportes} onClick={()=>setRevision(v=>v+1)}>Actualizar puntos</button>
       </div>
+      {oficiales.cargando&&<p role="status" className="mapa-nota">Consultando observaciones oficiales…</p>}
+      {oficiales.error&&<p className="aviso" role="status">Fuente oficial no disponible: {oficiales.error}</p>}
+      {oficiales.datos&&<p className="mapa-nota">SNGR CZ4: {oficiales.datos.estado_fuente==='sin_cobertura'?'esta fuente no cubre esta ciudad.':oficiales.datos.items.length+' observaciones de anegamiento o desbordamiento en los últimos siete días; su situación actual necesita comprobarse.'} {oficiales.datos.hay_mas?'La fuente devolvió una lista limitada a 100 observaciones. ':''}Consulta de la fuente: {formatearFecha(oficiales.datos.consultado_en)}. La ubicación y la precisión de fecha son las de la fuente original.</p>}
       {marcando && <p className="aviso" role="status">Pulsa sobre el terreno para ubicar el incidente. Después podrás completar y enviar el reporte.</p>}
       {errorReportes && <p className="error-formulario" role="alert">No se pudieron cargar los puntos. {errorReportes}</p>}
-      {cargandoReportes && <p role="status">Cargando reportes ciudadanos…</p>}
-      {!cargandoReportes && !errorReportes && <p className="mapa-nota">{visibles.length} reportes visibles. {hayMas?'Se muestran como máximo los 100 más recientes. ':''}Un reporte pendiente aún no está verificado. Las solicitudes de ayuda no equivalen a un despacho de emergencias.</p>}
+      {cargandoReportes && <p role="status">Consultando incidentes…</p>}
+      {!cargandoReportes && !errorReportes && <p className="mapa-nota" role="status">{visibles.length} puntos visibles · {totalIncidentes} registros de seguimiento disponibles. {consultadoEn && <>Consulta al servidor: {formatearFecha(consultadoEn)}. </>}La hora de consulta no es la hora de observación.</p>}
+      {!cargandoReportes && !errorReportes && !oficiales.cargando && visibles.length===0 && <p className="aviso">No hay incidentes que coincidan con estos filtros. Esto no confirma que no existan inundaciones o peligros en la ciudad.</p>}
+      {hayMas && <button className="boton" disabled={cargandoReportes||paginas>=20} onClick={()=>setPaginas(p=>p+1)}>{paginas>=20?'Límite de 2.000 registros cargados':'Cargar más incidentes'}</button>}
+      <small>Los incidentes sin resolver permanecen disponibles después de siete días. Sin una observación reciente se indica que necesitan actualización. Las solicitudes de ayuda no equivalen a un despacho de emergencias.</small>
+      {sesion?.usuario.rol==='autoridad'&&<RegistrarFuenteIncidente sesion={sesion} ciudad={ciudad} punto={nuevo} alRegistrar={i=>{setSeleccionado(i);setRevision(r=>r+1)}}/>}
+      </section>
       <div className="mapa-grid">
         <div
           ref={lienzo}
@@ -450,6 +490,10 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
               {cielo === 'lluvia' && <Entity name="Lluvia estimada, símbolo ilustrativo" position={Cartesian3.fromDegrees(tiempo.datos.lon, tiempo.datos.lat, ALTURA_SIMBOLO_METEO_M - 300)}
                 billboard={{image:'/marcadores/lluvia.svg', width:46, height:55, disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
             </>}
+            {verEstaciones && estaciones.datos?.estaciones.map(e=><Entity key={'estacion-'+e.id_estacion} id={'estacion-'+e.id_estacion} name={'Estación INAMHI '+e.codigo}
+              position={Cartesian3.fromDegrees(e.lon,e.lat)} point={{pixelSize:10,color:lecturaReciente(e,estaciones.ahora)?Color.fromCssColorString('#286fbd'):Color.GRAY,outlineColor:Color.WHITE,outlineWidth:2,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
+              label={{text:e.codigo+' · '+(lecturaReciente(e,estaciones.ahora)?e.mediciones[0].valor+' '+e.mediciones[0].unidad+(e.mediciones[0].tipo==='precipitacion'?' · acumulado horario':' · nivel en estación'):'sin lectura reciente'),font:'11px sans-serif',showBackground:true,pixelOffset:new Cartesian2(0,-20),heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
+              onClick={()=>setAviso(e.codigo+': '+(e.mediciones[0]?'Medición '+formatearFecha(e.mediciones[0].observado_en)+'. Consulta el panel de estaciones.':'Sin medición compatible disponible.'))} />)}
             {indicadoresVisibles.map((f) => <Entity key={f.properties.hundimiento_id} id={'insar-' + f.properties.hundimiento_id} name="Deformación InSAR · no confirma un socavón"
               position={Cartesian3.fromDegrees(f.geometry.coordinates[0], f.geometry.coordinates[1])}
               point={{pixelSize:7, color:Color.fromCssColorString('#ab6a2d'), outlineColor:Color.WHITE,outlineWidth:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
@@ -474,7 +518,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
             {visibles.map(r=><Entity key={r.reporte_id} id={r.reporte_id} name={`${categoriasReporte[r.categoria]} · ${tiposRiesgo[r.tipo_riesgo]}`}
               position={Cartesian3.fromDegrees(r.lon,r.lat)}
               billboard={{image:'/marcadores/' + (r.categoria === 'peligro' ? r.tipo_riesgo : r.categoria) + '.svg',width:35,height:42,verticalOrigin:VerticalOrigin.BOTTOM,pixelOffset:new Cartesian2(0,-8),heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
-              point={{pixelSize: r.categoria==='ayuda'?19:15, color:Color.fromCssColorString(colorReporte(r)),outlineColor:Color.WHITE,outlineWidth:r.estado==='confirmado'?3:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
+              point={{pixelSize: r.categoria==='ayuda'?19:15, color:Color.fromCssColorString(colorReporte(r)),outlineColor:Color.WHITE,outlineWidth:r.verificacion==='confirmado_autoridad'?3:1,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}
               onClick={()=>{if(!marcando){setSeleccionado(r);setZona(null);setIndicador(null)}}} />)}
             {nuevo && <Entity name="Lugar seleccionado" position={Cartesian3.fromDegrees(nuevo.lon,nuevo.lat)} point={{pixelSize:20,color:Color.GOLD,outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
             {destino && <Entity name={`Punto seguro registrado: ${destino.nombre}`} position={Cartesian3.fromDegrees(destino.lon,destino.lat)} point={{pixelSize:19,color:Color.fromCssColorString('#47795f'),outlineColor:Color.WHITE,outlineWidth:3,heightReference:HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}} label={{text:destino.nombre,font:'14px sans-serif',pixelOffset:new Cartesian2(0,-22),heightReference:HeightReference.CLAMP_TO_GROUND,showBackground:true,disableDepthTestDistance:Number.POSITIVE_INFINITY}} />}
@@ -505,7 +549,7 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
             <button type="button" onClick={pantallaCompleta} title="Ver el mapa en pantalla completa">⛶ Pantalla completa</button>
           </div>
           {nuevo && <div className="mapa-zona"><strong>Lugar seleccionado</strong><span>{nuevo.lat.toFixed(6)}, {nuevo.lon.toFixed(6)}</span><button className="boton boton-principal" onClick={()=>onReportar(nuevo)}>Crear reporte aquí</button></div>}
-          {seleccionado && <div className="mapa-zona"><strong>{categoriasReporte[seleccionado.categoria]}</strong><span>{tiposRiesgo[seleccionado.tipo_riesgo]} · {seleccionado.estado==='confirmado'?'Confirmado':'Pendiente de revisión'}</span><small>Reportado {formatearFecha(seleccionado.creado_en)}</small><small>{seleccionado.lat.toFixed(6)}, {seleccionado.lon.toFixed(6)}</small><button className="enlace" onClick={()=>setSeleccionado(null)}>Cerrar detalle</button></div>}
+          {seleccionado && <div className="mapa-zona"><strong>{seleccionado.lugar||tiposRiesgo[seleccionado.tipo_riesgo]}</strong><span>{verificacionIncidente(seleccionado)}</span><small>{situacionesIncidente[seleccionado.situacion]}{sinActualizacionReciente(seleccionado)?' · Necesita actualización':''}</small><small>Fecha declarada: {fechaObservacionIncidente(seleccionado)}</small><button className="enlace" onClick={()=>{const d=document.getElementById('detalle-incidente');d?.scrollIntoView({block:'center'});d?.focus({preventScroll:true})}}>Ver evidencia y seguimiento</button><button className="enlace" onClick={()=>setSeleccionado(null)}>Cerrar detalle</button></div>}
           {indicador && <div className="mapa-zona" role="status"><strong>Indicador de deformación InSAR</strong>
             <span>{indicador.properties.velocidad_mm_ano.toLocaleString('es-EC')} mm/año · No confirma un socavón</span>
             <small>Fuente: {indicador.properties.fuente || 'No documentada'}</small><small>Fecha declarada del producto: {formatearFecha(indicador.properties.medido_en)}</small>
@@ -527,12 +571,13 @@ export default function Mapa3D({ ciudadInicial, onReportar, consulta }: { ciudad
         <Pronostico ciudadInicial={ciudad} compacto />
         <Simulador ciudad={ciudad} escenario={escenario} onCambio={setEscenario} />
       </div>
+      {seleccionado && <DetalleIncidente incidente={seleccionado} sesion={sesion} alActualizar={()=>setRevision(v=>v+1)} />}
       {indicadoresVisibles.length > 0 && <details className="insar-lista"><summary>Consultar indicadores InSAR ({indicadoresVisibles.length.toLocaleString('es-EC')})</summary><p>Los puntos muestran deformación estimada por radar; no son incidentes confirmados.</p>
         {indicadoresVisibles.slice(0, 20).map((f) => <button className="incidente-item" key={f.properties.hundimiento_id} onClick={() => { setIndicador(f); setSeleccionado(null); setZona(null); void visor.current?.cesiumElement?.camera.flyTo({destination:Cartesian3.fromDegrees(f.geometry.coordinates[0], f.geometry.coordinates[1],1800),duration:1.2}) }}>
           <span><strong>{f.properties.velocidad_mm_ano.toLocaleString('es-EC')} mm/año</strong><small>{f.properties.fuente || 'Fuente no documentada'} · {formatearFecha(f.properties.medido_en)}</small></span></button>)}
         {indicadoresVisibles.length > 20 && <small>Lista resumida a los 20 primeros; los demás puntos visibles se consultan en el mapa.</small>}
       </details>}
-      {visibles.length > 0 && <div className="reportes-lista" aria-label="Lista de incidentes en el mapa">{visibles.map(r=><button key={r.reporte_id} className="incidente-item" onClick={()=>irAlReporte(r)}><i style={{background:colorReporte(r)}} /><span><strong>{r.categoria==='peligro'?tiposRiesgo[r.tipo_riesgo]:categoriasReporte[r.categoria]}</strong><small>{r.estado==='confirmado'?'Confirmado':'Pendiente de revisión'} · {formatearFecha(r.creado_en)}</small></span></button>)}</div>}
+      {visibles.length > 0 && <div className="reportes-lista" aria-label="Lista de incidentes en el mapa">{visibles.map(r=><button key={r.reporte_id} className="incidente-item" onClick={()=>irAlReporte(r)}><i style={{background:colorReporte(r)}} /><span><strong>{r.lugar || (r.categoria==='peligro'?tiposRiesgo[r.tipo_riesgo]:categoriasReporte[r.categoria])}</strong><small>{tiposRiesgo[r.tipo_riesgo]} · Fecha declarada: {fechaObservacionIncidente(r)}</small><small>{verificacionIncidente(r)} · {situacionesIncidente[r.situacion]}{sinActualizacionReciente(r)?' · Necesita actualización':''}</small></span></button>)}</div>}
       {!conIon && (
         <p className="mapa-nota">
           Vista sin relieve: configura <code>VITE_CESIUM_ION_TOKEN</code> para ver terreno y

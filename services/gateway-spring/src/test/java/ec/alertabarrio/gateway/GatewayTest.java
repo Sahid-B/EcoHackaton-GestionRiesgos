@@ -65,6 +65,9 @@ class GatewayTest {
         "GET,/api/monitoreo/tiempo-actual/santo-domingo,monitoreo,/tiempo-actual/santo-domingo",
         "GET,/api/riesgo/capas/guayaquil/inundacion,riesgo,/capas/guayaquil/inundacion",
         "POST,/api/riesgo/simulacion,riesgo,/riesgo/simulacion",
+        "GET,/api/monitoreo/estaciones/santo-domingo,monitoreo,/estaciones/santo-domingo",
+        "GET,/api/monitoreo/incidentes-oficiales/santo-domingo,monitoreo,/incidentes-oficiales/santo-domingo",
+        "GET,/api/reportes/incidentes,reportes,/reportes/incidentes",
         "GET,/api/reportes,reportes,/reportes",
         "GET,/api/reportes/id,reportes,/reportes/id",
         "GET,/api/reportes/id/foto,reportes,/reportes/id/foto"
@@ -86,6 +89,8 @@ class GatewayTest {
         "POST,/api/alertas/suscripciones,alertas,/suscripciones,ciudadano",
         "GET,/api/alertas/suscripciones/yo,alertas,/suscripciones/yo,ciudadano",
         "DELETE,/api/alertas/suscripciones/id,alertas,/suscripciones/id,ciudadano",
+        "PATCH,/api/reportes/id/seguimiento,reportes,/reportes/id/seguimiento,autoridad",
+        "POST,/api/reportes/incidentes,reportes,/reportes/incidentes,autoridad",
         "PATCH,/api/reportes/id/estado,reportes,/reportes/id/estado,autoridad"
     })
     void rutasProtegidas(String metodo, String ruta, String servicio, String interna, String rol) {

@@ -129,7 +129,8 @@ class ReportesRealIT {
         if (url == null) return null;
         // 127.0.0.1 y no "localhost": en Windows "localhost" resuelve primero a
         // ::1 y Docker publica estos puertos solo en 127.0.0.1.
-        return url.replace("@mongo:", "@127.0.0.1:").replace("@rabbitmq:", "@127.0.0.1:");
+        return url.replace("@mongo:27017", "@127.0.0.1:"+System.getenv().getOrDefault("PUERTO_MONGO","27017"))
+            .replace("@rabbitmq:5672", "@127.0.0.1:"+System.getenv().getOrDefault("RABBITMQ_PUERTO","5672"));
     }
 
     @Autowired TestRestTemplate http;
@@ -139,6 +140,7 @@ class ReportesRealIT {
     @Autowired ReintentoEventos reintento;
     @Autowired ReportesPropiedades propiedades;
     @Autowired MongoTemplate mongo;
+    @Autowired ec.alertabarrio.reportes.servicio.IncidentesServicio incidentes;
 
     private final ObjectMapper json = new ObjectMapper();
 
@@ -282,6 +284,28 @@ class ReportesRealIT {
         assertThat(error.get("status").asInt()).isEqualTo(415);
         assertThat(error.get("title").asText()).isNotBlank();
         assertThat(error.get("detail").asText()).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("REAL: seguimiento atómico, persistencia y resolución sin datos en la base pública")
+    void seguimientoPersistenteReal() {
+        var d=Fixtures.reportePendiente();
+        d.setId(UUID.randomUUID().toString());
+        var antiguo=Instant.now().minus(java.time.Duration.ofDays(20)).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        d.setCreadoEn(antiguo);d.setActualizadoEn(antiguo);repositorio.save(d);
+        assertThat(incidentes.listar(ec.alertabarrio.reportes.dominio.Ciudad.SANTO_DOMINGO,1,false).items()).hasSize(1);
+        var revision=new ec.alertabarrio.reportes.web.DatosSeguimiento("confirmado","activo","Prueba en base aislada","Fuente de prueba","https://ejemplo.test/evidencia",antiguo.toString(),"Lugar de prueba",antiguo.toString());
+        incidentes.revisar(d.getId(),revision,Fixtures.USUARIO_ID);
+        var guardado=repositorio.findById(d.getId()).orElseThrow();
+        assertThat(guardado.isRevisionHumana()).isTrue();assertThat(guardado.getSeguimiento()).hasSize(1);
+        assertThat(guardado.getEventoPendiente()).isNull();assertThat(guardado.getEventoPublicadoEn()).isNotNull();
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->incidentes.revisar(d.getId(),revision,Fixtures.USUARIO_ID)).isInstanceOf(ec.alertabarrio.reportes.web.ErrorApi.class);
+        var cerrar=new ec.alertabarrio.reportes.web.DatosSeguimiento("confirmado","resuelto","Resolución de prueba","Fuente de prueba","https://ejemplo.test/resolucion",Instant.now().toString(),"Lugar de prueba",guardado.getActualizadoEn().toString());
+        incidentes.revisar(d.getId(),cerrar,Fixtures.USUARIO_ID);
+        assertThat(incidentes.listar(ec.alertabarrio.reportes.dominio.Ciudad.SANTO_DOMINGO,1,false).items()).isEmpty();
+        var resueltos=incidentes.listar(ec.alertabarrio.reportes.dominio.Ciudad.SANTO_DOMINGO,1,true).items();
+        assertThat(resueltos).hasSize(1);assertThat(resueltos.get(0).getSeguimiento()).hasSize(2);
+        assertThat(resueltos.get(0).getCreadoEn()).isEqualTo(antiguo);
     }
 
     @Test

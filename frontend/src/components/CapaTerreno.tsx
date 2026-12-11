@@ -25,7 +25,7 @@ export function CapaTerreno({ capa, cota }: { capa: Capa; cota: number | null })
         ids.push({ id, nivel:f.properties.nivel })
         geometrias.push(new GeometryInstance({ id,
           geometry: new PolygonGeometry({ polygonHierarchy: new PolygonHierarchy(anillo(p[0]), p.slice(1).map((h) => new PolygonHierarchy(anillo(h)))), vertexFormat: PerInstanceColorAppearance.VERTEX_FORMAT }),
-          attributes: { color: ColorGeometryInstanceAttribute.fromColor(Color.fromCssColorString(colores[f.properties.nivel]).withAlpha(.55)) },
+          attributes: { color: ColorGeometryInstanceAttribute.fromColor(Color.fromCssColorString(colores[f.properties.nivel]).withAlpha(.22)) },
         }))
       }
     }
@@ -43,7 +43,7 @@ export function CapaTerreno({ capa, cota }: { capa: Capa; cota: number | null })
       if (!datos?.primitiva.ready || datos.primitiva.isDestroyed()) return
       for (const { id, nivel } of datos.ids) {
         const bajoAgua = cota !== null && cota >= cotas[nivel]
-        const color = Color.fromCssColorString(bajoAgua ? '#1f78b4' : colores[nivel]).withAlpha(bajoAgua ? .75 : .55)
+        const color = Color.fromCssColorString(bajoAgua ? '#1f78b4' : colores[nivel]).withAlpha(bajoAgua ? .75 : .22)
         datos.primitiva.getGeometryInstanceAttributes(id).color = ColorGeometryInstanceAttribute.toValue(color)
       }
       setListo(true)

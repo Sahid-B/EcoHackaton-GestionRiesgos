@@ -4,7 +4,7 @@
 
 ### Prevención y alerta temprana de inundaciones, socavones y deslaves, calle por calle
 
-*"Antes de que llueva, la ciudad ya sabe qué calle se va a inundar."*
+*"Información de riesgo, observaciones y reportes con sus fuentes y límites."*
 
 [![CI · Compilar servicios](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml/badge.svg)](https://github.com/Sahid-B/EcoHackaton-GestionRiesgos/actions/workflows/ci.yml)
 ![PWA](https://img.shields.io/badge/PWA-instalable-1f4d3f)
@@ -40,10 +40,10 @@ Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocur
 
 | | Qué hace |
 |:--:|:--|
-| **01** | **Satélites gratis** (Sentinel-1, InSAR, GFM) detectan zonas inundadas y calles que se **hunden milímetro a milímetro** antes del socavón. |
+| **01** | **Datos satelitales** (Sentinel-1, InSAR, GFM) aportan indicadores de inundación y deformación que requieren interpretación y verificación. |
 | **02** | **Análisis del terreno**: por dónde corre y dónde se acumula el agua. |
 | **03** | **Gemelo digital 3D** (CesiumJS) con simulador: *"¿qué pasa si llueven 80 mm + marea alta?"* |
-| **04** | **Reportes ciudadanos** con foto + GPS, validados con IA (YOLO). |
+| **04** | **Reportes ciudadanos** con foto + GPS, clasificación de imagen y revisión humana separadas. |
 | **05** | **Alertas tempranas** por Telegram con punto seguro y ruta de evacuación. |
 | **06** | **Panel para autoridades** (municipio, bomberos, empresa de agua): modelo de negocio. |
 
@@ -52,6 +52,8 @@ Las alertas oficiales cubren cantones o provincias enteras, pero el peligro ocur
 Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tienda de apps.
 
 **Disponible**
+
+- **Incidentes actuales reportados**: evidencia, fecha, revisión humana y seguimiento hasta resolución. Observaciones oficiales SNGR CZ4 en Santo Domingo y San Vicente; lluvia horaria puntual de estaciones INAMHI cercanas. La fuente oficial no acredita por sí sola vigencia actual. [Cobertura y límites](docs/incidentes-actuales.md).
 
 - **Rutas de emergencia** (`/#rutas`, también accesible desde `/#laboratorio`): entrada en el menú lateral y móvil para explorar recorridos peatonales de referencia entre sectores y destinos del catálogo de cinco ciudades. Selecciona una ciudad y un barrio y pulsa **Guardar ruta de referencia**. En **Guardados** puedes consultar su trazado esquemático sin conexión, ver fechas y extremos, abrir indicaciones a pie o eliminarlo. Se conservan hasta 50 referencias en este navegador, sin borrar las anteriores al alcanzar el límite. Los recorridos no verifican riesgos, cierres ni disponibilidad del destino; Google Maps puede calcular un recorrido distinto.
 - **Laboratorio cuántico experimental**, dentro de Rutas de emergencia: compara el destino más cercano con el reparto QAOA/Qiskit usando distancias del catálogo y plazas supuestas; conserva los controles opcionales de IBM Quantum Open Plan. No demuestra ventaja cuántica. [Alcance y presentación](docs/laboratorio-cuantico.md).
@@ -66,7 +68,7 @@ Una sola app web que se instala en Android, iOS o PC desde el navegador, sin tie
 
 **Planificado**
 
-- Mapa 3D con CesiumJS y simulador de lluvia y marea (FRONT-002, FRONT-003).
+- Integraciones adicionales de fuentes oficiales de incidentes y umbrales hidrológicos validados.
 - Notificaciones push.
 
 > React · Vite · TypeScript · Tailwind CSS · `vite-plugin-pwa` (Workbox) · zod

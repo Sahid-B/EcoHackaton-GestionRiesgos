@@ -26,10 +26,12 @@ public class ReintentoEventos {
 
     private final ReporteRepositorio repositorio;
     private final PublicadorEventos publicador;
+    private final ec.alertabarrio.reportes.repositorio.ReporteConsultas consultas;
 
-    public ReintentoEventos(ReporteRepositorio repositorio, PublicadorEventos publicador) {
+    public ReintentoEventos(ReporteRepositorio repositorio, PublicadorEventos publicador, ec.alertabarrio.reportes.repositorio.ReporteConsultas consultas) {
         this.repositorio = repositorio;
         this.publicador = publicador;
+        this.consultas = consultas;
     }
 
     @Scheduled(
@@ -73,7 +75,8 @@ public class ReintentoEventos {
                 pendiente.setUltimoError("RabbitMQ no confirmo el evento");
             }
             try {
-                repositorio.save(reporte);
+                // Actualiza solo el evento: nunca restaura un estado o una revisión anteriores.
+                consultas.registrarResultadoEvento(reporte.getId(),pendiente,ok,Fechas.ahora());
             } catch (RuntimeException e) {
                 log.warn("No se pudo actualizar el reporte {} tras el reintento: {}",
                     reporte.getId(), e.getMessage());

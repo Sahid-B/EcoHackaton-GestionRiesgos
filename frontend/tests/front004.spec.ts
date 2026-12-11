@@ -44,10 +44,11 @@ test('reporta un peligro con foto y GPS tras iniciar sesión', async ({ page, co
   await expect(seccion.getByText('Ubicación: -0.253040, -79.175290')).toBeVisible()
   await expect(seccion.getByLabel('Ciudad')).toHaveValue('santo-domingo')
   await seccion.getByLabel('¿Qué tipo de peligro es?').selectOption('socavon')
+  await seccion.getByLabel('¿Cuándo observaste el incidente?').fill('2026-12-08T09:30')
   await seccion.getByLabel('Descripción (opcional)').fill('Hueco junto a la alcantarilla')
   await seccion.getByRole('button', { name: 'Enviar reporte' }).click()
 
-  await expect(seccion.getByRole('heading', { name: 'Peligro confirmado' })).toBeVisible()
+  await expect(seccion.getByRole('heading', { name: 'Foto clasificada automáticamente' })).toBeVisible()
   expect(peticion?.auth).toBe(`Bearer ${sesion.token}`)
   for (const [campo, valor] of [
     ['tipo_riesgo', 'socavon'],
@@ -74,6 +75,7 @@ test('si la sesión caducó al reportar, vuelve a pedir el acceso', async ({ pag
   await page.goto('/#reportar')
   const seccion = page.locator('#reportar')
   await entrar(page)
+  await seccion.getByLabel('¿Cuándo observaste el incidente?').fill('2026-12-08T09:30')
   await seccion.locator('input[name=foto]').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpeg })
   await seccion.getByRole('button', { name: 'Ubicar el peligro con GPS' }).click()
   await seccion.getByRole('button', { name: 'Enviar reporte' }).click()

@@ -1962,3 +1962,19 @@ dialog > .boton {
 .insar-lista summary { font-size:14px; font-weight:600; min-height:44px; cursor:pointer; }
 .insar-lista p,.insar-lista small { font-size:12px; line-height:1.7; }
 @media(max-width:650px) { .tiempo-en-mapa { flex-wrap:wrap; padding:16px; gap:10px; }.tiempo-en-mapa-icono { width:40px; font-size:34px; }.tiempo-en-mapa .boton { width:100%; } }
+
+/* Incidentes: evidencia legible y controles accesibles también en móvil. */
+.incidentes-resumen,.incidente-detalle{padding:22px;border:1px solid #cdddcf;border-radius:18px;background:#fbfcf8;margin:20px 0;color:#173b3c}
+.incidente-cabecera{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.incidente-cabecera small{font-size:10px;letter-spacing:.13em;color:#547966}.incidente-cabecera h3{margin:7px 0 12px;font-size:22px;letter-spacing:-.03em}
+.incidente-insignia{display:inline-block;font-size:11px;padding:7px 11px;border-radius:20px;background:#edf2e9;color:#385543}
+.incidente-insignia.pendiente{background:#fff0ce;color:#72521b}.incidente-insignia.revisado{background:#dceee1;color:#215439}
+.incidente-detalle p,.incidentes-resumen p{font-size:13px;line-height:1.7}.incidente-detalle small,.incidentes-resumen>small{font-size:11px;line-height:1.7;color:#546e6b;display:block}
+.incidente-fechas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.incidente-fechas dt{font-size:11px;color:#5f7570}.incidente-fechas dd{font-size:13px;margin:5px 0;overflow-wrap:anywhere}
+.incidente-foto{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-top:12px}
+.incidente-detalle a{overflow-wrap:anywhere;text-decoration:underline}.incidente-editor{margin-top:22px;border-top:1px solid #dce3d5;padding-top:18px}.incidente-editor summary{cursor:pointer;font-weight:600}
+.incidente-editor .formulario{max-width:680px;margin-top:18px}.reportes-controles input[type=checkbox]{min-width:18px;min-height:18px}.reportes-controles select{max-width:100%;padding:9px;border:1px solid #ccd8c8;border-radius:8px;background:#fff}
+.mapa-zona{max-height:280px;overflow:auto}.incidente-item{min-height:52px}.incidente-item:active{background:#edf3e9}
+@media(max-width:600px){.incidentes-resumen,.incidente-detalle{padding:16px}.incidente-fechas{grid-template-columns:1fr}.reportes-controles>label{flex-basis:100%}.incidente-cabecera h3{font-size:20px}}
+
+.estaciones-panel{padding:16px 20px;border:1px solid #d8e0d7;border-radius:14px;margin:16px 0;background:#f7faf6}.estaciones-panel summary{cursor:pointer;font-size:14px;font-weight:650}.estaciones-panel p{font-size:12px;line-height:1.7}.estaciones-panel small{font-size:11px;color:#59716e}.estaciones-panel a{text-decoration:underline}.estaciones-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.estaciones-lista article{padding:14px;background:#fff;border:1px solid #dce5dc;border-radius:12px}

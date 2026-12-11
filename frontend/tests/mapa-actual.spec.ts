@@ -10,7 +10,9 @@ test.beforeEach(async({context,page})=>{
   await context.route('**/api/monitoreo/pronosticos/**',r=>r.fulfill({status:503,json:{detail:'Pronóstico no disponible en esta prueba'}}))
   await context.route('**/api/riesgo/capas/**',r=>r.fulfill({json:vacia}))
   await context.route('**/api/riesgo/hundimientos/**',r=>r.fulfill({json:insarVacio}))
-  await context.route('**/api/reportes/mapa?**',r=>r.fulfill({json:{items:[],hay_mas:false}}))
+  await context.route('**/api/monitoreo/estaciones/**',r=>r.fulfill({status:503,json:{detail:'Sin estaciones en esta prueba'}}))
+  await context.route('**/api/monitoreo/incidentes-oficiales/**',r=>r.fulfill({status:503,json:{detail:'Sin fuente en esta prueba'}}))
+  await context.route('**/api/reportes/incidentes?**',r=>r.fulfill({json:{items:[],hay_mas:false,total:0,referencias_gestionadas:[],consultado_en:new Date().toISOString()}}))
 })
 function meteo(ciudad:string,lluvia:number,edad=0){
   const fecha=Date.now()-edad
@@ -41,7 +43,7 @@ test('lluvia reciente cambia las nubes y no usa datos vencidos',async({page,cont
 test('reportes e InSAR conservan su estado y no se inventan datos faltantes',async({page,context})=>{
   await context.route('**/api/monitoreo/tiempo-actual/**',r=>r.fulfill({status:503,json:{detail:'Sin datos recientes'}}))
   await context.route('**/api/riesgo/hundimientos/santo-domingo',r=>r.fulfill({json:{...insarVacio,total:1,features:[{type:'Feature',geometry:{type:'Point',coordinates:[-79.17,-.25]},properties:{hundimiento_id:'62f5ad88-5047-4f97-9b05-dad041f34447',ciudad:'santo-domingo',velocidad_mm_ano:-8,fuente:'Sentinel-1 InSAR HyP3 + MintPy',medido_en:new Date().toISOString()}}]}}))
-  await context.route('**/api/reportes/mapa?ciudad=santo-domingo',r=>r.fulfill({json:{hay_mas:false,items:[{reporte_id:'54fb2e13-d994-4352-a994-15b8ffbb0828',ciudad:'santo-domingo',lat:-.251,lon:-79.173,tipo_riesgo:'deslave',categoria:'via_bloqueada',estado:'confirmado',creado_en:new Date().toISOString()}]}}))
+  await context.route('**/api/reportes/incidentes?ciudad=santo-domingo&**',r=>r.fulfill({json:{total:1,referencias_gestionadas:[],consultado_en:new Date().toISOString(),hay_mas:false,items:[{reporte_id:'54fb2e13-d994-4352-a994-15b8ffbb0828',ciudad:'santo-domingo',lat:-.251,lon:-79.173,tipo_riesgo:'deslave',categoria:'via_bloqueada',estado:'confirmado',verificacion:'confirmado_autoridad',situacion:'activo',lugar:null,observado_en:null,revisado_en:null,actualizado_en:new Date().toISOString(),fuente_nombre:'Fuente de prueba',fuente_url:null,foto_url:null,nota_publica:null,creado_en:new Date().toISOString()}]}}))
   await page.goto('/#mapa');const mapa=page.locator('#mapa')
   await expect(mapa.getByText('Todavía no hay productos InSAR cargados',{exact:false})).toBeVisible()
   await mapa.getByRole('button',{name:'Santo Domingo',exact:true}).click()
@@ -50,7 +52,7 @@ test('reportes e InSAR conservan su estado y no se inventan datos faltantes',asy
   await mapa.locator('.insar-lista button').first().click()
   await expect(mapa.locator('.mapa-zona')).toContainText('No confirma un socavón')
   await mapa.locator('.reportes-lista button').first().click()
-  await expect(mapa.locator('.mapa-zona')).toContainText('Confirmado')
+  await expect(mapa.locator('.mapa-zona')).toContainText('Revisado por autoridad')
   await expect(mapa.getByRole('heading',{name:'Tiempo reciente no disponible'})).toBeVisible()
 })
 test('las capas grandes se dibujan por lotes sin romper el visor',async({page,context},info)=>{

@@ -587,6 +587,7 @@ export function App() {
                 <LimiteMapa>
                   <Suspense fallback={<p className="mapa-nota">Cargando el mapa 3D…</p>}>
                     <Mapa3D
+                      sesion={sesion}
                       consulta={riesgo.vista?.consulta}
                       onReportar={(punto) => { setPuntoReporte(punto); window.location.hash = '#reportar' }}
                       ciudadInicial={

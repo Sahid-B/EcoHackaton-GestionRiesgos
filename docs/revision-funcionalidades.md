@@ -72,3 +72,8 @@ Los reportes conservan su estado confirmado o pendiente y tienen marcadores de i
 Para DATA-002 se preparó y envió a HyP3 Basic un lote de siete pares GAMMA 10x2 entre cinco fechas conectadas (22 de octubre a 9 de diciembre de 2026), con coste previsto de 105 créditos de la cuota gratuita. Los IDs se conservan localmente en `data/crudos/insar/plan_santo_domingo.json`, excluido de Git. El envío no completa DATA-002: faltan descarga, MintPy, evaluación de coherencia, validación de unidades/georreferencia y contraste en campo. La ventana de búsqueda de 18 meses no es la duración de esta serie preliminar.
 
 Las credenciales permanecen en `.env` o variables de entorno. No se publican trabajos, resultados ni cambios en GitHub hasta la revisión y autorización del equipo.
+
+
+## Incidentes actuales y mediciones puntuales
+
+Implementados seguimiento persistente, evidencia, revisión por autoridad y observaciones públicas SNGR CZ4 con límites de cobertura y fecha. INAMHI aporta lluvia horaria puntual de estaciones cercanas. No equivalen a inundaciones activas verificadas automáticamente ni a detección de socavones. [Fuentes y comprobación](incidentes-actuales.md).
