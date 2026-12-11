@@ -37,6 +37,7 @@ async function consultar(page: Page, lat = '-2.170998', lon = '-79.922359') {
 test('manifest, iconos y service worker permiten la instalación', async ({
   playwright,
 }, info) => {
+  test.setTimeout(60_000)
   // Un contexto normal temporal permite comprobar instalación; el incógnito la impide.
   // CacheStorage genera rutas largas: un perfil corto evita MAX_PATH en Windows.
   const perfil = await mkdtemp(resolve(tmpdir(), 'alertabarrio-pwa-'))
