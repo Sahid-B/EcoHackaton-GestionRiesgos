@@ -27,6 +27,11 @@ data
 # Documentacion
 docs
 *.md
+# Estos JSON son dependencias de compilacion del frontend.
+!docs/
+!docs/evidencias/
+!docs/evidencias/cuantico-ibm.json
+!docs/evidencias/cuantico-territorio-simulador.json
 
 # Stubs se generan con las dependencias del contenedor
 **/*_pb2.py

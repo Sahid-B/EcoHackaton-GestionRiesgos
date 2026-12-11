@@ -4,7 +4,7 @@ import capa from '../../docs/ejemplos/rest/capa_geojson.json' with { type: 'json
 // Cesium debe descargar e inicializar el visor 3D en el runner de CI.
 // El test Android pasa dentro del límite normal; en escritorio frío puede
 // superar 30 s sin que haya un fallo funcional.
-test.setTimeout(60_000)
+test.setTimeout(90_000)
 
 test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async ({
   page,
@@ -29,7 +29,9 @@ test('el mapa 3D vuela entre ciudades y enciende las capas de BACK-004', async (
   const seccion = page.locator('#mapa')
   // Entrar a la sección abre el mapa; no hace falta un segundo clic.
 
-  await expect(seccion.getByRole('region', { name: 'Mapa 3D de Guayaquil' })).toBeVisible()
+  await expect(seccion.getByRole('region', { name: 'Mapa 3D de Guayaquil' })).toBeVisible({
+    timeout: 45_000,
+  })
   await expect(seccion.locator('canvas')).toBeVisible({ timeout: 30_000 })
   const inundacion = seccion.getByRole('checkbox', { name: 'Inundación' })
   await expect(inundacion).toBeChecked()
